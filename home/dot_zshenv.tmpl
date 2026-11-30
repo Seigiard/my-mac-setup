@@ -142,9 +142,6 @@ export REVMUX_ANTHROPIC_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_REVMUX_ANTHROPIC_API
 {{- /* so adding a key there needs no template change (ADR-0027). It never */}}
 {{- /* reads the laptop file: that file is not encrypted for its identity. */}}
 {{- $secrets := include "private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age" | decrypt | fromYaml }}
-# Claude Code is a pinned external on this machine (.chezmoiexternal.toml);
-# its self-update would replace the pinned build until the next apply.
-export DISABLE_AUTOUPDATER=1
 # API keys (from the age-encrypted agents secrets, see docs/machine-secrets.md)
 {{- range $secretName, $secretValue := $secrets }}
 {{-   if not (regexMatch "^[A-Z][A-Z0-9_]*$" $secretName) }}
@@ -179,6 +176,13 @@ export AGENT_REPORTS_WRITE_SECRET_ACCESS_KEY={{ $secrets.AGENT_REPORTS_WRITE_SEC
 export AGENT_REPORTS_READ_ACCESS_KEY_ID={{ $secrets.AGENT_REPORTS_READ_ACCESS_KEY_ID | quote }}
 export AGENT_REPORTS_READ_SECRET_ACCESS_KEY={{ $secrets.AGENT_REPORTS_READ_SECRET_ACCESS_KEY | quote }}
 export REVMUX_ANTHROPIC_API_KEY={{ $secrets.REVMUX_ANTHROPIC_API_KEY | quote }}
+{{- end }}
+{{- if eq (get . "machine_role") "agents" }}
+
+# Claude Code is a pinned external on this machine (.chezmoiexternal.toml);
+# its self-update would replace the pinned build until the next apply. Set
+# with or without a Machine identity: the pin holds before enrollment too.
+export DISABLE_AUTOUPDATER=1
 {{- end }}
 
 # Agent shell tools use zsh but send commands written in bash's dialect. Keep
