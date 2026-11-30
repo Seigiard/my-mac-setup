@@ -98,6 +98,8 @@
 # release's asset digest. `hc update` and `hc machine update` replace
 # ~/.local/bin/herdr-core in place; the next apply restores the pinned build,
 # so move the pin here instead.
+# The cross-platform Brewfile also installs a nono on this role; ~/.local/bin
+# precedes Homebrew on PATH, so the pinned build is the one that runs.
 {{- if eq (includeTemplate "machine-role" . | trim) "agents" }}
 {{-   if ne .chezmoi.arch "amd64" }}
 {{-     fail (printf "agents role: no pinned herdr-core and nono build for %s" .chezmoi.arch) }}

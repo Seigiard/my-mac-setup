@@ -75,10 +75,7 @@ brew "ouch"
 brew "opencode"
 brew "agent-browser"
 brew "pi-coding-agent"
-{{/* the agents VM takes nono from a pinned external (.chezmoiexternal.toml) */ -}}
-{{ if ne (get . "machine_role") "agents" -}}
 brew "nono"
-{{ end -}}
 brew "memex"        # memex, local history search for Claude and Codex logs
 
 # Dev tools
