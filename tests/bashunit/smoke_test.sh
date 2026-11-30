@@ -246,6 +246,47 @@ function test_smoke_020_opencode_keeps_skill_discovery_boundaries() {
   assert_success
 }
 
+function test_smoke_021_explicit_only_workflow_keeps_manual_invocation_b() {
+  _bats_test_init 21 'explicit-only workflow keeps manual invocation boundaries'
+  local workflow claude_skill pi_skill opencode_command opencode_skill
+
+  for workflow in better; do
+    claude_skill="$HOME/.claude/skills/$workflow/SKILL.md"
+    pi_skill="$HOME/.pi/agent/skills/$workflow"
+    opencode_command="$HOME/.config/opencode/commands/$workflow.md"
+    opencode_skill="$HOME/.config/opencode/skills/$workflow"
+
+    assert_file_exists "$claude_skill"
+    run awk '
+      NR == 1 { if ($0 != "---") exit 1; frontmatter = 1; next }
+      frontmatter && $0 == "---" { frontmatter = 0; closed = 1; next }
+      frontmatter && /^disable-model-invocation:/ { keys++ }
+      frontmatter && $0 == "disable-model-invocation: true" { valid++ }
+      END { exit !(closed && keys == 1 && valid == 1) }
+    ' "$claude_skill"
+    assert_success
+
+    run readlink "$pi_skill"
+    assert_success
+    assert_output "$HOME/.claude/skills/$workflow"
+    assert_file_exists "$pi_skill/SKILL.md"
+
+    assert_file_exists "$opencode_command"
+    run awk '
+      NR == 1 { if ($0 != "---") exit 1; frontmatter = 1; next }
+      frontmatter && $0 == "---" { frontmatter = 0; closed = 1; next }
+      frontmatter && /^description: ".+"$/ { description = 1 }
+      closed && NF { body = 1 }
+      END { exit !(closed && description && body) }
+    ' "$opencode_command"
+    assert_success
+
+    if [[ -e "$opencode_skill" || -L "$opencode_skill" ]]; then
+      fail "explicit-only workflow exposed as native OpenCode skill: $opencode_skill"
+    fi
+  done
+}
+
 # A hand-copied list of shared filenames here can only restate the pointers the
 # deployed surface already writes; it drifts silently when a shared file is
 # renamed and its entry here is forgotten. Cross-check both independent sides

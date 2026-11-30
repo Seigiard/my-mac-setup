@@ -1,0 +1,1 @@
+Rewrite a prompt into the deeper version a top professional would ask for, grounded in the real code and files.
