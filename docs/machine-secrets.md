@@ -2,7 +2,7 @@
 
 How API keys and SSH keys reach a machine without a password manager in the
 loop. The decision and its trade-offs are in
-[ADR-0023](decisions/0023-deliver-machine-secrets-with-age-and-per-machine-identities.md);
+[ADR-0023](adr/0023-deliver-machine-secrets-with-age-and-per-machine-identities.md);
 the vocabulary (Machine identity, Enrollment, Revocation) is in
 [`GLOSSARY.md`](../GLOSSARY.md).
 
@@ -16,9 +16,10 @@ home/private_dot_config/secrets/encrypted_private_api-keys.yaml.age   (git: ciph
 ~/.zshenv                         (the same values, as `export` lines)
 ```
 
-- **One secrets file.** `api-keys.yaml` is a flat YAML map, `NAME: "value"`,
-  and the single source of truth for every API key the shell exports. It is
-  encrypted for every enrolled laptop at once.
+- **One secrets file per scope.** On the laptops, `api-keys.yaml` is a flat
+  YAML map, `NAME: "value"`, and the single source of truth for every API key
+  the shell exports. It is encrypted for every enrolled laptop at once. The
+  agents VM reads a second file instead: see "The agents VM" below.
 - **One identity per laptop.** `~/.config/chezmoi/key.txt` is an `age` key
   pair generated on that laptop. It never leaves the laptop and is never
   committed. Its public half is the `age_recipient` of the laptop's role in
@@ -93,6 +94,7 @@ On an **already enrolled laptop**:
 git pull
 chezmoi init                 # refreshes the recipient list in the host config
 make reencrypt-secrets       # decrypts with this laptop's key, encrypts for all recipients
+make reencrypt-agent-secrets # the agents file is encrypted for every laptop too
 git commit -am "Enroll <role>" && git push
 ```
 
@@ -106,13 +108,15 @@ Replace the role's `age_recipient` and re-encrypt the same way.
 ## Revocation: a lost or retired laptop
 
 1. Remove `age_recipient` from the role in `machines.yaml`.
-2. `chezmoi init && make reencrypt-secrets` on an enrolled laptop; commit, push.
+2. `chezmoi init && make reencrypt-secrets && make reencrypt-agent-secrets` on
+   an enrolled laptop; commit, push.
 3. Remove the role's public key from the other machines' `authorized_keys`
    lists in `machines.yaml` and from GitHub; apply on each machine.
 
 Revocation stops the laptop from reading **future** versions. Every earlier
 version in git history is still readable with its identity. For a lost or
-compromised laptop, rotate the values themselves afterwards. For a laptop that
+compromised laptop, rotate the values themselves afterwards, in both files: a
+laptop identity also reads the agents file. For a laptop that
 was retired in your hands, revocation alone is enough.
 
 ## SSH keys
@@ -122,6 +126,7 @@ was retired in your hands, revocation alone is enough.
 | `mbp2026` | `~/.ssh/mbp2026` | `~/.ssh/mbp2026.pub` | public key only |
 | `mbp2021` | `~/.ssh/mbp2021` | `~/.ssh/mbp2021.pub` | public key only |
 | `server` | none | none | nothing |
+| `agents` | `~/.ssh/agents`, on the VM only | `~/.ssh/agents.pub` | public key only |
 
 `~/.ssh/config` names the role's private key with `IdentitiesOnly yes` and no
 agent, so every ssh and git-over-ssh call works in a remote session without a
@@ -145,3 +150,122 @@ needs neither the SSH key nor an agent.
 The 1Password app's SSH agent is not referenced anywhere any more. Keep it
 turned off (**Settings → Developer → Use the SSH agent**) so nothing still
 pointed at it brings its approval prompts back.
+
+## The agents VM
+
+The `agents` role is the Incus VM on the homelab server where agents and
+herdr-core run. It is an exception to the keyless, secret-less server rule
+([ADR-0027](adr/0027-give-the-agents-vm-its-own-key-and-secrets.md)): it holds
+its own SSH key and its own Machine identity, and it reads a secrets file of
+its own.
+
+```text
+home/private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age   (git: ciphertext)
+        │  chezmoi apply on the VM, decrypted with its ~/.config/chezmoi/key.txt
+        ▼
+~/.config/secrets/agents-api-keys.yaml   (plaintext, mode 0600, VM only)
+~/.zshenv                                (every entry, as an `export` line)
+```
+
+- **Two files, two reader sets.** The laptop file is encrypted for the roles
+  without a `secrets_scope` in `machines.yaml`: the laptops. The agents file
+  is encrypted for every enrolled role: the VM reads it, the laptops edit it.
+  The VM identity cannot decrypt the laptop file.
+- **Every entry is exported.** The VM's `.zshenv` exports each `NAME: "value"`
+  entry of the agents file, so a new key needs no template or fixture change.
+  A name that is not an environment variable name fails the apply.
+- **The file starts empty.** It holds an empty map until the owner adds
+  values. Put in it only what an agent in the VM may use and lose.
+
+Run a command in the VM from a laptop through the server host, until the
+laptop's `~/.ssh/config` is applied and `ssh agents` works:
+
+```sh
+ssh server 'sudo incus exec agents -- sudo -iu agent <command>'
+```
+
+### Change or add an agents value
+
+On an enrolled laptop:
+
+```sh
+make edit-agent-secrets      # decrypts into $EDITOR, re-encrypts for every enrolled role
+git commit -am "Add <name> for the agents VM" && git push
+```
+
+On the VM: `chezmoi update`, then start a new shell. `make edit-agent-secrets`
+calls age directly with the recipients from `machines.yaml`; `make
+edit-secrets` and the host chezmoi config do not cover this file.
+
+### The names the VM expects
+
+The owner chose these entries for the agents file. The values are added with
+`make edit-agent-secrets`; none is committed in plaintext.
+
+| Name | Read by |
+|---|---|
+| `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code. Create it on a laptop with `claude setup-token`. |
+| `GH_TOKEN` | `gh` and git over HTTPS. A fine-grained token limited to the agents' repositories. |
+| `OPENROUTER_API_KEY` | OpenCode and Pi model access |
+| `TAVILY_API_KEY` | web search |
+| `CONTEXT7_API_KEY` | library documentation |
+| `LINEAR_API_KEY` | Linear CLI |
+
+Codex keeps its own login and takes no entry: run `codex login --device-auth`
+once in the VM. The login lives in `~/.codex/auth.json` on the VM disk and is
+gone after a rebuild.
+
+### Git access from the VM
+
+The VM reaches GitHub over HTTPS with `GH_TOKEN`. The managed `~/.gitconfig`
+makes `gh` the credential helper for `github.com` and rewrites
+`git@github.com:` and `ssh://git@github.com/` remotes to HTTPS, so either
+remote form uses the token. Check from the VM, in a new shell after the token
+is in place:
+
+```sh
+gh auth status
+git ls-remote git@github.com:<owner>/<repository>.git
+```
+
+The token belongs to the owner's account and reaches only the repositories it
+was limited to. Because of the rewrite, GitHub never sees the VM's SSH key at
+`~/.ssh/agents`; the key is unused until the owner grants it somewhere.
+
+### Enrollment: a new or restored VM
+
+The VM identity and the SSH key exist only on the VM disk. A VM rebuilt from
+scratch, or restored from a snapshot taken before they were generated, has
+neither. On the **VM**, before or after the first apply:
+
+```sh
+mkdir -p ~/.config/chezmoi ~/.ssh && chmod 700 ~/.config/chezmoi ~/.ssh
+chezmoi age-keygen -o ~/.config/chezmoi/key.txt     # prints the public key
+ssh-keygen -t ed25519 -f ~/.ssh/agents -N "" -C "SSH agents"
+cat ~/.ssh/agents.pub
+```
+
+On an **enrolled laptop**:
+
+1. Put the age public key into the `agents` role in
+   `home/.chezmoidata/machines.yaml` as `age_recipient`, and the SSH public
+   key into `home/private_dot_ssh/agents.pub`.
+2. `make reencrypt-agent-secrets`
+3. Update the fingerprint in `tests/bashunit/templates_test.sh` (test 039),
+   commit, push.
+4. Run `codex login --device-auth` in the VM again.
+
+Back on the VM: `chezmoi update` (or the homelab setup step, which runs
+`MMS_MACHINE_ROLE=agents chezmoi init --apply Seigiard/my-mac-setup`). An
+apply on a VM whose identity is not a recipient of the agents file fails on
+`.zshenv`, the same deliberate failure as on a laptop.
+
+### Revocation: a compromised or retired VM
+
+1. Revoke `GH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` at their issuers, and sign
+   the VM's Codex session out of the OpenAI account.
+2. Rotate every value in the agents file at its issuer. The VM could read
+   every earlier version in git history.
+3. Enroll the rebuilt VM as above; its new recipient replaces the old one.
+
+The laptop secrets need no rotation: the VM was never a recipient.

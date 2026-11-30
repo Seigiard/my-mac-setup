@@ -89,3 +89,51 @@
     exact = true
     stripComponents = 2
     include = ["*/lib/herdr-aliases.sh"]
+
+# herdr-core and nono for the agents VM, the one Linux machine that runs
+# agents (ADR-0027). The laptops get both from the Herdr app and Homebrew, so
+# these entries render only for that role. Each is pinned to a release with
+# the publisher's sha256 for the archive: herdr-core from
+# https://releases.herdr.dev/core/<version>/manifest.json, nono from the
+# release's asset digest. `hc update` and `hc machine update` replace
+# ~/.local/bin/herdr-core in place; the next apply restores the pinned build,
+# so move the pin here instead.
+# The cross-platform Brewfile also installs a nono on this role; ~/.local/bin
+# precedes Homebrew on PATH, so the pinned build is the one that runs.
+{{- if eq (includeTemplate "machine-role" . | trim) "agents" }}
+{{-   if ne .chezmoi.arch "amd64" }}
+{{-     fail (printf "agents role: no pinned herdr-core and nono build for %s" .chezmoi.arch) }}
+{{-   end }}
+[".local/bin/herdr-core"]
+    type = "archive-file"
+    executable = true
+    url = "https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz"
+    checksum.sha256 = "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df"
+    path = "herdr-core"
+
+[".local/bin/nono"]
+    type = "archive-file"
+    executable = true
+    url = "https://github.com/nolabs-ai/nono/releases/download/v0.82.0/nono-v0.82.0-x86_64-unknown-linux-gnu.tar.gz"
+    checksum.sha256 = "81d7a5616622dcf68ca0ed2b7e6b3af08c1216fb0c42dc6d7ecfbd2bbf2d3f50"
+    path = "nono"
+
+# Claude Code and the Codex CLI: the laptops take both from Homebrew casks,
+# which do not exist on Linux. Claude Code is the vendor's native build, the
+# file its installer (https://claude.ai/install.sh) downloads, with the
+# checksum from https://downloads.claude.ai/claude-code-releases/<version>/manifest.json.
+# Codex is the release archive with its asset digest. ~/.zshenv turns off
+# Claude Code's self-update on this role, so the pin here is the version.
+[".local/bin/claude"]
+    type = "file"
+    executable = true
+    url = "https://downloads.claude.ai/claude-code-releases/2.1.326/linux-x64/claude"
+    checksum.sha256 = "b6b3647d981130dc44fc670846ae97b6cde531ffb667cf9c4d17cfcafb38cb37"
+
+[".local/bin/codex"]
+    type = "archive-file"
+    executable = true
+    url = "https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-x86_64-unknown-linux-musl.tar.gz"
+    checksum.sha256 = "a2342a8f7f68f088be30620ccfe9cb84162c93a6b56177855961cda3ed6be392"
+    path = "codex-x86_64-unknown-linux-musl"
+{{- end }}

@@ -2,11 +2,20 @@
 # its OS, its SSH endpoints and keys, and its age recipient.
 #
 # age_recipient is the public half of the role's Machine identity. It is
-# present only on enrolled laptops; chezmoi encrypts the secrets file for
-# every recipient listed here, so adding or removing one is an enrollment or
-# a revocation and requires re-encrypting the secrets file afterwards
-# (docs/machine-secrets.md). The server has no recipient on purpose: it
-# receives no secrets.
+# present on every enrolled role: the laptops and the agents VM. Adding or
+# removing one is an enrollment or a revocation and requires re-encrypting
+# both secrets files afterwards, `make reencrypt-secrets` and
+# `make reencrypt-agent-secrets` (docs/machine-secrets.md). The server has no
+# recipient on purpose: it receives no secrets.
+#
+# secrets_scope names which secrets file the role reads. A role without it
+# reads the laptop file and is one of that file's recipients. The agents VM
+# sets `agents`: it reads only the agents file, and the laptop file is never
+# encrypted for it (ADR-0027).
+#
+# proxy_jump names the role whose SSH endpoint the laptops hop through to
+# reach this role. git_name and git_email let an unattended `chezmoi init`
+# on the role finish without CHEZMOI_NAME, CHEZMOI_EMAIL, or a prompt.
 #
 # identity_file is the private SSH key the role uses for outbound access. It
 # is generated or placed on the machine by hand and never committed; chezmoi
@@ -44,6 +53,21 @@ machines:
         - home.local
       hostname: home.tailc9825c.ts.net
       user: seigiard
+      authorized_keys:
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDW5HyTbWdDE/Be0hHX2XgGOvNuEZyOOQBWu2VDzdrsC SSH mbp2026
+        - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINUI/t06lbPQ/ieRE5sLlAVO6oUfdHwKvwNaH/irZ2w2 SSH mbp2021
+    agents:
+      os: linux
+      aliases:
+        - agents
+      hostname: 10.218.0.10
+      user: agent
+      proxy_jump: server
+      identity_file: ~/.ssh/agents
+      secrets_scope: agents
+      age_recipient: age1z3k7ht8ptkntrne9w3lsak9eerg7depwfm6jssakmw5frayggq3sy6pkp3
+      git_name: Andrew Borisenko
+      git_email: seigiard@gmail.com
       authorized_keys:
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDW5HyTbWdDE/Be0hHX2XgGOvNuEZyOOQBWu2VDzdrsC SSH mbp2026
         - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINUI/t06lbPQ/ieRE5sLlAVO6oUfdHwKvwNaH/irZ2w2 SSH mbp2021

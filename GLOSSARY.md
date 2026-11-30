@@ -126,10 +126,10 @@ A workflow that interrupts the current task and must run only after a direct use
 ## Machine secrets
 
 ### Machine role
-The one persisted identity of a machine in this repository: which of the known machines it is. A role carries everything that is true of that machine and of no other: its operating system, its SSH endpoints and public key, who may log in to it, and its Machine identity. A machine binds exactly one role, and the server is a role with no secrets and no outbound key.
+The one persisted identity of a machine in this repository: which of the known machines it is. A role carries everything that is true of that machine and of no other: its operating system, its SSH endpoints and public key, who may log in to it, and its Machine identity. A machine binds exactly one role, and the server is a role with no secrets and no outbound key. The agents VM is a role with its own outbound key and its own secrets file, apart from the laptops'.
 
 ### Machine identity
-The key pair that makes one enrolled machine a reader of the machine secrets. It is created on that machine and never leaves it; only its public half is recorded, in the machine's role. A machine without one receives no secrets, and apply there succeeds without them.
+The key pair that makes one enrolled machine a reader of the machine secrets. It is created on that machine and never leaves it; only its public half is recorded, in the machine's role. A machine without one receives no secrets, and apply there succeeds without them. An identity reads only the secrets file of its role's scope: the agents VM identity reads the agents secrets and never the laptop secrets.
 
 ### Enrollment
 Making a machine a reader: its identity's public half is recorded in its role, and a machine that is already a reader re-encrypts the secrets for the new set. Until that second step completes, the new machine has no secrets. A reinstalled machine enrolls again; the old identity is gone with the disk.

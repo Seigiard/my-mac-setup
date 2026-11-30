@@ -133,12 +133,15 @@ The managed roles and aliases are:
 | `mbp2026` | `mbp2026.tailc9825c.ts.net` | `andrew.b` | `mbp2026`, `mbp2026.local` |
 | `mbp2021` | `mbp2021.tailc9825c.ts.net` | `seigiard` | `mbp2021`, `mbp2021.local` |
 | `server` | `home.tailc9825c.ts.net` | `seigiard` | `server`, `home.local` |
+| `agents` | `10.218.0.10`, through `ProxyJump server` | `agent` | `agents` |
 
 Each laptop holds its own private key at `~/.ssh/<role>`; chezmoi renders
 `~/.ssh/config`, the public keys, and the `authorized_keys` matrix from
 `home/.chezmoidata/machines.yaml`. The server keeps no outbound key
 (ADR-0004); attended git access from it uses a dedicated forwarded session,
-`ssh -A server`. Key placement, replacement, and the enrollment of a laptop
+`ssh -A server`. The `agents` role is the Incus VM on the server where agents
+and herdr-core run. It holds its own key and its own secrets file (ADR-0027);
+`Seigiard/homelab` creates the VM and binds the role. Key placement, replacement, and the enrollment of a laptop
 for secrets are in [`docs/machine-secrets.md`](docs/machine-secrets.md).
 
 Before accepting a new host-key prompt, run

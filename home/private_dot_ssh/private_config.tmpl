@@ -9,6 +9,9 @@ Include ~/.orbstack/ssh/config
 Host {{ join " " $target.aliases }}
   HostName {{ $target.hostname }}
   User {{ $target.user }}
+{{- if hasKey $target "proxy_jump" }}
+  ProxyJump {{ $target.proxy_jump }}
+{{- end }}
   IdentityFile {{ $role.identity_file }}
   IdentitiesOnly yes
   ForwardAgent no
@@ -28,6 +31,16 @@ Host *.ts.net
 Host *
   IdentityFile none
   IdentitiesOnly no
+  ForwardAgent no
+{{- else if eq $machineRole "agents" }}
+# The VM holds its own outbound key (ADR-0027). It reaches no other machine
+# of this repository, so GitHub is its only named host.
+Host github.com
+  IdentityFile {{ $role.identity_file }}
+  IdentitiesOnly yes
+  ForwardAgent no
+
+Host *
   ForwardAgent no
 {{- else }}
 {{- fail (printf "cannot render SSH config for machine_role %q" $machineRole) }}

@@ -1,0 +1,29 @@
+#!/bin/bash
+# chezmoi:template:left-delimiter="# {{" right-delimiter="}}"
+# Bootstrap the agents VM before any managed file is written.
+#
+# The VM starts as a bare Ubuntu image with chezmoi only. Several modify_
+# scripts need node, and the package step needs Homebrew, so both must exist
+# before chezmoi reaches them. The laptops meet this through the README
+# prerequisite of installing Homebrew by hand; nobody sits at the VM.
+#
+# PATH for this script and every later one comes from `scriptEnv` in the
+# chezmoi config (home/.chezmoi.yaml.tmpl).
+
+set -euo pipefail
+
+# # {{ if eq (includeTemplate "machine-role" . | trim) "agents" }}
+agents_vm=1
+# # {{ end }}
+# Every other Linux role provisions Homebrew outside chezmoi.
+[ "${agents_vm:-}" = 1 ] || exit 0
+
+if ! command -v brew > /dev/null 2>&1; then
+  echo "=== Installing Homebrew ==="
+  NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+fi
+
+if ! command -v node > /dev/null 2>&1; then
+  echo "=== Installing node ==="
+  brew install node
+fi

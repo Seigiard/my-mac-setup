@@ -104,7 +104,7 @@ function test_templates_033_unattended_init_requires_a_machine_role() {
   # name and the accepted list could come from two different gates -- the
   # unattended one and the invalid-value one both mention MMS_MACHINE_ROLE.
   # Partial only because chezmoi wraps the message in template-error framing.
-  assert_output --partial 'MMS_MACHINE_ROLE must be mbp2021, mbp2026, or server during unattended init'
+  assert_output --partial 'MMS_MACHINE_ROLE must be agents, mbp2021, mbp2026, or server during unattended init'
 }
 
 function test_templates_034_chezmoi_init_rejects_an_unknown_machine_role() {
@@ -116,7 +116,7 @@ function test_templates_034_chezmoi_init_rejects_an_unknown_machine_role() {
   # The operator has to learn which value was refused and what is accepted
   # instead; a message that names neither leaves them guessing. Partial only
   # because chezmoi wraps the message in its own template-error framing.
-  assert_output --partial 'invalid MMS_MACHINE_ROLE "workstation": expected mbp2021, mbp2026, or server'
+  assert_output --partial 'invalid MMS_MACHINE_ROLE "workstation": expected agents, mbp2021, mbp2026, or server'
 }
 
 function test_templates_035_chezmoi_init_rejects_a_role_for_the_wrong_os() {
@@ -221,7 +221,7 @@ function test_templates_037_an_invalid_persisted_role_fails_before_ssh_policy_ch
   assert_failure
   # Names the refused value and the accepted set: 'invalid machine_role' alone
   # also matches the ignore file refusing some other role.
-  assert_output --partial 'invalid machine_role "workstation": expected mbp2021, mbp2026, or server'
+  assert_output --partial 'invalid machine_role "workstation": expected agents, mbp2021, mbp2026, or server'
   assert_ssh_policy_sentinels "$dest"
 }
 
@@ -308,6 +308,10 @@ function test_templates_039_laptop_public_keys_match_the_committed_fingerprints(
   run ssh-keygen -lf "$SOURCE_ROOT/private_dot_ssh/mbp2021.pub"
   assert_success
   assert_output --partial 'SHA256:EHMTK4CF46qEsk/z2atgPgQdsXThJX55V7J+/lPLUNY'
+
+  run ssh-keygen -lf "$SOURCE_ROOT/private_dot_ssh/agents.pub"
+  assert_success
+  assert_output --partial 'SHA256:a+PK48FxllGwvHs3CvrQ821r514bI9t9OCGaubtIazY'
 }
 
 # The private key path is the runbook contract (docs/machine-secrets.md): the
@@ -349,6 +353,52 @@ function test_templates_040_laptop_ssh_configs_use_the_role_key_on_disk() {
     assert_line 'forwardagent no'
     refute_line --regexp '^identityagent '
   done
+}
+
+# The agents VM has no tailnet address: the only route from a laptop is a hop
+# through the server to the VM's bridge address (ADR-0027).
+function test_templates_0401_laptop_ssh_configs_reach_the_agents_vm_through_the_server() {
+  _bats_test_init 401 'laptop SSH configs reach the agents VM through the server with the role key'
+  command_exists ssh || skip "ssh not installed"
+  local role config
+
+  for role in mbp2026 mbp2021; do
+    config="$BATS_TEST_TMPDIR/$role-ssh-config"
+    render_role_file "$role" "$SOURCE_ROOT/private_dot_ssh/private_config.tmpl" "$config"
+
+    run ssh -G -F "$config" agents
+    assert_success
+    assert_line 'hostname 10.218.0.10'
+    assert_line 'user agent'
+    assert_line 'proxyjump server'
+    assert_line "identityfile ~/.ssh/$role"
+    assert_line 'identitiesonly yes'
+    assert_line 'forwardagent no'
+
+    # Control: a tailnet role is reached directly.
+    run ssh -G -F "$config" server
+    assert_success
+    refute_line --regexp '^proxyjump '
+  done
+}
+
+function test_templates_0411_agents_ssh_config_uses_its_own_key_for_github_only() {
+  _bats_test_init 411 'agents VM SSH config offers its own key to GitHub and forwards no agent'
+  command_exists ssh || skip "ssh not installed"
+  local config="$BATS_TEST_TMPDIR/agents-ssh-config"
+  render_role_file agents "$SOURCE_ROOT/private_dot_ssh/private_config.tmpl" "$config"
+
+  run ssh -G -F "$config" github.com
+  assert_success
+  assert_line 'identityfile ~/.ssh/agents'
+  assert_line 'identitiesonly yes'
+  assert_line 'forwardagent no'
+
+  run ssh -G -F "$config" example.org
+  assert_success
+  assert_line 'identitiesonly no'
+  assert_line 'forwardagent no'
+  refute_line 'identityfile ~/.ssh/agents'
 }
 
 function test_templates_043_memex_config_lists_the_other_laptop_as_a_ssh_peer() {
@@ -401,7 +451,7 @@ function test_templates_042_authorized_keys_render_the_required_access_matrix() 
   command_exists ssh-keygen || skip "ssh-keygen not installed"
   local role keys
 
-  for role in mbp2026 mbp2021 server; do
+  for role in mbp2026 mbp2021 server agents; do
     keys="$BATS_TEST_TMPDIR/$role-authorized-keys"
     render_role_file "$role" \
       "$SOURCE_ROOT/private_dot_ssh/private_authorized_keys.tmpl" "$keys"
@@ -419,7 +469,7 @@ function test_templates_042_authorized_keys_render_the_required_access_matrix() 
         assert_output --partial 'SHA256:XzdmUVMW2ReuuXlbyOMlWG2LHbElPizP8PVAPnRSJC4'
         refute_output --partial 'SHA256:EHMTK4CF46qEsk/z2atgPgQdsXThJX55V7J+/lPLUNY'
         ;;
-      server)
+      server | agents)
         assert_output --partial 'SHA256:i1+gX+0ai2jgE0ovOq6lxX59NwDqoUrLS8KizkWpA2Y'
         assert_output --partial 'SHA256:EHMTK4CF46qEsk/z2atgPgQdsXThJX55V7J+/lPLUNY'
         refute_output --partial 'SHA256:XzdmUVMW2ReuuXlbyOMlWG2LHbElPizP8PVAPnRSJC4'
@@ -842,6 +892,99 @@ function test_templates_0097_zshenv_fails_when_the_identity_cannot_decrypt_the_s
   # chezmoi's own wording for a template function that returned an error; the
   # bare age message would also appear on a missing binary.
   assert_output --partial 'error calling decrypt'
+}
+
+# The agents VM fixture: the laptop file is encrypted for a foreign recipient,
+# so a render that touched it would fail the way test 0097 does, and the
+# agents file is encrypted for the scratch identity with the YAML in $2.
+make_agents_secrets_fixture() {
+  local work="$1"
+  local yaml="$2"
+  local foreign
+  foreign="$(age-keygen 2>/dev/null | sed -n 's/^# public key: //p')"
+  [[ -n "$foreign" ]] || foreign="$(age-keygen 2>/dev/null | grep -o 'age1[a-z0-9]*')"
+  make_machine_secrets_fixture "$work" "$foreign"
+  printf '%s\n' "$yaml" \
+    | age -r "$(age-keygen -y "$work/home/.config/chezmoi/key.txt")" \
+      -o "$work/src/private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age"
+  sed -i.bak 's/machine_role:.*/machine_role: "agents"/' "$work/chezmoi.yaml"
+}
+
+function test_templates_0098_agents_zshenv_exports_only_the_agents_secrets() {
+  _bats_test_init 98 'agents VM zshenv exports every entry of the agents secrets and reads no laptop secret'
+  command_exists age || skip "age not installed"
+  command_exists zsh || skip "zsh not installed"
+  local work="$BATS_TEST_TMPDIR/zshenv-agents"
+  make_agents_secrets_fixture "$work" "AGENTS_CANARY_ONE: \"one-canary\"
+AGENTS_CANARY_TWO: \"two \$canary it's\""
+
+  run render_zshenv_attended "$work"
+  assert_success
+  printf '%s\n' "$output" > "$work/zshenv.rendered"
+
+  run env -u LINEAR_API_KEY HOME="$work/home" PATH="/usr/bin:/bin" zsh -f -c '
+    source "$1"
+    print -r -- "[$AGENTS_CANARY_ONE|$AGENTS_CANARY_TWO|${LINEAR_API_KEY-unset}]"
+  ' _ "$work/zshenv.rendered"
+  assert_success
+  assert_output "[one-canary|two \$canary it's|unset]"
+}
+
+function test_templates_0099_agents_zshenv_rejects_an_entry_that_is_not_a_variable_name() {
+  _bats_test_init 99 'agents VM zshenv fails the render on a secrets entry that is not an environment variable name'
+  command_exists age || skip "age not installed"
+  local work="$BATS_TEST_TMPDIR/zshenv-agents-bad-name"
+  make_agents_secrets_fixture "$work" 'AGENTS_CANARY_ONE: "one-canary"
+"X; touch pwned": "value"'
+
+  run render_zshenv_attended "$work"
+  assert_failure
+  assert_output --partial 'agents secrets: "X; touch pwned" is not an environment variable name'
+}
+
+# The laptop secrets must never be encrypted for the agents VM: the recipient
+# list a laptop's config carries is what `chezmoi encrypt` and
+# `make reencrypt-secrets` use (ADR-0027).
+function test_templates_0100_laptop_scope_recipients_exclude_the_agents_vm() {
+  _bats_test_init 100 'the recipients of a role without a secrets scope exclude the agents VM identity'
+  local cfg="$BATS_TEST_TMPDIR/recipients.yaml"
+  local probe="$BATS_TEST_TMPDIR/recipients.tmpl"
+  local agents_recipient laptop_recipient
+  write_test_config "$cfg"
+
+  printf '%s' '{{ (index .machines.roles "agents").age_recipient }}' > "$probe"
+  run render_with_config "$cfg" "$probe"
+  assert_success
+  agents_recipient="$output"
+  [[ "$agents_recipient" == age1* ]] || fail "agents role has no age recipient: $agents_recipient"
+
+  printf '%s' '{{ (index .machines.roles "mbp2026").age_recipient }}' > "$probe"
+  run render_with_config "$cfg" "$probe"
+  assert_success
+  laptop_recipient="$output"
+
+  printf '%s' '{{ .chezmoi.config.age.recipients | join "\n" }}' > "$probe"
+  run render_with_config "$cfg" "$probe"
+  assert_success
+  assert_line "$laptop_recipient"
+  refute_line "$agents_recipient"
+}
+
+# The homelab setup step runs `chezmoi init --apply` in the VM with only
+# MMS_MACHINE_ROLE and no terminal, so the role must bind without a prompt and
+# carry the VM identity among the recipients of its own secrets file.
+function test_templates_0101_agents_role_binds_without_name_email_or_a_prompt() {
+  _bats_test_init 101 'the agents role binds its git identity and recipients with only MMS_MACHINE_ROLE set'
+  [[ "$(get_os)" == "linux" ]] || skip "the agents role binds only on Linux"
+  local cfg="$BATS_TEST_TMPDIR/agents-init.yaml"
+  local probe="$BATS_TEST_TMPDIR/agents-init.tmpl"
+
+  CHEZMOI_NAME="" CHEZMOI_EMAIL="" MMS_MACHINE_ROLE="agents" write_test_config "$cfg"
+
+  printf '%s' '{{ .name }}|{{ .email }}|{{ .machine_role }}|{{ has (index .machines.roles "agents").age_recipient .chezmoi.config.age.recipients }}|{{ has (index .machines.roles "mbp2026").age_recipient .chezmoi.config.age.recipients }}' > "$probe"
+  run render_with_config "$cfg" "$probe"
+  assert_success
+  assert_output 'Andrew Borisenko|seigiard@gmail.com|agents|true|true'
 }
 
 prepare_zshenv_dialect_fixture() {

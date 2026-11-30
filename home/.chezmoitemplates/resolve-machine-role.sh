@@ -14,7 +14,7 @@ elif [ -n "${MMS_MACHINE_ROLE:-}" ]; then
 else
   if ! { : < /dev/tty; } 2>/dev/null; then
     printf '%s\n' \
-      'machine role is not configured; rerun with MMS_MACHINE_ROLE=mbp2021, mbp2026, or server' >&2
+      'machine role is not configured; rerun with MMS_MACHINE_ROLE=agents, mbp2021, mbp2026, or server' >&2
     exit 1
   fi
 
@@ -24,12 +24,14 @@ else
       '  1) mbp2021' \
       '  2) mbp2026' \
       '  3) server' \
-      'Choose 1, 2, or 3: ' > /dev/tty
+      '  4) agents' \
+      'Choose 1, 2, 3, or 4: ' > /dev/tty
     IFS= read -r choice < /dev/tty
     case "$choice" in
       1 | mbp2021) role=mbp2021 ;;
       2 | mbp2026) role=mbp2026 ;;
       3 | server) role=server ;;
+      4 | agents) role=agents ;;
       *) printf 'Invalid choice: %s\n' "$choice" > /dev/tty ;;
     esac
   done
@@ -42,14 +44,14 @@ case "$role" in
       exit 1
     }
     ;;
-  server)
+  server | agents)
     [ "$os" = linux ] || {
       printf 'machine role "%s" is not supported on %s\n' "$role" "$os" >&2
       exit 1
     }
     ;;
   *)
-    printf 'invalid machine role "%s": expected mbp2021, mbp2026, or server\n' "$role" >&2
+    printf 'invalid machine role "%s": expected agents, mbp2021, mbp2026, or server\n' "$role" >&2
     exit 1
     ;;
 esac
