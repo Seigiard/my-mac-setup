@@ -1,4 +1,4 @@
-.PHONY: help test-python test-ubuntu test-ubuntu-herdr test-local edit-secrets reencrypt-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-pi-herdr-worktree-identity test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi test-my-status-limits lint clean build-docker shell-ubuntu test-keep-awake-mod
+.PHONY: help test-python test-ubuntu test-ubuntu-herdr test-local edit-secrets reencrypt-secrets edit-agent-secrets reencrypt-agent-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-pi-herdr-worktree-identity test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi test-my-status-limits lint clean build-docker shell-ubuntu test-keep-awake-mod
 
 .PHONY: lint-yaml lint-shell install-git-hooks
 
@@ -22,6 +22,8 @@ help:
 	@echo "  make test-local       Diff checkout source against current home (dry-run)"
 	@echo "  make edit-secrets     Edit the age-encrypted machine secrets in this checkout"
 	@echo "  make reencrypt-secrets  Re-encrypt the machine secrets for the current recipients"
+	@echo "  make edit-agent-secrets  Edit the age-encrypted secrets of the agents VM"
+	@echo "  make reencrypt-agent-secrets  Re-encrypt the agents VM secrets for every enrolled role"
 	@echo "  make test-docker      Build and run full Docker test suite"
 	@echo "  make lint             Run shellcheck and YAML validation"
 	@echo "  make lint-yaml        Check YAML files and Markdown frontmatter"
@@ -97,6 +99,30 @@ reencrypt-secrets:
 	  chezmoi decrypt "$(SECRETS_SOURCE)" | chezmoi encrypt > "$$tmp" && \
 	  mv -f "$$tmp" "$(SECRETS_SOURCE)" && \
 	  echo "re-encrypted $(SECRETS_SOURCE)"
+
+# The agents VM reads its own secrets file (ADR-0027). Its recipients are every
+# enrolled role in machines.yaml: the VM reads it, the laptops edit it. The
+# host chezmoi config cannot encrypt it, because a laptop's recipient list
+# leaves the VM out on purpose, so these targets call age with the recipients
+# taken from machines.yaml. The plaintext exists only in a private temporary
+# directory that is removed on exit.
+AGENT_SECRETS_SOURCE := home/private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age
+AGE_IDENTITY ?= $(HOME)/.config/chezmoi/key.txt
+agent_secrets_recipients = $$(sed -n 's/^ *age_recipient: *\(age1[a-z0-9]*\) *$$/-r \1/p' home/.chezmoidata/machines.yaml)
+edit-agent-secrets:
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	  age -d -i "$(AGE_IDENTITY)" -o "$$tmp/agents-api-keys.yaml" "$(AGENT_SECRETS_SOURCE)" && \
+	  $${EDITOR:-vi} "$$tmp/agents-api-keys.yaml" && \
+	  age -e -a $(agent_secrets_recipients) -o "$$tmp/encrypted.age" "$$tmp/agents-api-keys.yaml" && \
+	  mv -f "$$tmp/encrypted.age" "$(AGENT_SECRETS_SOURCE)" && \
+	  echo "re-encrypted $(AGENT_SECRETS_SOURCE)"
+
+reencrypt-agent-secrets:
+	@tmp=$$(mktemp -d) && trap 'rm -rf "$$tmp"' EXIT && \
+	  age -d -i "$(AGE_IDENTITY)" -o "$$tmp/agents-api-keys.yaml" "$(AGENT_SECRETS_SOURCE)" && \
+	  age -e -a $(agent_secrets_recipients) -o "$$tmp/encrypted.age" "$$tmp/agents-api-keys.yaml" && \
+	  mv -f "$$tmp/encrypted.age" "$(AGENT_SECRETS_SOURCE)" && \
+	  echo "re-encrypted $(AGENT_SECRETS_SOURCE)"
 
 # This host-safe target excludes tests/bashunit/idempotent_test.sh and applies
 # nothing. It reports on the already-applied $$HOME, not the working checkout.
