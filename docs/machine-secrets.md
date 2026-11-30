@@ -16,9 +16,10 @@ home/private_dot_config/secrets/encrypted_private_api-keys.yaml.age   (git: ciph
 ~/.zshenv                         (the same values, as `export` lines)
 ```
 
-- **One secrets file.** `api-keys.yaml` is a flat YAML map, `NAME: "value"`,
-  and the single source of truth for every API key the shell exports. It is
-  encrypted for every enrolled laptop at once.
+- **One secrets file per scope.** On the laptops, `api-keys.yaml` is a flat
+  YAML map, `NAME: "value"`, and the single source of truth for every API key
+  the shell exports. It is encrypted for every enrolled laptop at once. The
+  agents VM reads a second file instead: see "The agents VM" below.
 - **One identity per laptop.** `~/.config/chezmoi/key.txt` is an `age` key
   pair generated on that laptop. It never leaves the laptop and is never
   committed. Its public half is the `age_recipient` of the laptop's role in
@@ -93,6 +94,7 @@ On an **already enrolled laptop**:
 git pull
 chezmoi init                 # refreshes the recipient list in the host config
 make reencrypt-secrets       # decrypts with this laptop's key, encrypts for all recipients
+make reencrypt-agent-secrets # the agents file is encrypted for every laptop too
 git commit -am "Enroll <role>" && git push
 ```
 
@@ -106,13 +108,15 @@ Replace the role's `age_recipient` and re-encrypt the same way.
 ## Revocation: a lost or retired laptop
 
 1. Remove `age_recipient` from the role in `machines.yaml`.
-2. `chezmoi init && make reencrypt-secrets` on an enrolled laptop; commit, push.
+2. `chezmoi init && make reencrypt-secrets && make reencrypt-agent-secrets` on
+   an enrolled laptop; commit, push.
 3. Remove the role's public key from the other machines' `authorized_keys`
    lists in `machines.yaml` and from GitHub; apply on each machine.
 
 Revocation stops the laptop from reading **future** versions. Every earlier
 version in git history is still readable with its identity. For a lost or
-compromised laptop, rotate the values themselves afterwards. For a laptop that
+compromised laptop, rotate the values themselves afterwards, in both files: a
+laptop identity also reads the agents file. For a laptop that
 was retired in your hands, revocation alone is enough.
 
 ## SSH keys
