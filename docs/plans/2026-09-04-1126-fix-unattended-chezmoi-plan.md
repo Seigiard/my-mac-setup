@@ -218,7 +218,7 @@ stateDiagram-v2
 ### Assumptions
 
 - The standalone launcher and inventory will live under `tests/helpers/`, which is available to local tests and can be mounted or copied into every Docker path without becoming a managed home file. Both stay portable to macOS system Bash 3.2.
-- The full-fixture set will contain repository-namespaced canaries for Linear, Tavily, Jina, Context7, and Vector Prime. Jina and Tavily values will also feed the Claude modifier.
+- The full-fixture set will contain repository-namespaced canaries for Linear, Tavily, Jina, and Vector Prime. Jina and Tavily values will also feed the Claude modifier.
 - CI, Compose, Make overrides, and Docker build arguments define these values as literal non-sensitive test canaries; no secret store or production-shaped value supplies them.
 - `home/dot_zshenv.tmpl` is the only current chezmoi secret-function target. `home/modify_dot_claude.json` is also inventory-owned because its destination preserves credential-bearing entries and must be omitted from host diff even though it invokes `op` directly rather than through a chezmoi secret function.
 - Empty and unset fixture variables both mean unavailable. Neither form requests deletion of an existing credentialed MCP entry.

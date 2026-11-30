@@ -124,7 +124,6 @@ _tavily_api_keys=(
 )
 export TAVILY_API_KEY="${_tavily_api_keys[$((RANDOM % ${#_tavily_api_keys[@]} + 1))]}"
 unset _tavily_api_keys
-export CONTEXT7_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_CONTEXT7_API_KEY" | quote }}
 export VECTOR_PRIME_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_VECTOR_PRIME_API_KEY" | quote }}
 export OPENROUTER_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_OPENROUTER_API_KEY" | quote }}
 export POSTHOG_PERSONAL_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_POSTHOG_PERSONAL_API_KEY" | quote }}
@@ -165,7 +164,6 @@ _tavily_api_keys=(
 )
 export TAVILY_API_KEY="${_tavily_api_keys[$((RANDOM % ${#_tavily_api_keys[@]} + 1))]}"
 unset _tavily_api_keys
-export CONTEXT7_API_KEY={{ $secrets.CONTEXT7_API_KEY | quote }}
 export VECTOR_PRIME_API_KEY={{ $secrets.VECTOR_PRIME_API_KEY | quote }}
 export OPENROUTER_API_KEY={{ $secrets.OPENROUTER_API_KEY | quote }}
 export POSTHOG_PERSONAL_API_KEY={{ $secrets.POSTHOG_PERSONAL_API_KEY | quote }}

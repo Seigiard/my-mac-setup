@@ -208,7 +208,6 @@ The owner chose these entries for the agents file. The values are added with
 | `GH_TOKEN` | `gh` and git over HTTPS. A fine-grained token limited to the agents' repositories. |
 | `OPENROUTER_API_KEY` | OpenCode and Pi model access |
 | `TAVILY_API_KEY` | web search |
-| `CONTEXT7_API_KEY` | library documentation |
 | `LINEAR_API_KEY` | Linear CLI |
 
 Codex keeps its own login and takes no entry: run `codex login --device-auth`
