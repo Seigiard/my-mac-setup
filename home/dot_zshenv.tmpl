@@ -142,12 +142,29 @@ export REVMUX_ANTHROPIC_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_REVMUX_ANTHROPIC_API
 {{- /* reads the laptop file: that file is not encrypted for its identity. */}}
 {{- $secrets := include "private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age" | decrypt | fromYaml }}
 # API keys (from the age-encrypted agents secrets, see docs/machine-secrets.md)
+{{- $tavilyKeys := list }}
 {{- range $secretName, $secretValue := $secrets }}
 {{-   if not (regexMatch "^[A-Z][A-Z0-9_]*$" $secretName) }}
 {{-     fail (printf "agents secrets: %q is not an environment variable name" $secretName) }}
 {{-   end }}
+{{-   if regexMatch "^TAVILY_API_KEY(_[0-9]+)?$" $secretName }}
+{{-     $tavilyKeys = append $tavilyKeys ($secretValue | toString) }}
+{{-   else }}
 {{- /* Single quotes: a value is data, and `quote` would leave `$` live. */}}
 export {{ $secretName }}='{{ $secretValue | toString | replace "'" "'\\''" }}'
+{{-   end }}
+{{- end }}
+{{- $tavilyKeys = $tavilyKeys | uniq }}
+{{- if $tavilyKeys }}
+# Tavily: TAVILY_API_KEY and its numbered entries (TAVILY_API_KEY_1, ...) form
+# one pool, and each shell takes one key from it, as on the laptops.
+_tavily_api_keys=(
+{{- range $tavilyKeys }}
+  '{{ . | replace "'" "'\\''" }}'
+{{- end }}
+)
+export TAVILY_API_KEY="${_tavily_api_keys[$((RANDOM % ${#_tavily_api_keys[@]} + 1))]}"
+unset _tavily_api_keys
 {{- end }}
 {{- else if and $ageIdentity (stat $ageIdentity) }}
 {{- /* The host-partial profile reaches this branch too: decrypting with a   */}}
