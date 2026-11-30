@@ -118,22 +118,17 @@
     checksum.sha256 = "81d7a5616622dcf68ca0ed2b7e6b3af08c1216fb0c42dc6d7ecfbd2bbf2d3f50"
     path = "nono"
 
-# Claude Code and the Codex CLI: the laptops take both from Homebrew casks,
-# which do not exist on Linux. Claude Code is the vendor's native build, the
-# file its installer (https://claude.ai/install.sh) downloads, with the
-# checksum from https://downloads.claude.ai/claude-code-releases/<version>/manifest.json.
-# Codex is the release archive with its asset digest. ~/.zshenv turns off
-# Claude Code's self-update on this role, so the pin here is the version.
+# Claude Code: the laptops take it from the Homebrew cask. On this role it is
+# the vendor's native build, the file its installer
+# (https://claude.ai/install.sh) downloads, with the checksum from
+# https://downloads.claude.ai/claude-code-releases/<version>/manifest.json.
+# ~/.zshenv turns off Claude Code's self-update on this role, so the pin here
+# is the version. The Codex CLI comes from its cask in the cross-platform
+# Brewfile: Codex needs its whole package next to the binary, and a lone
+# binary from the release archive refuses to start.
 [".local/bin/claude"]
     type = "file"
     executable = true
     url = "https://downloads.claude.ai/claude-code-releases/2.1.326/linux-x64/claude"
     checksum.sha256 = "b6b3647d981130dc44fc670846ae97b6cde531ffb667cf9c4d17cfcafb38cb37"
-
-[".local/bin/codex"]
-    type = "archive-file"
-    executable = true
-    url = "https://github.com/openai/codex/releases/download/rust-v0.172.0/codex-x86_64-unknown-linux-musl.tar.gz"
-    checksum.sha256 = "a2342a8f7f68f088be30620ccfe9cb84162c93a6b56177855961cda3ed6be392"
-    path = "codex-x86_64-unknown-linux-musl"
 {{- end }}
