@@ -21,12 +21,19 @@ set -euo pipefail
 port=6767
 target="127.0.0.1:${port}"
 
+# A disposable home (CI, test containers) must not change the runner's
+# tailscaled state, and a freshly installed Tailscale.app there answers no CLI
+# call: the job hangs until its timeout.
+if [ "${MMS_DISPOSABLE_HOME:-}" = "1" ]; then
+  echo "paseo: skipping the tailnet port in disposable home"
+  exit 0
+fi
+
 app_bin=/Applications/Tailscale.app/Contents/MacOS/Tailscale
 ts=$(command -v tailscale || true)
 if [ -z "$ts" ] && [ -x "$app_bin" ]; then
   # The app binary doubles as the CLI, but while the app is not running it
-  # starts the GUI and never returns, which hangs apply on a fresh install
-  # and on CI runners. Call it only when the app already runs.
+  # starts the GUI and never returns. Call it only when the app already runs.
   if ! pgrep -x Tailscale >/dev/null 2>&1; then
     echo "paseo: Tailscale is not running; tailnet port ${port} not exposed"
     exit 0
