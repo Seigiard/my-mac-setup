@@ -8,6 +8,8 @@ Reached from the long-running-process block in `~/.claude/CLAUDE.md`.
 
 Apply the launch form below to any command whose duration you cannot bound under the tool's timeout. Apply the contract when the process runs for more than a few minutes, or cannot be restarted safely, and nothing but you watches it. If the tool already supervises itself — it reports progress, detects stalls, and returns a terminal status you can read — rely on that and skip the rest of this file.
 
+A child agent that outlives your turn falls under the contract. Its promise to report is not a wake mechanism: a child that stops without sending the report leaves you asleep. Before the turn ends, arm a background wait on the child, such as `hc wait --json --timeout <s> <address>` in the background form below.
+
 ## Launch form
 
 Pick the launch form from where the result goes; when both apply, evidence wins:

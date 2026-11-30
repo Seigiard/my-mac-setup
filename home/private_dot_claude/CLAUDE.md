@@ -50,7 +50,7 @@ For revmux archive housekeeping, the thresholds are 300MB and 200MB: stay silent
 
 </important>
 
-<important if="you are about to start, background, or wait on a long-running process that has no supervision of its own — build, test run, dev server, migration, remote job — or on a command whose duration you cannot bound under the tool's timeout, or a command of yours just ended on a tool timeout">
+<important if="you are about to start, background, or wait on a long-running process that has no supervision of its own — build, test run, dev server, migration, remote job, a child agent that outlives your turn — or on a command whose duration you cannot bound under the tool's timeout, or a command of yours just ended on a tool timeout">
 
 Read `~/.claude/shared/long-running-work.md` before launching. It carries the launch form for each client, the supervision contract from launch to terminal state, and timeout recovery.
 
