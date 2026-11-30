@@ -86,4 +86,5 @@ Library/**
 # Linux-only files (ignore on macOS)
 {{ if ne .chezmoi.os "linux" }}
 .chezmoiscripts/linux
+.chezmoiscripts/linux/**
 {{ end }}
