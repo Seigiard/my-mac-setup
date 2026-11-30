@@ -1,0 +1,30 @@
+#!/bin/bash
+# chezmoi:template:left-delimiter="# {{" right-delimiter="}}"
+# Install the agent-reports CLI (publish-report, get-r2-report,
+# share-r2-report) on the agents VM.
+#
+# The laptops install it by hand from a local clone of Seigiard/agent-reports,
+# so this script runs only on the agents role. The repository is private:
+# git reaches it over HTTPS with GH_TOKEN through the gh credential helper,
+# and the VM's token must list Seigiard/agent-reports with Contents: read.
+# Root scripts sort before linux/, so uv from the Brewfile is already here.
+# Upgrade by hand with `uv tool upgrade agent-reports`.
+
+set -euo pipefail
+
+# # {{ if eq (includeTemplate "machine-role" . | trim) "agents" }}
+agents_vm=1
+# # {{ end }}
+[ "${agents_vm:-}" = 1 ] || exit 0
+
+# A first apply runs from a shell that has not read ~/.zshenv yet.
+if [ -z "${GH_TOKEN:-}" ] && [ -f "$HOME/.zshenv" ]; then
+  GH_TOKEN=$(zsh -c 'source ~/.zshenv; print -r -- "${GH_TOKEN:-}"')
+  export GH_TOKEN
+fi
+
+echo "=== Installing the agent-reports CLI ==="
+if ! uv tool install "git+https://github.com/Seigiard/agent-reports.git#subdirectory=cli"; then
+  echo "agent-reports: install failed. The GH_TOKEN of this VM needs Seigiard/agent-reports with Contents: read." >&2
+  exit 1
+fi
