@@ -7,8 +7,10 @@ has() { command -v "$1" > /dev/null 2>&1; }
 # -------------------------------------------
 # Homebrew env (inlined equivalent of `brew shellenv`, no subshell fork)
 # -------------------------------------------
+# The brew binary, not the bin directory, marks a prefix: /usr/local/bin exists
+# on every Linux machine and would shadow /home/linuxbrew/.linuxbrew.
 for _hb in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
-  if [[ -d "$_hb/bin" ]]; then
+  if [[ -x "$_hb/bin/brew" ]]; then
     export HOMEBREW_PREFIX="$_hb"
     export HOMEBREW_CELLAR="$_hb/Cellar"
     export HOMEBREW_REPOSITORY="$_hb"
