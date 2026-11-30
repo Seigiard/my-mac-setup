@@ -207,7 +207,7 @@ The owner chose these entries for the agents file. The values are added with
 | `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code. Create it on a laptop with `claude setup-token`. |
 | `GH_TOKEN` | `gh` and git over HTTPS. A fine-grained token limited to the agents' repositories. |
 | `OPENROUTER_API_KEY` | OpenCode and Pi model access |
-| `TAVILY_API_KEY` | web search |
+| `TAVILY_API_KEY`, `TAVILY_API_KEY_1`, `TAVILY_API_KEY_2`, … | web search; the distinct values form one pool and each shell exports one of them as `TAVILY_API_KEY` |
 | `LINEAR_API_KEY` | Linear CLI |
 
 Codex keeps its own login and takes no entry: run `codex login --device-auth`
