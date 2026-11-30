@@ -24,6 +24,7 @@
 tap "oven-sh/bun", trusted: true
 {{ if $full -}}
 tap "lazywalker/tap", trusted: true
+tap "umputun/apps", trusted: true
 {{ end -}}
 
 # Shell & prompt
@@ -72,11 +73,15 @@ brew "eza"
 brew "ouch"
 
 # AI coding agents & tooling
+# Codex CLI; the cask installs its whole package, which the binary needs to start.
+cask "codex"
 brew "opencode"
 brew "agent-browser"
 brew "pi-coding-agent"
 brew "nono"
 brew "memex"        # memex, local history search for Claude and Codex logs
+# Supervised multi-agent review; the cask has Linux builds, so it lives here.
+cask "umputun/apps/revmux"
 
 # Dev tools
 brew "act"          # run GitHub Actions locally

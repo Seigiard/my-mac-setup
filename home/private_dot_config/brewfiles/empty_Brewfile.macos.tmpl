@@ -25,7 +25,6 @@
 tap "schpet/tap", trusted: true
 tap "letstri/tap", trusted: true
 tap "crmne/tap", trusted: true
-tap "umputun/apps", trusted: true
 tap "abue-ammar/tinycast", trusted: true
 
 # CLI tools (macOS only)
@@ -43,11 +42,8 @@ brew "librsvg"      # rsvg-convert
 
 # AI coding agents (macOS-only casks; cross-platform ones live in Brewfile)
 cask "claude-code"
-cask "codex"
 # Ships the executor CLI inside the app bundle; ~/.local/bin/executor symlinks to it.
 cask "executor"
-# Supervised multi-agent review; drives the claude-code and codex CLIs above.
-cask "umputun/apps/revmux"
 # Self-hosted daemon and app for coding agents; installs ~/.local/bin/paseo itself.
 # run_after_paseo-tailscale-serve.sh exposes its port to the tailnet.
 cask "paseo"
