@@ -25,6 +25,12 @@ After fixes, `code-review` selects `final` for contained changes and the startin
 profile for new review surface. It announces the choice without asking again and
 preserves an explicit user-selected profile. A final pass does not claim minor coverage.
 
+`better` is explicit-only: Claude Code and Pi receive a manual skill adapter,
+while OpenCode receives a command adapter only. It rewrites a prompt with the
+"Depth" prompt from Felix Rieseberg's
+[How to be more ambitious](https://felixrieseberg.com/how-to-be-more-ambitious-a-tutorial-for-humans-with-models/#depth),
+in the form [pi-better](https://github.com/nicobailon/pi-better) gives it.
+
 `handoff` is absent and is not managed. `linear-cli`, not `linear`, is the
 selected upstream skill name.
 
