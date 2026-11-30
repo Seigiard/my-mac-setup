@@ -930,6 +930,32 @@ AGENTS_CANARY_TWO: \"two \$canary it's\""
   assert_output "[one-canary|two \$canary it's|unset]"
 }
 
+function test_templates_0102_agents_zshenv_rotates_numbered_tavily_keys() {
+  _bats_test_init 102 'agents VM zshenv picks TAVILY_API_KEY per shell from the numbered Tavily entries'
+  command_exists age || skip "age not installed"
+  command_exists zsh || skip "zsh not installed"
+  # #given an agents secrets file with a bare Tavily key and two numbered ones
+  local work="$BATS_TEST_TMPDIR/zshenv-agents-tavily"
+  make_agents_secrets_fixture "$work" 'TAVILY_API_KEY: "k-one"
+TAVILY_API_KEY_1: "k-one"
+TAVILY_API_KEY_2: "k-two"'
+  run render_zshenv_attended "$work"
+  assert_success
+  printf '%s\n' "$output" > "$work/zshenv.rendered"
+
+  # #when forty fresh shells source the rendered file
+  run env HOME="$work/home" PATH="/usr/bin:/bin" zsh -f -c '
+    for _ in {1..40}; do
+      zsh -f -c "source \"\$1\"; print -r -- \"\$TAVILY_API_KEY \${TAVILY_API_KEY_1-unset} \${TAVILY_API_KEY_2-unset}\"" _ "$1"
+    done | sort -u
+  ' _ "$work/zshenv.rendered"
+
+  # #then both distinct keys were picked, and the numbered names stay out of the environment
+  assert_success
+  assert_output 'k-one unset unset
+k-two unset unset'
+}
+
 function test_templates_0099_agents_zshenv_rejects_an_entry_that_is_not_a_variable_name() {
   _bats_test_init 99 'agents VM zshenv fails the render on a secrets entry that is not an environment variable name'
   command_exists age || skip "age not installed"
