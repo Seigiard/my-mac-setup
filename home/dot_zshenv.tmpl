@@ -142,6 +142,9 @@ export REVMUX_ANTHROPIC_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_REVMUX_ANTHROPIC_API
 {{- /* so adding a key there needs no template change (ADR-0027). It never */}}
 {{- /* reads the laptop file: that file is not encrypted for its identity. */}}
 {{- $secrets := include "private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age" | decrypt | fromYaml }}
+# Claude Code is a pinned external on this machine (.chezmoiexternal.toml);
+# its self-update would replace the pinned build until the next apply.
+export DISABLE_AUTOUPDATER=1
 # API keys (from the age-encrypted agents secrets, see docs/machine-secrets.md)
 {{- range $secretName, $secretValue := $secrets }}
 {{-   if not (regexMatch "^[A-Z][A-Z0-9_]*$" $secretName) }}

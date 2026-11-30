@@ -39,9 +39,10 @@ exception to the keyless, secret-less rule that ADR-0004 and ADR-0023 set for
 the server. The server role itself is unchanged.
 
 - The VM holds a persistent outbound SSH key at `~/.ssh/agents`. Only the
-  public half is committed. The owner decides what the key may reach, as
-  deploy keys on selected repositories; it is not registered on the owner's
-  GitHub account.
+  public half is committed and it is not registered on the owner's GitHub
+  account. GitHub access uses a fine-grained token in the agents secrets,
+  limited to selected repositories, and GitHub SSH remotes are rewritten to
+  HTTPS. The key is unused until the owner grants it somewhere.
 - The VM holds its own Machine identity and reads its own secrets file,
   `agents-api-keys.yaml`. A role's `secrets_scope` in `machines.yaml` selects
   the file. The laptop file is never encrypted for the VM identity; the

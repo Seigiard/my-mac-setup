@@ -76,7 +76,14 @@
   process = git-lfs filter-process
   required = true
 
-{{ if lookPath "gh" -}}
+{{ $agentsRole := eq (get . "machine_role") "agents" -}}
+{{ $gh := lookPath "gh" -}}
+{{/* The agents VM renders this file on its first apply, before Homebrew  */ -}}
+{{/* installs gh; name the path that install produces.                    */ -}}
+{{ if and (not $gh) $agentsRole -}}
+{{   $gh = "/home/linuxbrew/.linuxbrew/bin/gh" -}}
+{{ end -}}
+{{ if $gh -}}
 # Authenticate GitHub HTTPS remotes with the gh token instead of SSH. The token
 # is issued per machine and revoked from GitHub's UI, and it needs no agent, so
 # a background push works without any prompt. The empty helper resets the
@@ -85,10 +92,19 @@
 # this file and would otherwise drop it on the next apply.
 [credential "https://github.com"]
 	helper =
-	helper = !{{ lookPath "gh" }} auth git-credential
+	helper = !{{ $gh }} auth git-credential
 [credential "https://gist.github.com"]
 	helper =
-	helper = !{{ lookPath "gh" }} auth git-credential
+	helper = !{{ $gh }} auth git-credential
+
+{{ end -}}
+{{ if $agentsRole -}}
+# The agents VM reaches GitHub with a fine-grained token in GH_TOKEN, read by
+# the gh helper above (docs/machine-secrets.md). SSH remotes are rewritten to
+# HTTPS so a repository cloned with either form uses that token.
+[url "https://github.com/"]
+	insteadOf = git@github.com:
+	insteadOf = ssh://git@github.com/
 
 {{ end -}}
 # OS-specific includes

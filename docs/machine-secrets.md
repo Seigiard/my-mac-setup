@@ -193,22 +193,40 @@ On the VM: `chezmoi update`, then start a new shell. `make edit-agent-secrets`
 calls age directly with the recipients from `machines.yaml`; `make
 edit-secrets` and the host chezmoi config do not cover this file.
 
+### The names the VM expects
+
+The owner chose these entries for the agents file. The values are added with
+`make edit-agent-secrets`; none is committed in plaintext.
+
+| Name | Read by |
+|---|---|
+| `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code. Create it on a laptop with `claude setup-token`. |
+| `GH_TOKEN` | `gh` and git over HTTPS. A fine-grained token limited to the agents' repositories. |
+| `OPENROUTER_API_KEY` | OpenCode and Pi model access |
+| `TAVILY_API_KEY` | web search |
+| `CONTEXT7_API_KEY` | library documentation |
+| `LINEAR_API_KEY` | Linear CLI |
+
+Codex keeps its own login and takes no entry: run `codex login --device-auth`
+once in the VM. The login lives in `~/.codex/auth.json` on the VM disk and is
+gone after a rebuild.
+
 ### Git access from the VM
 
-`~/.ssh/config` on the VM offers `~/.ssh/agents` to `github.com` and nothing
-else. The key reaches only what the owner grants it:
+The VM reaches GitHub over HTTPS with `GH_TOKEN`. The managed `~/.gitconfig`
+makes `gh` the credential helper for `github.com` and rewrites
+`git@github.com:` and `ssh://git@github.com/` remotes to HTTPS, so either
+remote form uses the token. Check from the VM, in a new shell after the token
+is in place:
 
-1. Print the public key: it is `home/private_dot_ssh/agents.pub`.
-2. Add it as a **deploy key** to each repository the agents may use
-   (repository **Settings → Deploy keys**; tick write access only where an
-   agent must push). Do not add it to the GitHub account: that grants every
-   repository.
-3. Check from the VM: `ssh -T git@github.com`.
+```sh
+gh auth status
+git ls-remote git@github.com:<owner>/<repository>.git
+```
 
-A deploy key belongs to one repository. For several repositories, the
-alternative is a fine-grained personal access token limited to those
-repositories: add it to the agents file as `GH_TOKEN` and `gh` and the
-managed credential helper use it for HTTPS remotes.
+The token belongs to the owner's account and reaches only the repositories it
+was limited to. Because of the rewrite, GitHub never sees the VM's SSH key at
+`~/.ssh/agents`; the key is unused until the owner grants it somewhere.
 
 ### Enrollment: a new or restored VM
 
@@ -231,7 +249,7 @@ On an **enrolled laptop**:
 2. `make reencrypt-agent-secrets`
 3. Update the fingerprint in `tests/bashunit/templates_test.sh` (test 039),
    commit, push.
-4. Replace the deploy keys on GitHub with the new public key.
+4. Run `codex login --device-auth` in the VM again.
 
 Back on the VM: `chezmoi update` (or the homelab setup step, which runs
 `MMS_MACHINE_ROLE=agents chezmoi init --apply Seigiard/my-mac-setup`). An
@@ -240,7 +258,8 @@ apply on a VM whose identity is not a recipient of the agents file fails on
 
 ### Revocation: a compromised or retired VM
 
-1. Remove the deploy keys, and revoke any token stored in the agents file.
+1. Revoke `GH_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` at their issuers, and sign
+   the VM's Codex session out of the OpenAI account.
 2. Rotate every value in the agents file at its issuer. The VM could read
    every earlier version in git history.
 3. Enroll the rebuilt VM as above; its new recipient replaces the old one.
