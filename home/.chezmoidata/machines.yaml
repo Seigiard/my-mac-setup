@@ -2,11 +2,11 @@
 # its OS, its SSH endpoints and keys, and its age recipient.
 #
 # age_recipient is the public half of the role's Machine identity. It is
-# present only on enrolled laptops; chezmoi encrypts the secrets file for
-# every recipient listed here, so adding or removing one is an enrollment or
-# a revocation and requires re-encrypting the secrets file afterwards
-# (docs/machine-secrets.md). The server has no recipient on purpose: it
-# receives no secrets.
+# present on every enrolled role: the laptops and the agents VM. Adding or
+# removing one is an enrollment or a revocation and requires re-encrypting
+# both secrets files afterwards, `make reencrypt-secrets` and
+# `make reencrypt-agent-secrets` (docs/machine-secrets.md). The server has no
+# recipient on purpose: it receives no secrets.
 #
 # secrets_scope names which secrets file the role reads. A role without it
 # reads the laptop file and is one of that file's recipients. The agents VM
