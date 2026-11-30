@@ -52,7 +52,8 @@ a key-less shell.
 SSH private keys leave 1Password and sit on their own laptop at
 `~/.ssh/<role>`, without a passphrase, never committed. chezmoi keeps managing
 the public keys and the `authorized_keys` matrix. The server stays keyless and
-secret-less. GitHub HTTPS remotes keep the `gh` credential helper.
+secret-less (amended by ADR-0027: the `agents` VM role holds its own identity
+and reads a separate secrets file; it is never a recipient of this one). GitHub HTTPS remotes keep the `gh` credential helper.
 
 This supersedes the laptop-identity clause of ADR-0004 ("Laptops use their own
 1Password-backed identities") and the sentence in ADR-0006 that interactive use

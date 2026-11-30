@@ -30,7 +30,9 @@ SSH topology from that role. Laptops use their own 1Password-backed identities
 (superseded by ADR-0023: each laptop now holds its own key on disk at
 `~/.ssh/<role>`, and no agent is involved).
 The server stores no persistent outbound private key; attended outbound Git access
-uses an explicit, non-multiplexed agent-forwarding session.
+uses an explicit, non-multiplexed agent-forwarding session (amended by
+ADR-0027: the `agents` VM role is an exception and holds its own outbound key;
+the server stays keyless).
 
 ## Consequences
 

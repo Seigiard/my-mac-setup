@@ -2,7 +2,7 @@
 
 How API keys and SSH keys reach a machine without a password manager in the
 loop. The decision and its trade-offs are in
-[ADR-0023](decisions/0023-deliver-machine-secrets-with-age-and-per-machine-identities.md);
+[ADR-0023](adr/0023-deliver-machine-secrets-with-age-and-per-machine-identities.md);
 the vocabulary (Machine identity, Enrollment, Revocation) is in
 [`GLOSSARY.md`](../GLOSSARY.md).
 
@@ -122,6 +122,7 @@ was retired in your hands, revocation alone is enough.
 | `mbp2026` | `~/.ssh/mbp2026` | `~/.ssh/mbp2026.pub` | public key only |
 | `mbp2021` | `~/.ssh/mbp2021` | `~/.ssh/mbp2021.pub` | public key only |
 | `server` | none | none | nothing |
+| `agents` | `~/.ssh/agents`, on the VM only | `~/.ssh/agents.pub` | public key only |
 
 `~/.ssh/config` names the role's private key with `IdentitiesOnly yes` and no
 agent, so every ssh and git-over-ssh call works in a remote session without a
@@ -145,3 +146,103 @@ needs neither the SSH key nor an agent.
 The 1Password app's SSH agent is not referenced anywhere any more. Keep it
 turned off (**Settings → Developer → Use the SSH agent**) so nothing still
 pointed at it brings its approval prompts back.
+
+## The agents VM
+
+The `agents` role is the Incus VM on the homelab server where agents and
+herdr-core run. It is an exception to the keyless, secret-less server rule
+([ADR-0027](adr/0027-give-the-agents-vm-its-own-key-and-secrets.md)): it holds
+its own SSH key and its own Machine identity, and it reads a secrets file of
+its own.
+
+```text
+home/private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age   (git: ciphertext)
+        │  chezmoi apply on the VM, decrypted with its ~/.config/chezmoi/key.txt
+        ▼
+~/.config/secrets/agents-api-keys.yaml   (plaintext, mode 0600, VM only)
+~/.zshenv                                (every entry, as an `export` line)
+```
+
+- **Two files, two reader sets.** The laptop file is encrypted for the roles
+  without a `secrets_scope` in `machines.yaml`: the laptops. The agents file
+  is encrypted for every enrolled role: the VM reads it, the laptops edit it.
+  The VM identity cannot decrypt the laptop file.
+- **Every entry is exported.** The VM's `.zshenv` exports each `NAME: "value"`
+  entry of the agents file, so a new key needs no template or fixture change.
+  A name that is not an environment variable name fails the apply.
+- **The file starts empty.** It holds an empty map until the owner adds
+  values. Put in it only what an agent in the VM may use and lose.
+
+Run a command in the VM from a laptop through the server host, until the
+laptop's `~/.ssh/config` is applied and `ssh agents` works:
+
+```sh
+ssh server 'sudo incus exec agents -- sudo -iu agent <command>'
+```
+
+### Change or add an agents value
+
+On an enrolled laptop:
+
+```sh
+make edit-agent-secrets      # decrypts into $EDITOR, re-encrypts for every enrolled role
+git commit -am "Add <name> for the agents VM" && git push
+```
+
+On the VM: `chezmoi update`, then start a new shell. `make edit-agent-secrets`
+calls age directly with the recipients from `machines.yaml`; `make
+edit-secrets` and the host chezmoi config do not cover this file.
+
+### Git access from the VM
+
+`~/.ssh/config` on the VM offers `~/.ssh/agents` to `github.com` and nothing
+else. The key reaches only what the owner grants it:
+
+1. Print the public key: it is `home/private_dot_ssh/agents.pub`.
+2. Add it as a **deploy key** to each repository the agents may use
+   (repository **Settings → Deploy keys**; tick write access only where an
+   agent must push). Do not add it to the GitHub account: that grants every
+   repository.
+3. Check from the VM: `ssh -T git@github.com`.
+
+A deploy key belongs to one repository. For several repositories, the
+alternative is a fine-grained personal access token limited to those
+repositories: add it to the agents file as `GH_TOKEN` and `gh` and the
+managed credential helper use it for HTTPS remotes.
+
+### Enrollment: a new or restored VM
+
+The VM identity and the SSH key exist only on the VM disk. A VM rebuilt from
+scratch, or restored from a snapshot taken before they were generated, has
+neither. On the **VM**, before or after the first apply:
+
+```sh
+mkdir -p ~/.config/chezmoi ~/.ssh && chmod 700 ~/.config/chezmoi ~/.ssh
+chezmoi age-keygen -o ~/.config/chezmoi/key.txt     # prints the public key
+ssh-keygen -t ed25519 -f ~/.ssh/agents -N "" -C "SSH agents"
+cat ~/.ssh/agents.pub
+```
+
+On an **enrolled laptop**:
+
+1. Put the age public key into the `agents` role in
+   `home/.chezmoidata/machines.yaml` as `age_recipient`, and the SSH public
+   key into `home/private_dot_ssh/agents.pub`.
+2. `make reencrypt-agent-secrets`
+3. Update the fingerprint in `tests/bashunit/templates_test.sh` (test 039),
+   commit, push.
+4. Replace the deploy keys on GitHub with the new public key.
+
+Back on the VM: `chezmoi update` (or the homelab setup step, which runs
+`MMS_MACHINE_ROLE=agents chezmoi init --apply Seigiard/my-mac-setup`). An
+apply on a VM whose identity is not a recipient of the agents file fails on
+`.zshenv`, the same deliberate failure as on a laptop.
+
+### Revocation: a compromised or retired VM
+
+1. Remove the deploy keys, and revoke any token stored in the agents file.
+2. Rotate every value in the agents file at its issuer. The VM could read
+   every earlier version in git history.
+3. Enroll the rebuilt VM as above; its new recipient replaces the old one.
+
+The laptop secrets need no rotation: the VM was never a recipient.
