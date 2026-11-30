@@ -21,9 +21,17 @@ set -euo pipefail
 port=6767
 target="127.0.0.1:${port}"
 
+app_bin=/Applications/Tailscale.app/Contents/MacOS/Tailscale
 ts=$(command -v tailscale || true)
-if [ -z "$ts" ] && [ -x /Applications/Tailscale.app/Contents/MacOS/Tailscale ]; then
-  ts=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+if [ -z "$ts" ] && [ -x "$app_bin" ]; then
+  # The app binary doubles as the CLI, but while the app is not running it
+  # starts the GUI and never returns, which hangs apply on a fresh install
+  # and on CI runners. Call it only when the app already runs.
+  if ! pgrep -x Tailscale >/dev/null 2>&1; then
+    echo "paseo: Tailscale is not running; tailnet port ${port} not exposed"
+    exit 0
+  fi
+  ts=$app_bin
 fi
 if [ -z "$ts" ]; then
   echo "paseo: Tailscale is not installed; tailnet port ${port} not exposed"
