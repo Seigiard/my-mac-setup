@@ -16,7 +16,7 @@ Test files outside the lock belong to the test writer too: a red test there is a
 
 ## Work
 
-1. Make the smallest change that turns the locked tests green and satisfies the criteria. Every final hunk is necessary for a criterion in `ticket.md`; `Non-goals` lists what stays unchanged. When several remedies satisfy a criterion, choose the one that deletes or narrows existing code over one that adds a lock, cache, helper, option, or abstraction. Production code that exists only to satisfy a test, a path that detects a test double, a shim that keeps an old assertion green, is a sign the test or the criterion is wrong: report it instead of writing it. When `ticket.md` names a test command, run it and require green before you commit.
+1. Make the smallest change that turns the locked tests green and satisfies the criteria. Every final hunk is necessary for a criterion in `ticket.md`; `Non-goals` lists what stays unchanged. When several remedies satisfy a criterion, take the one that leaves the least code: delete or narrow existing code before you add a mechanism such as a mutex, a cache, an option, or an abstraction layer. Production code that exists only to satisfy a test, a path that detects a test double, a shim that keeps an old assertion green, is a sign the test or the criterion is wrong: report it instead of writing it. When `ticket.md` names a test command, run it and require green before you commit.
 2. Refactor on green: remove the duplication your change introduced, name each value and branch by its job, extract a helper for what repeats. Production paths only; every observable result stays the same. Commit the refactor separately.
 3. Run the test command, when `ticket.md` names one, on your final state, and each check in `ticket.md`.
 

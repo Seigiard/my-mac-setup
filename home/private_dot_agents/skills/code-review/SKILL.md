@@ -185,7 +185,8 @@ keeps and loses.
 
 Write `<run-dir>/review-<round>.md` with one grade, the path that establishes reachability,
 and one verdict per finding and open question: `test`, `code`, `direct`, `decision`, `defer`,
-or `reject` with the reason, using the eligibility rules below.
+or `reject` with the reason, using the eligibility rules below. A fix round appends its diff size
+and trims (last paragraph of this step).
 
 Confirm the in-scope tree still matches what was reviewed. If it changed during the
 round, review the new state before routing stale findings. Report the round's findings
@@ -238,11 +239,16 @@ The caller verifies child fixes through the complete `tdd` step 5, including any
 calibration, on `tdd`'s evidence rules: a child's verdict is not evidence, its logs are. The
 caller still checks styling in code-review's own step 3.
 
-Then size the round. Write two figures to `review-<round>.md`: `git diff --shortstat <base>` now,
-and `git diff --shortstat <base> <parent of the round's first fix commit>`. Read the round's fix
-commits against their findings: every added hunk serves the mechanism of a routed finding. Trim
-any other hunk within this round, by the route that made it, or give it verdict `decision` when
-it may be worth keeping. The confirming round reviews everything the fixes added.
+When the round produced fix commits, size it, because the confirming round reviews everything
+the fixes added. `tdd` step 5 Scope has already tied each child hunk to a criterion; check here
+that each routed criterion covers only its finding's mechanism, and that each `direct` commit
+holds only its finding's remedy. Remove a `direct` hunk beyond its remedy yourself in one commit
+and re-verify it as the mechanical rule says. For a child hunk beyond its finding, narrow the
+criterion in `ticket.md` and take `tdd`'s "When a child fails" with the hunk as the diagnosis.
+Then append to `review-<round>.md` the size before,
+`git diff --shortstat <base> <parent of the round's first fix commit>`, the size after,
+`git diff --shortstat <base> HEAD`, and one line per trim: the hunk, its commit, and the finding
+it exceeded.
 
 ## 5. Repeat or finish
 
@@ -263,6 +269,6 @@ again. Repeated fixes that make no progress need a decision and remain blocked; 
 reason to silently lower the review bar.
 
 Report the task and rounds, actual profile and source coverage, applied fixes, each fix round's
-diff size before and after, check results, deferred findings, remaining findings and decisions, commit status, and why the loop
+diff size before and after with its trims, check results, deferred findings, remaining findings and decisions, commit status, and why the loop
 stopped.
 Use revmux's finding tags and report format, with a decision question only when one remains.
