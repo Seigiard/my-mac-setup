@@ -59,6 +59,15 @@ age:
 {{- end }}
 {{- end }}
 
+{{- if eq $machineRole "agents" }}
+
+{{- /* The agents VM is initialised by a host script from a bare login      */}}
+{{- /* environment, before Homebrew or ~/.local/bin exist. Scripts and     */}}
+{{- /* modify_ scripts need both on PATH from the first apply onwards.     */}}
+scriptEnv:
+  PATH: {{ printf "%s/.local/bin:/home/linuxbrew/.linuxbrew/bin:/home/linuxbrew/.linuxbrew/sbin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" .chezmoi.homeDir | quote }}
+{{- end }}
+
 data:
   name: {{ $name | quote }}
   email: {{ $email | quote }}
