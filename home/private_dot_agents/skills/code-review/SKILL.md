@@ -238,6 +238,12 @@ The caller verifies child fixes through the complete `tdd` step 5, including any
 calibration, on `tdd`'s evidence rules: a child's verdict is not evidence, its logs are. The
 caller still checks styling in code-review's own step 3.
 
+Then size the round. Write two figures to `review-<round>.md`: `git diff --shortstat <base>` now,
+and `git diff --shortstat <base> <parent of the round's first fix commit>`. Read the round's fix
+commits against their findings: every added hunk serves the mechanism of a routed finding. Trim
+any other hunk within this round, by the route that made it, or give it verdict `decision` when
+it may be worth keeping. The confirming round reviews everything the fixes added.
+
 ## 5. Repeat or finish
 
 Apply these rules in order:
@@ -256,7 +262,7 @@ If the same defect returns after its attempted fix, diagnose the failed remedy b
 again. Repeated fixes that make no progress need a decision and remain blocked; they are not a
 reason to silently lower the review bar.
 
-Report the task and rounds, actual profile and source coverage, applied fixes, check
-results, deferred findings, remaining findings and decisions, commit status, and why the loop
+Report the task and rounds, actual profile and source coverage, applied fixes, each fix round's
+diff size before and after, check results, deferred findings, remaining findings and decisions, commit status, and why the loop
 stopped.
 Use revmux's finding tags and report format, with a decision question only when one remains.
