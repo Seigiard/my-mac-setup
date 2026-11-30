@@ -1,5 +1,5 @@
-{{- if eq (includeTemplate "machine-role" . | trim) "agents" -}}
 #!/bin/bash
+# chezmoi:template:left-delimiter="# {{" right-delimiter="}}"
 # Bootstrap the agents VM before any managed file is written.
 #
 # The VM starts as a bare Ubuntu image with chezmoi only. Several modify_
@@ -12,6 +12,12 @@
 
 set -euo pipefail
 
+# # {{ if eq (includeTemplate "machine-role" . | trim) "agents" }}
+agents_vm=1
+# # {{ end }}
+# Every other Linux role provisions Homebrew outside chezmoi.
+[ "${agents_vm:-}" = 1 ] || exit 0
+
 if ! command -v brew > /dev/null 2>&1; then
   echo "=== Installing Homebrew ==="
   NONINTERACTIVE=1 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
@@ -21,4 +27,3 @@ if ! command -v node > /dev/null 2>&1; then
   echo "=== Installing node ==="
   brew install node
 fi
-{{- end }}
