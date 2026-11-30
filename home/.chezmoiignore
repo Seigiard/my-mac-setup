@@ -1,6 +1,6 @@
 {{- $machineRole := includeTemplate "machine-role" . | trim -}}
 {{- if and $machineRole (not (hasKey .machines.roles $machineRole)) -}}
-{{-   fail (printf "invalid machine_role %q: expected mbp2021, mbp2026, or server" $machineRole) -}}
+{{-   fail (printf "invalid machine_role %q: expected agents, mbp2021, mbp2026, or server" $machineRole) -}}
 {{- end -}}
 {{- if and $machineRole (ne .chezmoi.os (index .machines.roles $machineRole).os) -}}
 {{-   fail (printf "machine role %q is not supported on %s" $machineRole .chezmoi.os) -}}
@@ -20,6 +20,7 @@ LICENSE
 .ssh/authorized_keys
 .ssh/mbp2021.pub
 .ssh/mbp2026.pub
+.ssh/agents.pub
 .memex/config.toml
 {{ end }}
 
@@ -29,6 +30,18 @@ LICENSE
 {{ if not (and $ageIdentity (stat $ageIdentity)) }}
 .config/secrets
 .config/secrets/**
+{{ end }}
+
+# Each role deploys only the secrets file of its own scope: the agents VM
+# cannot decrypt the laptop file, and a laptop has no use for the agents'
+# keys in its home (ADR-0027). The VM-only shell and herdr-core entry points
+# follow the same role.
+{{ if eq $machineRole "agents" }}
+.config/secrets/api-keys.yaml
+{{ else }}
+.config/secrets/agents-api-keys.yaml
+.bashrc
+.local/bin/hc
 {{ end }}
 
 # macOS-only files (ignore on Linux)

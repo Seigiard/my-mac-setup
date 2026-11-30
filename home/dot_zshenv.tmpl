@@ -135,6 +135,19 @@ export AGENT_REPORTS_READ_SECRET_ACCESS_KEY={{ env "MMS_CHEZMOI_FIXTURE_AGENT_RE
 export REVMUX_ANTHROPIC_API_KEY={{ env "MMS_CHEZMOI_FIXTURE_REVMUX_ANTHROPIC_API_KEY" | quote }}
 {{- else if and $unattended (ne $unattendedProfile "host-partial") }}
 {{-   fail "invalid unattended chezmoi profile" }}
+{{- else if and $ageIdentity (stat $ageIdentity) (eq (get . "machine_role") "agents") }}
+{{- /* The agents VM reads its own secrets file and exports every entry,   */}}
+{{- /* so adding a key there needs no template change (ADR-0027). It never */}}
+{{- /* reads the laptop file: that file is not encrypted for its identity. */}}
+{{- $secrets := include "private_dot_config/secrets/encrypted_private_agents-api-keys.yaml.age" | decrypt | fromYaml }}
+# API keys (from the age-encrypted agents secrets, see docs/machine-secrets.md)
+{{- range $secretName, $secretValue := $secrets }}
+{{-   if not (regexMatch "^[A-Z][A-Z0-9_]*$" $secretName) }}
+{{-     fail (printf "agents secrets: %q is not an environment variable name" $secretName) }}
+{{-   end }}
+{{- /* Single quotes: a value is data, and `quote` would leave `$` live. */}}
+export {{ $secretName }}='{{ $secretValue | toString | replace "'" "'\\''" }}'
+{{- end }}
 {{- else if and $ageIdentity (stat $ageIdentity) }}
 {{- /* The host-partial profile reaches this branch too: decrypting with a   */}}
 {{- /* local key is not interactive, and its diff omits ~/.zshenv through   */}}

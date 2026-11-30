@@ -1,0 +1,25 @@
+# ~/.bashrc on the agents VM, managed by chezmoi (home/dot_bashrc).
+#
+# The account's login shell is bash, and the VM's owner repository creates the
+# account. This file is the part this repository owns: it gives every bash the
+# managed PATH and hands interactive sessions to zsh, where ~/.zshenv and
+# ~/.zshrc carry the real configuration.
+
+# bash reads this file for a command sent over ssh (`ssh agents hc connect`),
+# so the managed binaries must be on PATH before the interactive check.
+case ":$PATH:" in
+  *":$HOME/.local/bin:"*) ;;
+  *) PATH="$HOME/.local/bin:$PATH" ;;
+esac
+export PATH
+
+case $- in
+  *i*) ;;
+  *) return ;;
+esac
+
+if [ -z "${MMS_BASH_STAY:-}" ] && command -v zsh >/dev/null 2>&1; then
+  SHELL=$(command -v zsh)
+  export SHELL
+  exec zsh -l
+fi

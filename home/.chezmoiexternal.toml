@@ -89,3 +89,30 @@
     exact = true
     stripComponents = 2
     include = ["*/lib/herdr-aliases.sh"]
+
+# herdr-core and nono for the agents VM, the one Linux machine that runs
+# agents (ADR-0027). The laptops get both from the Herdr app and Homebrew, so
+# these entries render only for that role. Each is pinned to a release with
+# the publisher's sha256 for the archive: herdr-core from
+# https://releases.herdr.dev/core/<version>/manifest.json, nono from the
+# release's asset digest. `hc update` and `hc machine update` replace
+# ~/.local/bin/herdr-core in place; the next apply restores the pinned build,
+# so move the pin here instead.
+{{- if eq (includeTemplate "machine-role" . | trim) "agents" }}
+{{-   if ne .chezmoi.arch "amd64" }}
+{{-     fail (printf "agents role: no pinned herdr-core and nono build for %s" .chezmoi.arch) }}
+{{-   end }}
+[".local/bin/herdr-core"]
+    type = "archive-file"
+    executable = true
+    url = "https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz"
+    checksum.sha256 = "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df"
+    path = "herdr-core"
+
+[".local/bin/nono"]
+    type = "archive-file"
+    executable = true
+    url = "https://github.com/nolabs-ai/nono/releases/download/v0.82.0/nono-v0.82.0-x86_64-unknown-linux-gnu.tar.gz"
+    checksum.sha256 = "81d7a5616622dcf68ca0ed2b7e6b3af08c1216fb0c42dc6d7ecfbd2bbf2d3f50"
+    path = "nono"
+{{- end }}

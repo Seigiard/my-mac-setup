@@ -3,45 +3,59 @@
 
 sourceDir: {{ .chezmoi.sourceDir | quote }}
 
+{{- /* The config template runs before chezmoi loads .chezmoidata, so the   */}}
+{{- /* role topology is read here with include.                            */}}
+{{- $machines := include ".chezmoidata/machines.yaml" | fromYaml }}
+{{- $roles := $machines.machines.roles }}
+
+{{- $machineRole := env "MMS_MACHINE_ROLE" }}
+{{- $machineRoles := keys $roles | sortAlpha }}
+{{- if not $machineRole }}
+{{-   if eq (env "MMS_CHEZMOI_UNATTENDED") "1" }}
+{{-     fail "MMS_MACHINE_ROLE must be agents, mbp2021, mbp2026, or server during unattended init" }}
+{{-   end }}
+{{-   $machineRole = promptChoiceOnce . "machine_role" "Machine role" $machineRoles }}
+{{- end }}
+{{- if not (has $machineRole $machineRoles) }}
+{{-   fail (printf "invalid MMS_MACHINE_ROLE %q: expected agents, mbp2021, mbp2026, or server" $machineRole) }}
+{{- end }}
+{{- $role := index $roles $machineRole }}
+{{- if ne .chezmoi.os $role.os }}
+{{-   fail (printf "machine role %q is not supported on %s" $machineRole .chezmoi.os) }}
+{{- end }}
+
+{{- /* A role that carries git_name and git_email binds without a prompt:  */}}
+{{- /* the agents VM is initialised by a host script with no terminal.     */}}
 {{- $name := env "CHEZMOI_NAME" }}
+{{- if not $name }}
+{{-   $name = dig "git_name" "" $role }}
+{{- end }}
 {{- if not $name }}
 {{-   $name = promptStringOnce . "name" "Your full name" }}
 {{- end }}
 
 {{- $email := env "CHEZMOI_EMAIL" }}
 {{- if not $email }}
+{{-   $email = dig "git_email" "" $role }}
+{{- end }}
+{{- if not $email }}
 {{-   $email = promptStringOnce . "email" "Your email address" }}
 {{- end }}
 
-{{- $machineRole := env "MMS_MACHINE_ROLE" }}
-{{- $machineRoles := list "mbp2021" "mbp2026" "server" }}
-{{- if not $machineRole }}
-{{-   if eq (env "MMS_CHEZMOI_UNATTENDED") "1" }}
-{{-     fail "MMS_MACHINE_ROLE must be mbp2021, mbp2026, or server during unattended init" }}
-{{-   end }}
-{{-   $machineRole = promptChoiceOnce . "machine_role" "Machine role" $machineRoles }}
-{{- end }}
-{{- if not (has $machineRole $machineRoles) }}
-{{-   fail (printf "invalid MMS_MACHINE_ROLE %q: expected mbp2021, mbp2026, or server" $machineRole) }}
-{{- end }}
-{{- $machineRoleOS := ternary "linux" "darwin" (eq $machineRole "server") }}
-{{- if ne .chezmoi.os $machineRoleOS }}
-{{-   fail (printf "machine role %q is not supported on %s" $machineRole .chezmoi.os) }}
-{{- end }}
-
 {{- /* Machine secrets travel in the source tree encrypted with age. The    */}}
-{{- /* identity is generated on each laptop and never leaves it           */}}
-{{- /* (docs/machine-secrets.md). Recipients come from the enrolled roles  */}}
-{{- /* in .chezmoidata/machines.yaml, read here with include because the   */}}
-{{- /* config template runs before chezmoi loads .chezmoidata.            */}}
-{{- $machines := include ".chezmoidata/machines.yaml" | fromYaml }}
+{{- /* identity is generated on each machine and never leaves it          */}}
+{{- /* (docs/machine-secrets.md). The recipients are the readers of the    */}}
+{{- /* secrets file this role's scope selects: the laptop file is for     */}}
+{{- /* roles without a secrets_scope, the agents file for every enrolled  */}}
+{{- /* role, so a laptop can edit it and the VM can read it (ADR-0027).   */}}
+{{- $secretsScope := dig "secrets_scope" "" $role }}
 encryption: age
 age:
   identity: {{ joinPath .chezmoi.homeDir ".config/chezmoi/key.txt" | quote }}
   recipients:
-{{- range $roleName, $role := $machines.machines.roles }}
-{{- if hasKey $role "age_recipient" }}
-    - {{ $role.age_recipient | quote }}
+{{- range $recipientRoleName, $recipientRole := $roles }}
+{{- if and (hasKey $recipientRole "age_recipient") (or $secretsScope (not (hasKey $recipientRole "secrets_scope"))) }}
+    - {{ $recipientRole.age_recipient | quote }}
 {{- end }}
 {{- end }}
 
