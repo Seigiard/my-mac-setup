@@ -37,6 +37,9 @@ const NAME_X = 40;
 
 const BADGE_X = 12;
 
+// Agents and worktrees start under the middle of their space's badge.
+const CHILD_X = BADGE_X + 10;
+
 const STEP = 14;
 
 // The sidebar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
@@ -793,7 +796,7 @@ export default class Spaces extends View {
   }
 
   // A space: badge and name, then its branch and Git counts, then its pull request.
-  // A worktree (tree) sits on the name column with a branch icon instead of a badge.
+  // A worktree (tree) starts under the middle of its space's badge, with a branch icon instead of one.
   row({ w, i, g, tree, key }, t) {
     const on = w.active;
     const pr = this.pr[key] ?? null;
@@ -809,7 +812,7 @@ export default class Spaces extends View {
     return h_flex()
       .relative()
       .id(`space-${w.id}`)
-      .pl(tree ? NAME_X : BADGE_X)
+      .pl(tree ? CHILD_X : BADGE_X)
       .pr(12)
       .py(4)
       .flex_none()
@@ -910,13 +913,13 @@ export default class Spaces extends View {
     return list.filter((a) => a.space === w.id && !listed.has(byAddress.get(a.address)?.parent));
   }
 
-  // A space's agents on its name column (a worktree's one step further); their sub-agents a step further still.
+  // A space's agents under the middle of its badge (a worktree's one step further); their sub-agents a step further still.
   agentRows({ w, tree }, t, crew) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
     const mine = this.spaceAgents(w, crew);
     const all = [...byAddress.values()];
-    const indent = tree ? NAME_X + STEP : NAME_X;
+    const indent = tree ? CHILD_X + STEP : CHILD_X;
 
     return mine.flatMap((a) => {
       const terminal = byAddress.get(a.address);
