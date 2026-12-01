@@ -155,6 +155,9 @@ const REVEAL_KEY = "my-agents.reveal";
 
 const SPACE_REVEAL_KEY = "my-spaces.reveal";
 
+// space -> { main, linked }: the repo it is in now. my-agents groups by it instead of asking git again.
+const ORIGINS_KEY = "my-spaces.origins";
+
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 
 // The agent's own name for its work. OpenCode prefixes its terminal title; its report doesn't.
@@ -209,6 +212,7 @@ export default class Spaces extends View {
 
     for (const state of Object.values(this.reconnecting)) state.busy = false;
     this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]"));
+    this.publishedOrigins = JSON.stringify(shared(ORIGINS_KEY) ?? {});
     this.metrics = new Map(); // machine name (null here) -> { cpu, mem, stat }
     this.sampling = false;
     this.refreshMachines(cx);
@@ -229,11 +233,29 @@ export default class Spaces extends View {
     const due = this.due(now, sp, ps);
 
     if (due.size) this.refreshGit(due, cx);
+    this.publishOrigins(sp);
     const prDue = this.prDue(now, sp, ps);
 
     if (prDue.size) this.refreshPR(prDue, cx);
 
     if (sp.some((s) => !this.shown.has(s.id))) cx.notify();
+  }
+
+  // Written only when it changed: every write re-renders every mod.
+  publishOrigins(sp) {
+    const origins = {};
+
+    for (const s of sp) {
+      const g = this.git[this.at[s.id]];
+
+      if (g) origins[s.id] = { main: g.main, linked: g.linked };
+    }
+
+    const encoded = JSON.stringify(origins);
+
+    if (encoded === this.publishedOrigins) return;
+    this.publishedOrigins = encoded;
+    setShared(ORIGINS_KEY, origins);
   }
 
   prDue(now, sp, ps) {
@@ -459,10 +481,10 @@ export default class Spaces extends View {
       }
 
       // The repo's own .git folder names it; a worktree's top differs from it.
-      const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd, on });
-      const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, on });
-      const repo = common.stdout.trim();
-      const name = repo.endsWith("/.git") ? base(repo.slice(0, -5)) : base(repo).replace(/\.git$/, "");
+      const paths = await exec("git", ["rev-parse", "--show-toplevel", "--path-format=absolute", "--git-common-dir"], { cwd, on });
+      const [top = "", repo = ""] = paths.stdout.trim().split("\n");
+      const main = repo.endsWith("/.git") ? repo.slice(0, -5) : repo;
+      const name = main === repo ? base(repo).replace(/\.git$/, "") : base(main);
       const previous = this.git[key];
 
       const info = {
@@ -477,7 +499,8 @@ export default class Spaces extends View {
         unstaged: 0,
         untracked: 0,
         repo: JSON.stringify([on, repo]),
-        linked: repo !== `${top.stdout.trim()}/.git`,
+        main,
+        linked: repo !== `${top}/.git`,
       };
 
       for (const line of r.stdout.split("\n")) {
