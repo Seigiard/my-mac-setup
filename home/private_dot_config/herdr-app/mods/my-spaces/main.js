@@ -653,7 +653,7 @@ export default class Spaces extends View {
       this.spaceScrollCount += 1;
 
       return [v_flex().relative().flex_none().children(items)
-        .child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.input))];
+        .child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.dim))];
     };
 
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
