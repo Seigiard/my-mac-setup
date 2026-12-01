@@ -8,8 +8,14 @@ pre-commit:
     - name: yaml
       glob: '**/*.{yaml,yml}'
       run: ./node_modules/.bin/eslint {staged_files}
+    - name: anti-slop
+      glob: '**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'
+      run: ./node_modules/.bin/oxlint --fix --no-error-on-unmatched-pattern {staged_files}
+      stage_fixed: true
 
 pre-push:
   jobs:
     - name: yaml
       run: npm run lint:yaml
+    - name: anti-slop
+      run: npm run lint:anti-slop
