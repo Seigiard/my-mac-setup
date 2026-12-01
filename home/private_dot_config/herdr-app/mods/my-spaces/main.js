@@ -47,6 +47,20 @@ const ICON_GAP = NAME_X - CHILD_X - ICON;
 
 const STEP = 14;
 
+// A machine header's icon, a file in this mod's folder. A name listed here wins;
+// other names match the rule my-agents uses: a Mac is a laptop, the rest are servers.
+const MACHINE_ICONS = {
+  agents: "server",
+  mbp2026: "laptop",
+};
+
+function machineIcon(machine) {
+  if (!machine) return "mods/workspace-chrome/monitor.svg";
+  const name = MACHINE_ICONS[machine] ?? (/mbp|mac/i.test(machine) ? "laptop" : "server");
+
+  return `mods/my-spaces/${name}.svg`;
+}
+
 // The sidebar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
 // Looked up once per terminal font: every render asks.
 let face = null;
@@ -726,7 +740,7 @@ export default class Spaces extends View {
 
       const tag = m ?? "local";
       const newSpace = () => run("space.new", { machine: m ?? "" });
-      const icon = svg(`mods/workspace-chrome/${m ? "terminal" : "monitor"}.svg`).size(14).flex_none().text_color(t.dim);
+      const icon = svg(machineIcon(m)).size(14).flex_none().text_color(t.dim);
       const dot = div().size(8).rounded(4).flex_none().bg(m && connected ? t.ansi2 : t.dim);
       const meters = connected ? this.meters(m, t) : null;
 
