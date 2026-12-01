@@ -6,7 +6,8 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, agents, focused, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
+import { spaces, machines, panes, agents, focused, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, settings, fonts } from "herdr";
+import { SAMPLE, readSample } from "./metrics.js";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -31,7 +32,33 @@ function place(s, ps) {
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
 
-const rowHeight = ({ extra }) => 24 + extra * 16;
+// The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
+const NAME_X = 40;
+
+const BADGE_X = 12;
+
+const STEP = 14;
+
+// The sidebar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
+function monoFont() {
+  const terminal = String(settings().font_family ?? "");
+
+  if (/iosevka/i.test(terminal)) return terminal;
+
+  return fonts().find((f) => /^iosevka\s*term/i.test(f)) ?? fonts().find((f) => /iosevka/i.test(f)) ?? null;
+}
+
+// How often a machine's load is sampled.
+const METRICS_EVERY = 5000;
+
+// Two letters for a space's badge: the first letters of its first two words.
+function initials(name) {
+  const words = String(name ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+  if (!words.length) return "·";
+
+  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+}
 
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 
@@ -142,15 +169,6 @@ function programIcon(p, size, color) {
   return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
 }
 
-// A space speaks up only when something in it needs you.
-export function glyph(status) {
-  return { blocked: "!", done: "✓" }[status] ?? null;
-}
-
-export function tone(t, status) {
-  return t[status] ?? t.unknown;
-}
-
 export default class Spaces extends View {
   init(_props, cx) {
     this.git = {}; // where() -> Git metadata, null: not a repo
@@ -177,7 +195,11 @@ export default class Spaces extends View {
 
     for (const state of Object.values(this.reconnecting)) state.busy = false;
     this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]"));
+    this.metrics = {}; // machine name ("" here) -> { cpu, mem, stat }
+    this.sampling = false;
     this.refreshMachines(cx);
+    this.sample(cx);
+    cx.timer.every(METRICS_EVERY, (cx) => this.sample(cx));
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // `git status` walks the whole tree, on another machine a process there:
     // only when its answer could have changed (see `due`).
@@ -266,6 +288,31 @@ export default class Spaces extends View {
     const repo = this.git[key]?.repo;
 
     return [key, ...(repo ? [...keys].filter((k) => this.git[k]?.repo === repo) : [])];
+  }
+
+  // CPU and memory of this computer and every connected machine, while the window is in front.
+  sample(cx) {
+    if (this.sampling || !window()?.active) return;
+    this.sampling = true;
+    const names = [null, ...this.machines.filter((m) => m.state === "connected").map((m) => m.name)];
+    cx.spawn(async (cx) => {
+      for (const on of names) {
+        try {
+          const r = await exec("sh", ["-c", SAMPLE], { on, timeout: 4000 });
+
+          if (r.code !== 0) continue;
+          const key = on ?? "";
+          const previous = this.metrics[key];
+          const reading = readSample(r.stdout, previous);
+
+          if (!reading) continue;
+          this.metrics[key] = { cpu: reading.cpu ?? previous?.cpu ?? null, mem: reading.mem, stat: reading.stat };
+        } catch { /* A machine away: keep its last reading. */ }
+      }
+
+      this.sampling = false;
+      cx.notify();
+    });
   }
 
   refreshMachines(cx) {
@@ -594,10 +641,7 @@ export default class Spaces extends View {
         return [this.compact(r, t)];
       }
 
-      // The active space and its focused first agent touch: one block, small corners where they meet.
-      const joined = r.w.active && Boolean(this.spaceAgents(r.w, crew)[0]?.focused);
-
-      const items = [this.row(r, t, joined), ...this.agentRows(r, t, crew, joined)];
+      const items = [this.row(r, t), ...this.agentRows(r, t, crew)];
       this.spaceScrollCount += items.length;
 
       return items;
@@ -612,7 +656,7 @@ export default class Spaces extends View {
         || spaces().some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
 
-    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(8).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
+    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.text_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
 
     if (!remote.length) return loading(null) && !rows.length ? [loadingRow(null)] : rows.flatMap(draw);
     const machineNames = [null, ...remote];
@@ -626,30 +670,44 @@ export default class Spaces extends View {
       const folded = this.folded.has(m);
       this.spaceScrollCount += 1;
 
-      const head = h_flex().id(`machine-${m ?? "local"}`).h(26).flex_none().px(collapsed ? 2 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
-        .cursor_pointer().hover(s => s.bg(t.hover))
-        .on_click((_e, cx) => {
-          if (folded) this.folded.delete(m);
-          else this.folded.add(m);
-          localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
-          cx.notify();
-        })
-        .child(svg(`mods/workspace-chrome/${m ? "server" : "monitor"}.svg`).size(13).flex_none())
-        .when(!collapsed, el => el.child(div().flex_1().truncate().child(m ?? "This computer"))
-          .when(!connected && !rebuilt, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
-          .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center()
-            .child(div().max_w(140).truncate().child(repair?.error || "rebuilt ·"))
-            .child(div().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.muted)
+      const toggle = (_e, cx) => {
+        if (folded) this.folded.delete(m);
+        else this.folded.add(m);
+        localStorage.setItem("machines.folded", JSON.stringify([...this.folded]));
+        cx.notify();
+      };
+
+      const icon = svg(`mods/workspace-chrome/${m ? "terminal" : "monitor"}.svg`).size(14).flex_none().text_color(t.dim);
+      const dot = div().size(8).rounded(4).flex_none().bg(m && connected ? t.ansi2 : t.dim);
+
+      const line = collapsed
+        ? h_flex().id(`machine-${m ?? "local"}`).h(28).flex_none().gap(5).justify_center().items_center()
+          .cursor_pointer().hover(s => s.bg(t.chrome)).on_click(toggle).child(icon).child(dot)
+        : h_flex().id(`machine-${m ?? "local"}`).h(30).flex_none().pl(2).pr(12).items_center()
+          .cursor_pointer().hover(s => s.bg(t.chrome)).on_click(toggle)
+          .child(div().w(11).flex_none().text_size(10).text_center().text_color(t.dim).child(folded ? "▸" : "▾"))
+          .child(icon.ml(2).mr(11))
+          .child(div().flex_1().min_w(0).truncate().font_weight(700).text_color(t.muted ?? t.dim).child(m ?? "This computer"))
+          .when(connected && Boolean(this.metrics[m ?? ""]), el => el.child(this.meters(m ?? "", t) ?? div()))
+          .when(!connected && !rebuilt, el => el.child(div().flex_none().ml(8).text_size(12).text_color(t.dim).child((machine?.state ?? "asleep").replace(/_/g, " "))))
+          .when(rebuilt, el => el.child(h_flex().flex_none().ml(8).gap(3).items_center().text_size(12).text_color(t.dim)
+            .child(div().max_w(140).truncate().when(Boolean(repair?.error), d => d.text_color(t.blocked)).child(repair?.error || "rebuilt ·"))
+            .child(div().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.accent)
               .hover(s => s.text_color(t.foreground))
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().px(4).rounded(4).hover(s => s.bg(t.hover).text_color(t.foreground))
+          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).flex_none().ml(8).px(4).rounded(4).text_color(t.dim)
+            .hover(s => s.bg(t.hover).text_color(t.foreground))
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child("+")))
-          .child(div().size(6).rounded(3).flex_none().bg(connected ? t.ansi2 : t.dim))
-          .child(svg(`mods/workspace-chrome/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()));
+          .child(dot.ml(8));
 
-      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(8).gap(7).items_center().rounded(7)
+      // Machines after the first sit under a thin line, with room above it.
+      const head = v_flex().flex_none()
+        .when(machineNames.indexOf(m) > 0, el => el.mt(10).pt(6).border_t(1).border_color(t.border))
+        .child(line);
+
+      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.justify_center()).gap(7).items_center()
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_click(() => run("space.new", { machine: m ?? "" }))
         .child(svg("mods/workspace-chrome/plus.svg").size(12)).when(!collapsed, el => el.child("New space there"));
@@ -689,7 +747,7 @@ export default class Spaces extends View {
           : pr.state === "checks_pending" ? t.working
             : t.ansi2;
 
-    return h_flex().h(16).flex_none().min_w(0).items_center().gap(5).pl(18).text_size(11).text_color(t.dim)
+    return h_flex().h(17).flex_none().min_w(0).items_center().gap(5).text_size(11.5).text_color(t.dim)
       .child(div().flex_none().text_color(color).child(prGlyph(pr.state)))
       .child(div().flex_none().child(`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`))
       .when(details.length > 0, (el) => el.child(div().flex_none().child("·")))
@@ -699,28 +757,52 @@ export default class Spaces extends View {
       ].filter(Boolean))));
   }
 
-  row({ w, i, g, tree, key }, t, joined = false) {
+  // "cpu 12% mem 64%" for one machine ("" here), on its header line.
+  meters(key, t) {
+    const data = this.metrics[key];
+
+    if (!data || (data.mem === null && data.cpu === null)) return null;
+
+    const pair = (label, v, hot) => h_flex().flex_none().gap(4)
+      .child(div().text_color(t.dim).child(label))
+      .child(div().text_color(hot ? t.working : (t.muted ?? t.dim)).child(v === null ? "—" : `${Math.round(v)}%`));
+
+    return h_flex().flex_none().ml(8).gap(8).items_center().text_size(11.5)
+      .child(pair("cpu", data.cpu, (data.cpu ?? 0) >= 85))
+      .child(pair("mem", data.mem, (data.mem ?? 0) >= 85));
+  }
+
+  // A space's initials on its colour (space.colors), or the room one takes.
+  badge(w, t) {
+    const tint = t[(shared("space.colors") ?? {})[w.id]] ?? t.dim;
+
+    return div().w(20).h(18).flex_none().rounded(4).flex().items_center().justify_center()
+      .bg(tint + "26").text_color(tint).text_size(9.5).font_weight(600).child(initials(w.name));
+  }
+
+  // A space: badge and name, then its branch and Git counts, then its pull request.
+  // A worktree (tree) sits on the name column with a branch icon instead of a badge.
+  row({ w, i, g, tree, key }, t) {
     const on = w.active;
     const pr = this.pr[key] ?? null;
-    const extra = (g ? 1 : 0) + (pr ? 1 : 0);
+    const pad = tree ? NAME_X : BADGE_X;
 
-    const header = h_flex().h(16).flex_none().gap(5).items_center()
-      .child(svg(`mods/workspace-chrome/${tree ? "branch" : "folder"}.svg`).size(13).flex_none().text_color(t.dim))
-      // Herdr's Geist ignores font weights; the system font has real ones.
-      .child(div().flex_shrink(0).max_w(150).truncate().when(!tree, el => el.font_family(".SystemUIFont").font_semibold()).text_color(t.foreground).child(w.name))
-      .when(Boolean(glyph(w.status)), el => el.child(div().flex_none().font_semibold().text_color(tone(t, w.status)).child(glyph(w.status))));
+    const lead = tree
+      ? svg("mods/workspace-chrome/git-branch.svg").size(13).flex_none().mr(6).text_color(t.dim)
+      : g ? this.badge(w, t).mr(8) : div().w(20).flex_none().mr(8);
 
-    return v_flex()
+    const branch = g && (!tree || g.branch !== w.name);
+
+    return h_flex()
       .relative()
       .id(`space-${w.id}`)
-      .px(8)
-      .h(rowHeight({ extra }))
+      .pl(pad)
+      .pr(12)
+      .py(4)
       .flex_none()
-      .justify_center()
-      .when(!joined, (el) => el.rounded(8))
-      .when(joined, (el) => el.rounded_t(8).rounded_b(5))
-      .when(on, (el) => el.bg(t.selected))
-      .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
+      .items_start()
+      .when(on, (el) => el.bg(t.hover))
+      .when(!on, (el) => el.hover((s) => s.bg(t.chrome)))
       .when(this.pressed === i && this.over !== i, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === i && this.pressed !== i, (el) => el.child(
         div().absolute().left(0).right(0).h(2).bg(t.accent)
@@ -751,14 +833,15 @@ export default class Spaces extends View {
         cx.notify();
       })
       .on_mouse_down("right", () => this.menu(w))
-      .children([
-        header,
-        g ? h_flex().h(16).flex_none().min_w(0).items_center().gap(6).pl(18).text_size(11.5)
-          .child(svg("mods/workspace-chrome/git-branch.svg").size(11).flex_none().text_color(t.dim))
-          .child(div().flex_1().min_w(0).truncate().text_color(t.muted).child(g.branch ?? "detached"))
+      .child(h_flex().h(20).flex_none().items_center().child(lead))
+      .child(v_flex().flex_1().min_w(0).children([
+        h_flex().h(20).min_w(0).items_center().child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name)),
+        branch || (g && this.gitCounts(g, t)) ? h_flex().h(18).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim)
+          .when(branch && !tree, el => el.child(svg("mods/workspace-chrome/git-branch.svg").size(11).flex_none()))
+          .when(branch, el => el.child(div().min_w(0).truncate().child(g.branch ?? "detached")))
           .child(this.gitCounts(g, t)) : null,
         pr ? this.prRow(pr, t) : null,
-      ].filter(Boolean));
+      ].filter(Boolean)));
   }
 
   select(w) {
@@ -819,14 +902,15 @@ export default class Spaces extends View {
     return list.filter((a) => a.space === w.id && !listed.has(byAddress.get(a.address)?.parent));
   }
 
-  // The space's agents under it, one level deeper than the space, their sub-agents deeper still.
-  agentRows({ w }, t, crew, joined = false) {
+  // A space's agents on its name column (a worktree's one step further); their sub-agents a step further still.
+  agentRows({ w, tree }, t, crew) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
     const mine = this.spaceAgents(w, crew);
     const all = [...byAddress.values()];
+    const indent = tree ? NAME_X + STEP : NAME_X;
 
-    return mine.flatMap((a, n) => {
+    return mine.flatMap((a) => {
       const terminal = byAddress.get(a.address);
       const step = a.status === "working" ? clean(terminal?.report?.msg) : null;
 
@@ -838,11 +922,9 @@ export default class Spaces extends View {
         name: meta[a.address]?.alias ?? a.program?.name ?? a.address,
         doing: step || agentTask({ ...a, ...terminal }) || a.program?.name || "",
         since: meta[a.address]?.since,
-        lines: ["└"],
-        indent: 27,
+        indent,
         now,
         open: () => run("pane.focus", { pane: a.pane }),
-        joined: joined && n === 0,
       });
 
       const subs = this.kids(all, a.address).map(({ k, lines }) => {
@@ -861,8 +943,7 @@ export default class Spaces extends View {
           name: alias ?? label ?? "",
           doing: working || (alias ? label : null) || "",
           since: meta[k.address]?.since,
-          lines: ["", ...lines],
-          indent: 27,
+          indent: indent + STEP * lines.length,
           sub: true,
           now,
           open: () => run("terminal.peek", { terminal: k.address }),
@@ -873,62 +954,51 @@ export default class Spaces extends View {
     });
   }
 
-  // sub: a sub-agent, drawn quieter, at the size of the line under it.
-  agentRow(t, { address, status, program, focused, name, doing, since, lines, indent, now, open, sub = false, joined = false }) {
-    const pic = programIcon(program, sub ? 10 : 11, t.foreground);
+  // An agent: what it is doing, how long, and its state; its name under that.
+  // sub: a sub-agent, one quiet line.
+  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false }) {
+    const pic = sub ? null : programIcon(program, 13, t.foreground);
 
-    // One column per tree level: │ runs the whole row, ├ and └ bend into the icon,
-    // inside the row from its top to the first line's middle. A bend is 12 wide
-    // (6 + 6); a level above it is 12, from one bend to the next.
-    const line = (l, i) => {
-      const col = div().flex_none().border_color(t.input);
-
-      if (i === lines.length - 1) return col.w(6).mr(6).self_start().mt(-2).h(10).border_l(1.5).border_b(1.5).rounded_bl(4);
-
-      return l === "│" ? col.w(12).self_stretch().border_l(1.5) : col.w(12);
-    };
-
-    return h_flex()
+    const row = h_flex()
       .id(`space-agent-${address}`)
-      .pt(4).pb(4)
+      .py(sub ? 3 : 4)
       .flex_none()
       .pl(indent)
-      .pr(8)
-      .items_center()
-      .when(!joined, (el) => el.rounded(8))
-      .when(joined, (el) => el.rounded_t(5).rounded_b(8))
+      .pr(12)
+      .items_start()
       .cursor_pointer()
-      .when(focused, (el) => el.bg(t.selected))
-      .when(!focused, (el) => el.hover((s) => s.bg(t.hover)))
-      .on_click(open)
-      .children(lines.map(line))
-      // What it is doing and its state first; who it is under that.
-      .child(v_flex().flex_1().min_w(0).justify_center()
-        .child(h_flex().h(sub ? 13 : 15).gap(sub ? 5 : 6).items_center()
-          .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().text_color(t.foreground)
-            .when(sub, (el) => el.text_size(11))
-            .when(!sub, (el) => el.text_size(12.5))
-            .tooltip(doing)
-            .child(doing))
-          .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(duration(now - since))))
+      .when(focused, (el) => el.bg(t.hover))
+      .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
+      .on_click(open);
+
+    if (sub) {
+      return row.child(h_flex().flex_1().min_w(0).h(18).gap(6).items_center().text_size(12).text_color(t.dim)
+        .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().tooltip(doing).child([name, doing].filter(Boolean).join(" · ")))
+        .child(this.agentState(t, status)));
+    }
+
+    return row
+      .child(h_flex().h(20).flex_none().items_center().mr(6).child(pic ?? div().w(13)))
+      .child(v_flex().flex_1().min_w(0)
+        .child(h_flex().h(20).gap(6).items_center()
+          .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
+          .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration(now - since))))
           .child(this.agentState(t, status)))
-        .child(h_flex().h(15).gap(5).items_center().text_size(11).text_color(t.dim)
-          .when(Boolean(pic), (el) => el.child(pic))
-          .child(div().min_w(0).truncate().child(name))));
+        .child(h_flex().h(18).items_center().text_size(12).text_color(t.dim).child(div().min_w(0).truncate().child(name))));
   }
 
-  compact({ w, i }, t) {
+  compact({ w, i, g }, t) {
     return h_flex()
+      .relative()
       .id(`space-${w.id}`)
-      .h(26)
+      .h(28)
       .flex_none()
       .justify_center()
-      .gap(4)
-      .when(w.active, (el) => el.bg(t.raised))
-      .hover((s) => s.bg(t.hover))
+      .items_center()
+      .when(w.active, (el) => el.bg(t.hover))
+      .hover((s) => s.bg(t.chrome))
       .on_click(() => this.select(w))
-      .child(div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .when(Boolean(glyph(w.status)), el => el.child(div().font_semibold().text_color(tone(t, w.status)).child(glyph(w.status))));
+      .child(g ? this.badge(w, t) : div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)));
   }
 
   render() {
@@ -954,12 +1024,15 @@ export default class Spaces extends View {
 
     this.reveal(this.spaceScrollIndex);
 
-    return v_flex().size_full().min_h(0).bg(t.chrome).text_size(13)
+    const font = monoFont();
+
+    return v_flex().size_full().min_h(0).bg(t.background).text_size(13)
+      .when(Boolean(font), (el) => el.font_family(font))
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(!collapsed, el => el.child("Spaces"))
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14))))
-      .child(v_flex().flex_1().min_h(0).px(8).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
+      .child(v_flex().flex_1().min_h(0).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
         .children(children));
   }
