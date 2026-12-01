@@ -40,12 +40,18 @@ const BADGE_X = 12;
 const STEP = 14;
 
 // The sidebar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
+// Looked up once per terminal font: every render asks.
+let face = null;
+
 function monoFont() {
   const terminal = String(settings().font_family ?? "");
 
-  if (/iosevka/i.test(terminal)) return terminal;
+  if (face?.terminal !== terminal) {
+    const all = /iosevka/i.test(terminal) ? [terminal] : fonts();
+    face = { terminal, font: all.find((f) => /^iosevka\s*term/i.test(f)) ?? all.find((f) => /iosevka/i.test(f)) ?? null };
+  }
 
-  return fonts().find((f) => /^iosevka\s*term/i.test(f)) ?? fonts().find((f) => /iosevka/i.test(f)) ?? null;
+  return face.font;
 }
 
 // How often a machine's load is sampled.
@@ -195,7 +201,7 @@ export default class Spaces extends View {
 
     for (const state of Object.values(this.reconnecting)) state.busy = false;
     this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]"));
-    this.metrics = {}; // machine name ("" here) -> { cpu, mem, stat }
+    this.metrics = new Map(); // machine name (null here) -> { cpu, mem, stat }
     this.sampling = false;
     this.refreshMachines(cx);
     this.sample(cx);
@@ -301,12 +307,11 @@ export default class Spaces extends View {
           const r = await exec("sh", ["-c", SAMPLE], { on, timeout: 4000 });
 
           if (r.code !== 0) continue;
-          const key = on ?? "";
-          const previous = this.metrics[key];
+          const previous = this.metrics.get(on);
           const reading = readSample(r.stdout, previous);
 
           if (!reading) continue;
-          this.metrics[key] = { cpu: reading.cpu ?? previous?.cpu ?? null, mem: reading.mem, stat: reading.stat };
+          this.metrics.set(on, { ...reading, cpu: reading.cpu ?? previous?.cpu ?? null });
         } catch { /* A machine away: keep its last reading. */ }
       }
 
@@ -634,26 +639,16 @@ export default class Spaces extends View {
 
     const draw = (r) => {
       this.spaceScrollIndex.set(r.w.id, this.spaceScrollCount);
-
-      if (collapsed) {
-        this.spaceScrollCount += 1;
-
-        return [this.compact(r, t)];
-      }
-
-      const items = [this.row(r, t), ...this.agentRows(r, t, crew)];
-
-      if (!r.w.active) {
-        this.spaceScrollCount += items.length;
-
-        return items;
-      }
+      const items = collapsed ? [this.compact(r, t)] : [this.row(r, t), ...this.agentRows(r, t, crew)];
 
       // The selected space or worktree and its agents read as one group: a bar down its left edge.
-      this.spaceScrollCount += 1;
+      const out = !collapsed && r.w.active
+        ? [v_flex().relative().flex_none().children(items).child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.dim))]
+        : items;
 
-      return [v_flex().relative().flex_none().children(items)
-        .child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.dim))];
+      this.spaceScrollCount += out.length;
+
+      return out;
     };
 
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
@@ -686,18 +681,22 @@ export default class Spaces extends View {
         cx.notify();
       };
 
+      const tag = m ?? "local";
+      const newSpace = () => run("space.new", { machine: m ?? "" });
       const icon = svg(`mods/workspace-chrome/${m ? "terminal" : "monitor"}.svg`).size(14).flex_none().text_color(t.dim);
       const dot = div().size(8).rounded(4).flex_none().bg(m && connected ? t.ansi2 : t.dim);
+      const meters = connected ? this.meters(m, t) : null;
+
+      const bar = h_flex().id(`machine-${tag}`).flex_none().items_center()
+        .cursor_pointer().hover(s => s.bg(t.chrome)).on_click(toggle);
 
       const line = collapsed
-        ? h_flex().id(`machine-${m ?? "local"}`).h(28).flex_none().gap(5).justify_center().items_center()
-          .cursor_pointer().hover(s => s.bg(t.chrome)).on_click(toggle).child(icon).child(dot)
-        : h_flex().id(`machine-${m ?? "local"}`).h(30).flex_none().pl(2).pr(12).items_center()
-          .cursor_pointer().hover(s => s.bg(t.chrome)).on_click(toggle)
+        ? bar.h(28).gap(5).justify_center().child(icon).child(dot)
+        : bar.h(30).pl(2).pr(12)
           .child(div().w(11).flex_none().text_size(10).text_center().text_color(t.dim).child(folded ? "▸" : "▾"))
           .child(icon.ml(2).mr(11))
           .child(div().flex_1().min_w(0).truncate().font_weight(700).text_color(t.muted ?? t.dim).child(m ?? "This computer"))
-          .when(connected && Boolean(this.metrics[m ?? ""]), el => el.child(this.meters(m ?? "", t) ?? div()))
+          .when(Boolean(meters), el => el.child(meters))
           .when(!connected && !rebuilt, el => el.child(div().flex_none().ml(8).text_size(12).text_color(t.dim).child((machine?.state ?? "asleep").replace(/_/g, " "))))
           .when(rebuilt, el => el.child(h_flex().flex_none().ml(8).gap(3).items_center().text_size(12).text_color(t.dim)
             .child(div().max_w(140).truncate().when(Boolean(repair?.error), d => d.text_color(t.blocked)).child(repair?.error || "rebuilt ·"))
@@ -706,21 +705,21 @@ export default class Spaces extends View {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${m ?? "local"}`).size(22).flex_none().ml(6).flex().items_center().justify_center()
+          .when(connected, el => el.child(div().id(`machine-add-${tag}`).size(22).flex_none().ml(6).flex().items_center().justify_center()
             .rounded(5).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
             .tooltip(`New space on ${m ?? "this computer"}`)
-            .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); })
+            .on_click((_e, cx) => { cx.stop_propagation(); newSpace(); })
             .child(svg("mods/workspace-chrome/plus.svg").size(14))))
           .child(dot.ml(8));
 
       // Machines after the first sit under a thin line, with room above it.
       const head = v_flex().flex_none()
-        .when(machineNames.indexOf(m) > 0, el => el.mt(10).pt(6).border_t(1).border_color(t.border))
+        .when(m !== null, el => el.mt(10).pt(6).border_t(1).border_color(t.border))
         .child(line);
 
-      const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.justify_center()).gap(7).items_center()
+      const empty = h_flex().id(`machine-new-${tag}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.justify_center()).gap(7).items_center()
         .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
-        .on_click(() => run("space.new", { machine: m ?? "" }))
+        .on_click(newSpace)
         .child(svg("mods/workspace-chrome/plus.svg").size(12)).when(!collapsed, el => el.child("New space there"));
 
       if (!collapsed && rebuilt) return [head];
@@ -768,19 +767,19 @@ export default class Spaces extends View {
       ].filter(Boolean))));
   }
 
-  // "cpu 12% mem 64%" for one machine ("" here), on its header line.
-  meters(key, t) {
-    const data = this.metrics[key];
+  // "cpu 12% mem 64%" for one machine (null here), on its header line.
+  meters(machine, t) {
+    const data = this.metrics.get(machine);
 
     if (!data || (data.mem === null && data.cpu === null)) return null;
 
-    const pair = (label, v, hot) => h_flex().flex_none().gap(4)
+    const pair = (label, v) => h_flex().flex_none().gap(4)
       .child(div().text_color(t.dim).child(label))
-      .child(div().text_color(hot ? t.working : (t.muted ?? t.dim)).child(v === null ? "—" : `${Math.round(v)}%`));
+      .child(div().text_color(v >= 85 ? t.working : (t.muted ?? t.dim)).child(v === null ? "—" : `${Math.round(v)}%`));
 
     return h_flex().flex_none().ml(8).gap(8).items_center().text_size(11.5)
-      .child(pair("cpu", data.cpu, (data.cpu ?? 0) >= 85))
-      .child(pair("mem", data.mem, (data.mem ?? 0) >= 85));
+      .child(pair("cpu", data.cpu))
+      .child(pair("mem", data.mem));
   }
 
   // A space's initials on its colour (space.colors), or the room one takes.
@@ -796,8 +795,6 @@ export default class Spaces extends View {
   row({ w, i, g, tree, key }, t) {
     const on = w.active;
     const pr = this.pr[key] ?? null;
-    const pad = tree ? NAME_X : BADGE_X;
-
     const lead = tree
       ? svg("mods/workspace-chrome/git-branch.svg").size(13).flex_none().mr(6).text_color(t.dim)
       : g ? this.badge(w, t).mr(8) : div().w(20).flex_none().mr(8);
@@ -807,7 +804,7 @@ export default class Spaces extends View {
     return h_flex()
       .relative()
       .id(`space-${w.id}`)
-      .pl(pad)
+      .pl(tree ? NAME_X : BADGE_X)
       .pr(12)
       .py(4)
       .flex_none()
@@ -894,15 +891,10 @@ export default class Spaces extends View {
     return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
   }
 
-  // Live sub-agents of `address`, depth first, each with the tree lines in front of it.
-  kids(all, address, lead = []) {
-    const kids = all.filter((k) => k.parent === address && k.state === "live");
-
-    return kids.flatMap((k, i) => {
-      const last = i === kids.length - 1;
-
-      return [{ k, lines: [...lead, last ? "└" : "├"] }, ...this.kids(all, k.address, [...lead, last ? "" : "│"])];
-    });
+  // Live sub-agents of `address`, depth first, each with how deep under it.
+  kids(all, address, depth = 1) {
+    return all.filter((k) => k.parent === address && k.state === "live")
+      .flatMap((k) => [{ k, depth }, ...this.kids(all, k.address, depth + 1)]);
   }
 
   // The space's top-level agents. A sub-agent with a pane of its own is in
@@ -938,7 +930,7 @@ export default class Spaces extends View {
         open: () => run("pane.focus", { pane: a.pane }),
       });
 
-      const subs = this.kids(all, a.address).map(({ k, lines }) => {
+      const subs = this.kids(all, a.address).map(({ k, depth }) => {
         // Error counts as blocked; done is the parent's news, not the sub-agent's.
         const raw = listed.get(k.address) ?? k.status;
         const status = raw === "error" ? "blocked" : raw === "done" ? "idle" : raw;
@@ -949,14 +941,11 @@ export default class Spaces extends View {
         return this.agentRow(t, {
           address: k.address,
           status,
-          program: k.program,
           focused: false,
           name: alias ?? label ?? "",
           doing: working || (alias ? label : null) || "",
-          since: meta[k.address]?.since,
-          indent: indent + STEP * lines.length,
+          indent: indent + STEP * depth,
           sub: true,
-          now,
           open: () => run("terminal.peek", { terminal: k.address }),
         });
       });
@@ -968,8 +957,6 @@ export default class Spaces extends View {
   // An agent: what it is doing, how long, and its state; its name under that.
   // sub: a sub-agent, one quiet line.
   agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false }) {
-    const pic = sub ? null : programIcon(program, 13, t.foreground);
-
     const row = h_flex()
       .id(`space-agent-${address}`)
       .py(sub ? 3 : 4)
@@ -989,7 +976,7 @@ export default class Spaces extends View {
     }
 
     return row
-      .child(h_flex().h(20).flex_none().items_center().mr(6).child(pic ?? div().w(13)))
+      .child(h_flex().h(20).flex_none().items_center().mr(6).child(programIcon(program, 13, t.foreground) ?? div().w(13)))
       .child(v_flex().flex_1().min_w(0)
         .child(h_flex().h(20).gap(6).items_center()
           .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
@@ -1000,7 +987,6 @@ export default class Spaces extends View {
 
   compact({ w, i, g }, t) {
     return h_flex()
-      .relative()
       .id(`space-${w.id}`)
       .h(28)
       .flex_none()

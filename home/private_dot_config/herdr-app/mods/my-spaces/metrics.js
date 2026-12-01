@@ -3,11 +3,13 @@
 
 const number = (text) => Number.parseFloat(String(text ?? "").trim());
 
+// The integer on a `Label:   123` line, as /proc/meminfo and vm_stat print them.
+const field = (text, label) => Number.parseInt(new RegExp(`^${label}:\\s+(\\d+)`, "m").exec(text)?.[1] ?? "", 10);
+
 // Linux memory in use: what the kernel can't hand out without swapping.
 export function parseLinuxMem(meminfo) {
-  const field = (name) => Number.parseInt(new RegExp(`^${name}:\\s+(\\d+)`, "m").exec(meminfo)?.[1] ?? "", 10);
-  const total = field("MemTotal");
-  const available = field("MemAvailable");
+  const total = field(meminfo, "MemTotal");
+  const available = field(meminfo, "MemAvailable");
 
   if (!(total > 0) || !(available >= 0)) return null;
 
@@ -34,8 +36,7 @@ export function cpuFromProcStat(previous, next) {
 // macOS memory in use, as Activity Monitor counts it: active, wired and compressed pages.
 export function parseDarwinMem(vmStat, memsize) {
   const page = Number.parseInt(/page size of (\d+) bytes/.exec(vmStat)?.[1] ?? "", 10);
-  const pages = (label) => Number.parseInt(new RegExp(`^${label}:\\s+(\\d+)`, "m").exec(vmStat)?.[1] ?? "", 10);
-  const used = pages("Pages active") + pages("Pages wired down") + pages("Pages occupied by compressor");
+  const used = field(vmStat, "Pages active") + field(vmStat, "Pages wired down") + field(vmStat, "Pages occupied by compressor");
   const total = number(memsize);
 
   if (!(page > 0) || Number.isNaN(used) || !(total > 0)) return null;
@@ -54,7 +55,7 @@ export function darwinCpu(psOutput, ncpu) {
 }
 
 // One shell command that prints everything a sample needs, by OS.
-export const SAMPLE = 'uname -s; echo @@; if [ "$(uname -s)" = Darwin ]; then ps -A -o %cpu=; echo @@; sysctl -n hw.ncpu; echo @@; sysctl -n hw.memsize; echo @@; vm_stat; else head -1 /proc/stat; echo @@; cat /proc/meminfo; fi';
+export const SAMPLE = 'os=$(uname -s); echo "$os"; echo @@; if [ "$os" = Darwin ]; then ps -A -o %cpu=; echo @@; sysctl -n hw.ncpu; echo @@; sysctl -n hw.memsize; echo @@; vm_stat; else head -1 /proc/stat; echo @@; cat /proc/meminfo; fi';
 
 // Reads SAMPLE's output. `previous`: the last reading on that machine (Linux CPU needs two).
 export function readSample(stdout, previous) {
