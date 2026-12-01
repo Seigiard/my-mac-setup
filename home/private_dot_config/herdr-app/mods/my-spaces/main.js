@@ -174,11 +174,18 @@ const ORIGINS_KEY = "my-spaces.origins";
 
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 
-// The agent's own name for its work. OpenCode prefixes its terminal title; its report doesn't.
+// The agent's own name for its work: its terminal title, as the tab shows it.
+// The report title is not read: Claude Code puts statuses there, such as "1 shell still running".
 function agentTask(terminal) {
-  const task = clean(terminal?.report?.title ?? terminal?.title).replace(/^OC \| /, "");
+  // OpenCode prefixes its terminal title.
+  const raw = (terminal?.title ?? "").trim().replace(/^OC \| /, "");
+
+  // A path is a cwd, not a task; test it before clean() strips the leading slash.
+  if (/^[~/]|^[A-Za-z]:\\/.test(raw)) return null;
+
+  const task = clean(raw);
   const program = terminal?.program;
-  const telling = task && task !== program?.name && task.toLowerCase() !== program?.key && !/^[~/]|^[A-Za-z]:\\/.test(task) && !task.includes("@");
+  const telling = task && task !== program?.name && task.toLowerCase() !== program?.key && !task.includes("@");
 
   return telling ? task : null;
 }
