@@ -223,6 +223,18 @@ function initials(name) {
   return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
 }
 
+// A divider between groups inside a panel: the theme's border at half strength,
+// so it stays quieter than the lines between panels.
+function faint(color) {
+  const hex = String(color ?? "");
+
+  if (/^#[0-9a-f]{6}$/i.test(hex)) return hex + "80";
+
+  if (!/^#[0-9a-f]{8}$/i.test(hex)) return color;
+
+  return hex.slice(0, 7) + Math.round(parseInt(hex.slice(7), 16) / 2).toString(16).padStart(2, "0");
+}
+
 export default class Agents extends View {
   init(_props, cx) {
     if (props()?.sortMenu) return;
@@ -970,7 +982,7 @@ export default class Agents extends View {
         .when(!open && Boolean(top) && top !== "idle", (el) => el.child(this.status(t, { status: top }, true)));
 
       return v_flex().flex_none()
-        .when(n > 0, (el) => el.mt(6).pt(4).border_t(1).border_color(t.border))
+        .when(n > 0, (el) => el.mt(6).pt(4).border_t(1).border_color(faint(t.border)))
         .child(line);
     };
 
