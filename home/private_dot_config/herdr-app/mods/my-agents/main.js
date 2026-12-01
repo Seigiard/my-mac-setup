@@ -106,6 +106,14 @@ function agentTask(terminal) {
   return telling ? task : null;
 }
 
+// What the agent is doing right now. "1 shell still running" is Claude Code waiting
+// on background work, not a step, so the row keeps the task name instead.
+function agentStep(terminal) {
+  const step = clean(terminal?.report?.msg);
+
+  return /^\d+ \w+ still running$/i.test(step) ? null : step || null;
+}
+
 // This mod renames tabs to their agents' aliases and tasks; any other given name came from a person.
 function handName(tab, program, owned) {
   if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every((part) => part === "~" || isPoolAlias(part))) return null;
@@ -829,7 +837,7 @@ export default class Agents extends View {
       const task = taskOf(a);
       // Group headers already say where, except in Pinned.
       const place = byProject && !a.pinned ? null : location(a);
-      const step = a.status === "working" ? terminalsByAddress.get(a.address)?.report?.msg : null;
+      const step = a.status === "working" ? agentStep(terminalsByAddress.get(a.address)) : null;
       const pic = icon(a.program, 13, t.foreground);
       // An agent on another machine (`vps/t7`) says which.
       const machine = machineOf(a);
