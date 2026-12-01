@@ -99,11 +99,20 @@ function agentTask(terminal) {
   return telling ? task : null;
 }
 
-// This mod renames tabs to their agents' aliases; any other given name came from a person.
-function handName(tab, program) {
-  if (!tab?.named || tab.name === program || tab.name.split(" · ").every((part) => part === "~" || isPoolAlias(part))) return null;
+// This mod renames tabs to their agents' aliases and tasks; any other given name came from a person.
+function handName(tab, program, owned) {
+  if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every((part) => part === "~" || isPoolAlias(part))) return null;
 
   return tab.name;
+}
+
+const TAB_TASK_MAX = 40;
+
+// One agent's part of a tab name: the alias, then the task when the agent tells one.
+function tabNameFor(alias, task) {
+  if (!task) return alias;
+
+  return `${alias}: ${task.length > TAB_TASK_MAX ? `${task.slice(0, TAB_TASK_MAX - 1).trimEnd()}…` : task}`;
 }
 
 // A generated worktree name says little beyond its middle words.
@@ -396,7 +405,7 @@ export default class Agents extends View {
     this.aliases = aliases;
   }
 
-  syncTabNames(spaceList, paneList, agentList, cx) {
+  syncTabNames(spaceList, paneList, agentList, terminalsByAddress, cx) {
     const tabs = spaceList.flatMap((space) => space.tabs);
     const liveTabs = new Set(tabs.map((tab) => tab.id));
     const tabSpaces = new Map(spaceList.flatMap((space) => space.tabs.map((tab) => [tab.id, space])));
@@ -497,10 +506,16 @@ export default class Agents extends View {
         continue;
       }
 
+      // The task goes to the focused pane's agent, else to the tab's only agent.
+      const focusedAgentPane = agentPanes.find((pane) => pane.focused);
+      const taskPane = focusedAgentPane ?? (agentPanes.length === 1 ? agentPanes[0] : null);
       const intended = panesInTab.map((pane) => {
         const agent = agentsByPane.get(pane.pane);
+        const alias = agent && this.aliases.get(agent.address);
 
-        return agent ? this.aliases.get(agent.address) ?? "~" : "~";
+        if (!alias) return "~";
+
+        return pane === taskPane ? tabNameFor(alias, agentTask({ ...agent, ...terminalsByAddress.get(agent.address) })) : alias;
       }).join(" · ");
 
       if (blocked && blocked.name !== intended) this.blockedTabRenames.delete(tab.id);
@@ -767,7 +782,7 @@ export default class Agents extends View {
     const tabs = spaceList.flatMap(s => s.tabs);
     const terminalsByAddress = new Map(all.map((terminal) => [terminal.address, terminal]));
     this.assignAliases([...list, ...list.flatMap((a) => treeOf(a).map((s) => s.t))], spaceList, all);
-    this.syncTabNames(spaceList, panes(), list, cx);
+    this.syncTabNames(spaceList, panes(), list, terminalsByAddress, cx);
     this.publishMeta([...list, ...kids]);
 
     const location = (a) => {
@@ -780,7 +795,7 @@ export default class Agents extends View {
     const taskOf = (a) => {
       const project = worktreeOf(a);
 
-      return handName(tabs.find((tab) => tab.id === a.tab), a.program?.name)
+      return handName(tabs.find((tab) => tab.id === a.tab), a.program?.name, this.tabNames[a.tab]?.name)
         ?? agentTask({ ...a, ...terminalsByAddress.get(a.address) })
         ?? (project ? worktreeLabel(a.space_name, project) : a.space_name)
         ?? a.program?.name
