@@ -797,6 +797,7 @@ export default class Spaces extends View {
   row({ w, i, g, tree, key }, t) {
     const on = w.active;
     const pr = this.pr[key] ?? null;
+
     const lead = tree
       ? svg("mods/workspace-chrome/git-branch.svg").size(13).flex_none().mr(6).text_color(t.dim)
       : g ? this.badge(w, t).mr(8) : div().w(20).flex_none().mr(8);
