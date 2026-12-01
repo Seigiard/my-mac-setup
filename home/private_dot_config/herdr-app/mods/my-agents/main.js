@@ -717,17 +717,22 @@ export default class Agents extends View {
     this.migratePins(all);
     const shown = focused()?.agent;
     const now = Date.now();
+    // Walked once per agent: this render asks for each tree several times.
+    const trees = new Map(list.map((a) => [a.address, this.tree(all, a.address)]));
+    const treeOf = (a) => trees.get(a.address);
     // Sub-agents get ages too: the spaces list shows them.
-    const kids = list.flatMap((a) => this.tree(all, a.address).map((s) => ({ address: s.t.address, status: kidStatus(s.t, this.listed) })));
+    const kids = list.flatMap((a) => treeOf(a).map((s) => ({ address: s.t.address, status: kidStatus(s.t, this.listed) })));
     this.track([...list, ...kids], now);
     this.hold(list);
     const byPriority = sort.id === "priority";
     const byProject = sort.id === "project";
     const spaceList = spaces();
     this.refreshOrigins(spaceList, cx);
-    const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...this.tree(all, a.address).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
+    const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...treeOf(a).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
     const rankOf = (a) => urgency.get(a.address);
-    const worktreeOf = (a) => this.originLabel(a, spaceList);
+    // Looked up once per agent: the project sort alone asks on every comparison.
+    const worktrees = new Map(list.map((a) => [a.address, this.originLabel(a, spaceList)]));
+    const worktreeOf = (a) => worktrees.get(a.address);
     const projectOf = (a) => worktreeOf(a) ?? a.space_name ?? "";
     const projectKey = (a) => `${machineOf(a) ?? ""}/${projectOf(a)}`;
 
@@ -748,7 +753,7 @@ export default class Agents extends View {
 
     // Priority lists only the sub-agents that need you; the spaces list has the rest.
     const kidsOf = (a) => {
-      const subs = this.tree(all, a.address);
+      const subs = treeOf(a);
 
       if (!byPriority) return subs;
 
@@ -812,7 +817,7 @@ export default class Agents extends View {
 
     const tabs = spaceList.flatMap(s => s.tabs);
     const terminalsByAddress = new Map(all.map((terminal) => [terminal.address, terminal]));
-    this.assignAliases([...list, ...list.flatMap((a) => this.tree(all, a.address).map((s) => s.t))], spaceList, all);
+    this.assignAliases([...list, ...list.flatMap((a) => treeOf(a).map((s) => s.t))], spaceList, all);
     this.syncTabNames(spaceList, panes(), list, cx);
     this.publishMeta([...list, ...kids]);
 
@@ -948,10 +953,10 @@ export default class Agents extends View {
     const revealTarget = revealRequest?.target;
 
     const targetGroup = groups.find((g) => g.members.some((a) => a.address === revealTarget
-      || this.tree(all, a.address).some((s) => s.t.address === revealTarget)));
+      || treeOf(a).some((s) => s.t.address === revealTarget)));
 
     const targetParent = list.find((a) => a.address === revealTarget
-      || this.tree(all, a.address).some((s) => s.t.address === revealTarget));
+      || treeOf(a).some((s) => s.t.address === revealTarget));
 
     if (JSON.stringify(revealRequest) !== this.lastReveal) {
       if (targetGroup) this.folded.delete(targetGroup.id);
