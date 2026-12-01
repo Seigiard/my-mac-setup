@@ -40,6 +40,11 @@ const BADGE_X = 12;
 // Agents and worktrees start under the middle of their space's badge.
 const CHILD_X = BADGE_X + 10;
 
+// Their icon, and the gap that puts their text on the name column.
+const ICON = 13;
+
+const ICON_GAP = NAME_X - CHILD_X - ICON;
+
 const STEP = 14;
 
 // The sidebar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
@@ -802,7 +807,7 @@ export default class Spaces extends View {
     const pr = this.pr[key] ?? null;
 
     const lead = tree
-      ? svg("mods/workspace-chrome/git-branch.svg").size(13).flex_none().mr(6).text_color(t.dim)
+      ? svg("mods/workspace-chrome/git-branch.svg").size(ICON).flex_none().mr(ICON_GAP).text_color(t.dim)
       : g ? this.badge(w, t).mr(8) : div().w(20).flex_none().mr(8);
 
     const branch = g && (!tree || g.branch !== w.name);
@@ -984,7 +989,7 @@ export default class Spaces extends View {
     }
 
     return row
-      .child(h_flex().h(20).flex_none().items_center().mr(6).child(programIcon(program, 13, t.foreground) ?? div().w(13)))
+      .child(h_flex().h(20).flex_none().items_center().mr(ICON_GAP).child(programIcon(program, ICON, t.foreground) ?? div().w(ICON)))
       .child(v_flex().flex_1().min_w(0)
         .child(h_flex().h(20).gap(6).items_center()
           .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
