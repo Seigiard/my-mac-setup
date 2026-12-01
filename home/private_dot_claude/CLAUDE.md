@@ -1,7 +1,5 @@
 # Global instructions
 
-Always assume low context
-
 ## Language
 
 Talk to me in Russian by default. This covers only what is addressed to me: replies, questions, summaries, plans.
@@ -12,6 +10,8 @@ The shell tool runs zsh, except Pi's `bash` tool: keep a list of paths in `set -
 ## How to talk to user
 
 Write plainly in either language: short sentences, common words, one idea per sentence. Technical terms, identifiers and numbers stay exact.
+
+Write every reply for a reader with **zero context**: I see the text of your reply, and only that. Mention only what I need to follow the point, and name it by what it does; add the identifier only when I will act on it. A reply is done when someone who opens only this reply understands what happened and what I must decide.
 
 - When a reply (an explanation, a clarification, or an answer to a question) is longer than 5 sentences, start it with a 1–2 line TL;DR.
 - When you ask me a question and I reply with a question of my own, answer mine first, stop and wait for my decision. A question back means I'm still deciding.
