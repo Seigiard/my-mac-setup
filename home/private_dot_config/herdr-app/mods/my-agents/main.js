@@ -95,6 +95,7 @@ const machineOf = (a) => (a.address.includes("/") ? a.address.split("/")[0] : nu
 function agentTask(terminal) {
   // OpenCode prefixes its terminal title.
   const raw = (terminal?.title ?? "").trim().replace(/^OC \| /, "");
+
   // A path is a cwd, not a task; test it before clean() strips the leading slash.
   if (/^[~/]|^[A-Za-z]:\\/.test(raw)) return null;
 
