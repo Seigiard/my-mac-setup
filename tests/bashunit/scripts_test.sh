@@ -4934,6 +4934,13 @@ function test_scripts_633_my_status_limits_focused_tests_pass() {
   assert_success
 }
 
+function test_scripts_634_my_spaces_metrics_focused_tests_pass() {
+  _bats_test_init 634 'my-spaces metrics focused tests pass'
+  run env MY_SPACES_METRICS_PATH="$SOURCE_ROOT/private_dot_config/herdr-app/mods/my-spaces/metrics.js" \
+    bun test "$BATS_TEST_DIRNAME/herdr-my-spaces-metrics.test.ts"
+  assert_success
+}
+
 function test_scripts_27209_codex_limits_live_reply_matches_the_fake() {
   _bats_test_init 27209 'codex limits live reply matches the fake'
   [[ "${MMS_LIVE_CODEX_TEST:-}" = 1 ]] || skip 'set MMS_LIVE_CODEX_TEST=1 to run the live Codex app-server oracle'
