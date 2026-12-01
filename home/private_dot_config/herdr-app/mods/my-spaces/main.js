@@ -190,6 +190,14 @@ function agentTask(terminal) {
   return telling ? task : null;
 }
 
+// What the agent is doing right now. "1 shell still running" is Claude Code waiting
+// on background work, not a step, so the row keeps the task name instead.
+function agentStep(terminal) {
+  const step = clean(terminal?.report?.msg);
+
+  return /^\d+ \w+ still running$/i.test(step) ? null : step || null;
+}
+
 function duration(ms) {
   const m = Math.floor(ms / 60000);
 
@@ -984,7 +992,7 @@ export default class Spaces extends View {
 
     return mine.flatMap((a) => {
       const terminal = byAddress.get(a.address);
-      const step = a.status === "working" ? clean(terminal?.report?.msg) : null;
+      const step = a.status === "working" ? agentStep(terminal) : null;
 
       const top = this.agentRow(t, {
         address: a.address,
@@ -1005,7 +1013,7 @@ export default class Spaces extends View {
         const status = raw === "error" ? "blocked" : raw === "done" ? "idle" : raw;
         const alias = meta[k.address]?.alias;
         const label = [agentTask(k), k.name, k.template, k.program?.name, k.address].find((s) => s && s !== alias);
-        const working = status === "working" ? clean(k.report?.msg) : null;
+        const working = status === "working" ? agentStep(k) : null;
 
         return this.agentRow(t, {
           address: k.address,
