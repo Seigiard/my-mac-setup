@@ -189,13 +189,26 @@ function machineAsset(machine) {
   return !machine || /mbp|mac/i.test(machine) ? "laptop" : "server";
 }
 
+// The grid of the spaces list: badges and icons in column 1, names in column 2, a step per level.
+const NAME_X = 40;
+
+const BADGE_X = 12;
+
+const STEP = 14;
+
 // The panel's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
+// Looked up once per terminal font: every render asks.
+let face = null;
+
 function monoFont() {
   const terminal = String(settings().font_family ?? "");
 
-  if (/iosevka/i.test(terminal)) return terminal;
+  if (face?.terminal !== terminal) {
+    const all = /iosevka/i.test(terminal) ? [terminal] : fonts();
+    face = { terminal, font: all.find((f) => /^iosevka\s*term/i.test(f)) ?? all.find((f) => /iosevka/i.test(f)) ?? null };
+  }
 
-  return fonts().find((f) => /^iosevka\s*term/i.test(f)) ?? fonts().find((f) => /iosevka/i.test(f)) ?? null;
+  return face.font;
 }
 
 // Two letters for a project's badge: the first letters of its first two words.
@@ -633,18 +646,10 @@ export default class Agents extends View {
     run("terminal.peek", { terminal: addr });
   }
 
-  // Live sub-agents of `addr`, depth first, each with the tree lines in front of it.
-  tree(all, addr, lead = []) {
-    const kids = all.filter((k) => k.parent === addr && k.state === "live");
-
-    return kids.flatMap((k, i) => {
-      const last = i === kids.length - 1;
-
-      return [
-        { t: k, lines: [...lead, last ? "└" : "├"] },
-        ...this.tree(all, k.address, [...lead, last ? "" : "│"]),
-      ];
-    });
+  // Live sub-agents of `addr`, depth first, each with how deep under it.
+  tree(all, addr, depth = 1) {
+    return all.filter((k) => k.parent === addr && k.state === "live")
+      .flatMap((k) => [{ t: k, depth }, ...this.tree(all, k.address, depth + 1)]);
   }
 
   subRow(t, s, shown, compact, space) {
@@ -657,7 +662,7 @@ export default class Agents extends View {
 
     return h_flex()
       .id(`sub-${k.address}`)
-      .pl(54 + 14 * (s.lines.length - 1))
+      .pl(NAME_X + STEP * s.depth)
       .pr(12)
       .h(24)
       .flex_none()
@@ -746,9 +751,8 @@ export default class Agents extends View {
       const subs = this.tree(all, a.address);
 
       if (!byPriority) return subs;
-      const needy = subs.filter((s) => kidStatus(s.t, this.listed) === "blocked");
 
-      return needy.map((s, n) => ({ ...s, lines: [n === needy.length - 1 ? "└" : "├"] }));
+      return subs.filter((s) => kidStatus(s.t, this.listed) === "blocked").map((s) => ({ ...s, depth: 1 }));
     };
 
     this.agentScrollIndex = new Map();
@@ -764,14 +768,16 @@ export default class Agents extends View {
         if (!this.agentScrollIndex.has(s.t.address)) this.agentScrollIndex.set(s.t.address, this.agentScrollCount + (grouped ? 0 : n + 1));
       });
 
-      this.agentScrollCount += grouped ? 1 : 1 + shownKids.length;
       const items = [row(a, i, subs), ...shownKids.map((s) => this.subRow(t, s, shown, byPriority, a.space))];
 
-      if (!grouped) return items;
-
       // The focused agent and its sub-agents read as one group, as in the spaces list.
-      return [v_flex().relative().flex_none().children(items)
-        .child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.dim))];
+      const out = grouped
+        ? [v_flex().relative().flex_none().children(items).child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.dim))]
+        : items;
+
+      this.agentScrollCount += out.length;
+
+      return out;
     };
 
     // The fold chevron; folded, the count too, colored by the most urgent one.
@@ -828,16 +834,6 @@ export default class Agents extends View {
     };
 
     const row = (a, i, subs = []) => {
-      const task = taskOf(a);
-      // Group headers already say where, except in Pinned.
-      const place = byProject && !a.pinned ? null : location(a);
-      const step = a.status === "working" ? terminalsByAddress.get(a.address)?.report?.msg : null;
-      const note = step || place;
-      const pic = icon(a.program, 13, t.foreground);
-      // An agent on another machine (`vps/t7`) says which.
-      const machine = machineOf(a);
-      const machineIcon = svg(`mods/my-agents/${machineAsset(machine)}.svg`).size(12).flex_none().text_color(t.dim);
-
       if (collapsed) {
         return h_flex()
           .id(`ag-${a.address}`)
@@ -852,6 +848,15 @@ export default class Agents extends View {
           .child(div().flex_1().min_w(0).whitespace_nowrap().text_right().text_color(t.muted).child(String(i + 1)))
           .child(h_flex().w(14).flex_none().items_center().justify_center().child(this.status(t, a, true)));
       }
+
+      const task = taskOf(a);
+      // Group headers already say where, except in Pinned.
+      const place = byProject && !a.pinned ? null : location(a);
+      const step = a.status === "working" ? terminalsByAddress.get(a.address)?.report?.msg : null;
+      const pic = icon(a.program, 13, t.foreground);
+      // An agent on another machine (`vps/t7`) says which.
+      const machine = machineOf(a);
+      const machineIcon = svg(`mods/my-agents/${machineAsset(machine)}.svg`).size(12).flex_none().text_color(t.dim);
 
       const when = this.since(a);
       const idle = a.status === "idle" && !a.focused;
@@ -878,7 +883,7 @@ export default class Agents extends View {
       // Line 1: what it does, its age, its state. Line 2: who it is and where.
       // Priority shows the live step on line 1; a project group's header already says where.
       const doing = byPriority ? step || task : task;
-      const where = byPriority ? location(a) : note;
+      const where = byPriority ? place : step || place;
       const inWorktree = byProject && !a.pinned && Boolean(worktreeOf(a));
 
       const line1 = h_flex()
@@ -903,7 +908,7 @@ export default class Agents extends View {
 
       return h_flex()
         .id(`ag-${a.address}`)
-        .pl(inWorktree ? 26 : 12)
+        .pl(inWorktree ? BADGE_X + STEP : BADGE_X)
         .pr(12)
         .py(4)
         .flex_none()
@@ -929,7 +934,7 @@ export default class Agents extends View {
       if (byProject) return { id: `pj-${projectKey(a)}`, label: projectOf(a), machine: machineOf(a), status: null, strong: true };
       const r = rankOf(a) || RANK.idle;
 
-      return { id: `sec-${r}`, label: SECTION[r], status: SECTION_STATUS[r], mark: SECTION_STATUS[r] ?? "idle" };
+      return { id: `sec-${r}`, label: SECTION[r], status: SECTION_STATUS[r] };
     };
 
     for (const a of rest) {
@@ -959,7 +964,7 @@ export default class Agents extends View {
 
       return h_flex()
         .h(24)
-        .pl(40)
+        .pl(NAME_X)
         .pr(12)
         .gap(6)
         .flex_none()
@@ -996,7 +1001,7 @@ export default class Agents extends View {
       const top = g.members.reduce((m, a) => ((RANK[a.status] ?? 0) > (RANK[m] ?? 0) ? a.status : m), null);
 
       const mark = g.id === "pinned" ? svg("mods/workspace-chrome/pin.svg").size(12).text_color(t.dim)
-        : g.strong ? badge(g) : this.stateGlyph(t, g.mark);
+        : g.strong ? badge(g) : this.stateGlyph(t, g.status ?? "idle");
 
       const color = g.strong ? t.foreground : t[g.status] ?? t.muted ?? t.dim;
 
@@ -1075,7 +1080,7 @@ export default class Agents extends View {
         ),
       )
       .when(list.length === 0 && !collapsed, (el) =>
-        el.child(div().pl(40).pr(12).py(10).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
+        el.child(div().pl(NAME_X).pr(12).py(10).text_size(12).text_color(t.dim).child("No agent status yet. Agents show up here when they report their status. Older versions and agents inside tmux may not.")),
       )
       .child(v_flex().id("ag-list").flex_1().min_h(0).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll).children(rows))
       .when(collapsed, (el) =>
