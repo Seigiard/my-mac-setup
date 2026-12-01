@@ -186,6 +186,18 @@ function programIcon(p, size, color) {
   return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
 }
 
+// A divider between groups inside a panel: the theme's border at half strength,
+// so it stays quieter than the lines between panels.
+function faint(color) {
+  const hex = String(color ?? "");
+
+  if (/^#[0-9a-f]{6}$/i.test(hex)) return hex + "80";
+
+  if (!/^#[0-9a-f]{8}$/i.test(hex)) return color;
+
+  return hex.slice(0, 7) + Math.round(parseInt(hex.slice(7), 16) / 2).toString(16).padStart(2, "0");
+}
+
 export default class Spaces extends View {
   init(_props, cx) {
     this.git = {}; // where() -> Git metadata, null: not a repo
@@ -745,7 +757,7 @@ export default class Spaces extends View {
 
       // Machines after the first sit under a thin line, with room above it.
       const head = v_flex().flex_none()
-        .when(m !== null, el => el.mt(10).pt(6).border_t(1).border_color(t.border))
+        .when(m !== null, el => el.mt(10).pt(6).border_t(1).border_color(faint(t.border)))
         .child(line);
 
       const empty = h_flex().id(`machine-new-${tag}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.justify_center()).gap(7).items_center()
