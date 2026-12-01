@@ -37,23 +37,16 @@ Constraints:
 
 One PR, base `main`, branch named for the change. **Name the PR for what it will contain when it merges, not what it holds today.** This PR stays open and becomes the single big PR once `/pf-build` merges the implementation into its branch — so the title names the epic's product change itself, never a snapshot of its current contents (pf-cycle → Naming on public surfaces). Its base is `main`, so the body follows the `make-pr` skill merged with the repo PR-body format: the repo's headings, the skill's slots inside them. The Summary likewise describes the full change, noting that the contract spec lands first and the implementation follows into this same PR; the spec narrative's artifact link goes under Review Context. **Do not merge it** — the user performs the cycle's one merge to main, after the demo. Attach the PR to the Linear epic only if one exists — never create one for this.
 
-## Step 3 — Pre-mortem
-
-Run it when the diff carries a migration, changes stored data, earns a Breaking or Notable impact label, or changes a surface that users or agents call in production. For any other change, write "No pre-mortem: <reason>" in the narrative's Rollout section and go to Step 4.
-
-Read `references/pre-mortem.md` and run its rounds against the epic PR's diff. Done when the last round changed nothing in the spec or the third round is folded, every BREAKS chain has its home, and the epic PR is green again.
-
-## Step 4 — Generate the narrative from the artifacts
+## Step 3 — Generate the narrative from the artifacts
 
 Fill the spec template into `~/.claude/artifacts/<id>/spec.html` (pf-cycle → artifact storage + Language; pf-cycle-narratives → HTML mechanics + Publishing; visible text follows pf-cycle → Naming on public surfaces — the page presents itself as the epic's contract spec) from what the PR actually changed — never from intentions:
 
 - **Purpose** — what the change is for, carried over from the research narrative in a paragraph.
 - **The results** — per contract: the rendered diff (pf-cycle-narratives → rendering contract diffs) with its computed impact label, and for UX every new/changed story captured as a real render. Product-order flow sections, exactly as the change will be experienced.
 - **Deferred deltas** — the explicit list `/pf-build` must produce, each with its expected artifact diff.
-- **Rollout** — one row per failure chain the pre-mortem kept: the chain, its verdict, how the failure shows, how to stop it, and what to check on staging and on production after the deploy. `/pf-build` copies these rows into the Deploy note of the sub-task that owns each one.
 - **Iteration ledger** — dated rounds: feedback → classification (missing-prior analysis) → what changed and where any prior landed.
 
-## Step 5 — `high+` review pass (opencode)
+## Step 4 — `high+` review pass (opencode)
 
 Before presenting each substantive revision to the user, run the contract spec past opencode on the **`high+` tier** of `~/.claude/shared/model-tiers.md`, the tier the user set for this review, and fold in what survives your judgement.
 
@@ -88,13 +81,13 @@ wording. Report numbered findings, each with a severity, covering:
 2. Decisions left to implementer discretion that the spec should have decided.
 3. Deferred deltas that could land now.
 4. Incoherence between the narrative and the diff.
-5. Failure chains the Rollout section does not carry.
+5. Deploy risks the spec does not carry.
 ```
 
 Judge each finding on its merits: record accept/reject with reasons, and include a short "high+ review" section when presenting: each finding, accepted (and where it landed) or rejected (and why).
 
-## Step 6 — Iterate with the user
+## Step 5 — Iterate with the user
 
-Present in chat: the PR link, one-line summary per contract delta, impact labels, and the narrative's report link. This loop is the point of the command — expect several rounds. On every round run the **missing-prior analysis** (pf-cycle): feedback caused by an under-specified spec is simply applied; feedback caused by a missing prior *also* updates the repository context so the next spec doesn't repeat it. Rebuild artifacts, rerun Step 3 when the round changed a delta its gate names, regenerate the narrative, republish, update the ledger, keep the PR green.
+Present in chat: the PR link, one-line summary per contract delta, impact labels, and the narrative's report link. This loop is the point of the command — expect several rounds. On every round run the **missing-prior analysis** (pf-cycle): feedback caused by an under-specified spec is simply applied; feedback caused by a missing prior *also* updates the repository context so the next spec doesn't repeat it. Rebuild artifacts, regenerate the narrative, republish, update the ledger, keep the PR green.
 
 **Hand off.** When the user confirms the contract spec matches their theory: record the PR + narrative links in the artifact directory (and on the epic, when a Linear one exists), and close with the line the user types after `/clear` — `/pf-build <epic-or-topic>`. The artifact directory and the epic PR carry the cycle's state; `/pf-build` needs no chat history, and a build run in this context spends its tokens against the spec session's weight.

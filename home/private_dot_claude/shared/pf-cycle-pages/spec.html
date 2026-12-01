@@ -19,7 +19,6 @@
       <li><a href="#purpose">Purpose</a></li>
       <li><a href="#results">Results</a></li>
       <li><a href="#deferred">Deferred deltas</a></li>
-      <li><a href="#rollout">Rollout</a></li>
       <li><a href="#log">Iteration ledger</a></li>
     </ul>
   </nav>
@@ -36,14 +35,6 @@
 
   <h2 id="deferred">Deferred deltas</h2>
   <!-- slot: one card per deferred delta: <article><header><strong><code>artifact file</code></strong></header><p>why it cannot land yet</p><pre><code class="language-diff">the expected entries, fields and values</code></pre></article>; when there are none, one sentence saying so -->
-
-  <h2 id="rollout">Rollout</h2>
-  <table>
-    <thead><tr><th>Failure chain</th><th>Verdict</th><th>How it shows</th><th>How to stop it</th><th>Check after deploy</th></tr></thead>
-    <tbody>
-      <!-- slot: one row per failure chain the pre-mortem kept: the chain as condition, what happens, who takes which damage; HOLDS, BREAKS with the home of its fix, or rejected with the reason; the signal and who sees it; the fastest stop and its duration; what to look at on staging and on production. When no pre-mortem ran, replace the table with one sentence: "No pre-mortem: <reason>". -->
-    </tbody>
-  </table>
 
   <h2 id="log">Iteration ledger</h2>
   <table>
