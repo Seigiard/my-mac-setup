@@ -90,13 +90,20 @@ const base = (path) => path?.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
 
 const machineOf = (a) => (a.address.includes("/") ? a.address.split("/")[0] : null);
 
-// The agent's own name for its work. OpenCode prefixes its terminal title; its report doesn't.
+// The agent's own name for its work, as the tab shows it: the terminal title first.
+// The report title is only a fallback: Claude Code puts statuses there, such as "1 shell still running".
+// OpenCode prefixes its terminal title; its report doesn't.
 function agentTask(terminal) {
-  const task = clean(terminal?.report?.title ?? terminal?.title).replace(/^OC \| /, "");
   const program = terminal?.program;
-  const telling = task && task !== program?.name && task.toLowerCase() !== program?.key && !/^[~/]|^[A-Za-z]:\\/.test(task) && !task.includes("@");
+  // A path is a cwd, not a task; test it before clean() strips the leading slash.
+  const task = (title) => {
+    const raw = (title ?? "").trim().replace(/^OC \| /, "");
 
-  return telling ? task : null;
+    return /^[~/]|^[A-Za-z]:\\/.test(raw) ? "" : clean(raw);
+  };
+  const telling = (name) => name && name !== program?.name && name.toLowerCase() !== program?.key && !name.includes("@");
+
+  return [terminal?.title, terminal?.report?.title].map(task).find(telling) ?? null;
 }
 
 // This mod renames tabs to their agents' aliases; any other given name came from a person.
