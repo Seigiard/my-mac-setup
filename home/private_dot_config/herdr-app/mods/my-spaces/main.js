@@ -802,7 +802,7 @@ export default class Spaces extends View {
           : pr.state === "checks_pending" ? t.working
             : t.ansi2;
 
-    return h_flex().h(17).flex_none().min_w(0).items_center().gap(5).text_size(11.5).text_color(t.dim)
+    return h_flex().h(16).mt(1).flex_none().min_w(0).items_center().gap(5).text_size(11.5).text_color(t.dim)
       .child(div().flex_none().text_color(color).child(prGlyph(pr.state)))
       .child(div().flex_none().child(`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`))
       .when(details.length > 0, (el) => el.child(div().flex_none().child("·")))
@@ -892,7 +892,7 @@ export default class Spaces extends View {
       .child(h_flex().h(20).flex_none().items_center().child(lead))
       .child(v_flex().flex_1().min_w(0).children([
         h_flex().h(20).min_w(0).items_center().child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name)),
-        branch || counts ? h_flex().h(18).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim)
+        branch || counts ? h_flex().h(15).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim)
           .when(branch && !tree, el => el.child(svg("mods/workspace-chrome/git-branch.svg").size(11).flex_none()))
           .when(branch, el => el.child(div().min_w(0).truncate().child(g.branch ?? "detached")))
           .when(Boolean(counts), el => el.child(counts)) : null,
@@ -1030,7 +1030,7 @@ export default class Spaces extends View {
           .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
           .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration(now - since))))
           .child(this.agentState(t, status)))
-        .child(h_flex().h(18).items_center().text_size(12).text_color(t.dim).child(div().min_w(0).truncate().child(name))));
+        .child(h_flex().h(15).items_center().text_size(12).text_color(t.dim).child(div().min_w(0).truncate().child(name))));
   }
 
   compact({ w, i, g }, t) {

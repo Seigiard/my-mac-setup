@@ -851,7 +851,7 @@ export default class Agents extends View {
         .child(this.status(t, a, byPriority && !isPinned));
 
       const line2 = h_flex()
-        .h(18)
+        .h(15)
         .gap(6)
         .items_center()
         .text_size(12)
