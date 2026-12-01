@@ -3,7 +3,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { agents, terminals, panes, focused, spaces, machines, exec, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, settings, fonts } from "herdr";
+import { agents, terminals, panes, focused, spaces, machines, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout, settings, fonts } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -124,6 +124,9 @@ const META_KEY = "my-agents.meta";
 const REVEAL_KEY = "my-spaces.reveal";
 
 const AGENT_REVEAL_KEY = "my-agents.reveal";
+
+// space -> { main, linked }: the repo each space is in, published by my-spaces.
+const ORIGINS_KEY = "my-spaces.origins";
 
 function decodeTabName(value) {
   const encoded = JSON.stringify(value);
@@ -252,10 +255,6 @@ export default class Agents extends View {
     this.sentTabRenames = new Map();
     this.blockedTabRenames = new Map();
     this.tabRenameFlushQueued = false;
-    this.origin = new Map();
-    this.originFolders = new Map();
-    this.originPending = new Set();
-    this.originRefreshing = false;
     this.publishedMeta = JSON.stringify(shared(META_KEY) ?? {});
     this.scroll = ScrollHandle.new();
     this.lastReveal = null;
@@ -527,74 +526,12 @@ export default class Agents extends View {
     });
   }
 
-  refreshOrigins(spaceList, cx) {
-    for (const space of spaceList) {
-      if (!space.folder) continue;
-      const key = JSON.stringify([space.machine ?? null, space.folder]);
-      const cached = this.originFolders.get(key);
-
-      if (cached) {
-        this.origin.set(space.id, { ...cached, folder: space.folder, machine: space.machine ?? null });
-      } else this.originPending.add(key);
-    }
-
-    if (!this.originPending.size || this.originRefreshing) return;
-    this.originRefreshing = true;
-    cx.spawn(async (cx) => {
-      const attempted = new Set();
-      let changed = false;
-
-      while (this.originPending.size) {
-        const keys = [...this.originPending].filter((key) => !attempted.has(key));
-        this.originPending.clear();
-
-        if (!keys.length) break;
-
-        for (const key of keys) {
-          if (this.originFolders.has(key)) continue;
-          attempted.add(key);
-          const [machine, folder] = JSON.parse(key);
-          let result = { main: null, linked: false };
-          let complete = false;
-
-          try {
-            const top = await exec("git", ["rev-parse", "--show-toplevel"], { cwd: folder, on: machine });
-            const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd: folder, on: machine });
-            complete = true;
-            const topPath = top.stdout.trim();
-            const commonPath = common.stdout.trim();
-
-            if (top.code === 0 && common.code === 0 && topPath && commonPath) {
-              const main = commonPath.endsWith("/.git") ? commonPath.slice(0, -5) : commonPath;
-              result = { main, linked: main !== topPath };
-            }
-          } catch {
-            // A missing or unreachable space has no origin until it is seen again.
-          }
-
-          if (!complete) continue;
-          this.originFolders.set(key, result);
-          changed = true;
-
-          for (const current of spaces()) {
-            const currentKey = JSON.stringify([current.machine ?? null, current.folder]);
-
-            if (currentKey === key) this.origin.set(current.id, { ...result, folder: current.folder, machine: current.machine ?? null });
-          }
-        }
-      }
-
-      this.originRefreshing = false;
-
-      if (changed) cx.notify();
-    });
-  }
-
-  originLabel(agent, spaceList) {
+  // The project a worktree space belongs to: its main checkout's space, else that folder's name.
+  originLabel(agent, spaceList, origins) {
     const space = spaceList.find((candidate) => candidate.id === agent.space);
-    const info = this.origin.get(agent.space);
+    const info = origins[agent.space];
 
-    if (!space || !info || info.folder !== space.folder || !info.linked || !info.main) return null;
+    if (!space || !info?.linked || !info.main) return null;
 
     return spaceList.find((candidate) => candidate.machine === space.machine && candidate.folder === info.main)?.name ?? base(info.main);
   }
@@ -727,11 +664,11 @@ export default class Agents extends View {
     const byPriority = sort.id === "priority";
     const byProject = sort.id === "project";
     const spaceList = spaces();
-    this.refreshOrigins(spaceList, cx);
+    const origins = shared(ORIGINS_KEY) ?? {};
     const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...treeOf(a).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
     const rankOf = (a) => urgency.get(a.address);
     // Looked up once per agent: the project sort alone asks on every comparison.
-    const worktrees = new Map(list.map((a) => [a.address, this.originLabel(a, spaceList)]));
+    const worktrees = new Map(list.map((a) => [a.address, this.originLabel(a, spaceList, origins)]));
     const worktreeOf = (a) => worktrees.get(a.address);
     const projectOf = (a) => worktreeOf(a) ?? a.space_name ?? "";
     const projectKey = (a) => `${machineOf(a) ?? ""}/${projectOf(a)}`;

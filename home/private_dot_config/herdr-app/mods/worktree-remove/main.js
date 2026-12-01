@@ -22,16 +22,14 @@ export default class WorktreeRemove extends View {
       try {
         if (space && folder) {
           const options = { cwd: folder, on: space.machine };
-          const top = await exec("git", ["rev-parse", "--show-toplevel"], options);
-          const common = await exec("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], options);
-          const topPath = (top.stdout ?? "").trim();
-          const commonPath = (common.stdout ?? "").trim();
+          const paths = await exec("git", ["rev-parse", "--show-toplevel", "--path-format=absolute", "--git-common-dir"], options);
+          const [topPath, commonPath] = (paths.stdout ?? "").trim().split("\n");
 
-          if (top.code === 0 && common.code === 0 && topPath && commonPath) {
+          if (paths.code === 0 && topPath && commonPath) {
             checked = true;
             linked = commonPath !== `${topPath}/.git`;
           } else {
-            failure = (top.stderr || common.stderr || top.stdout || common.stdout || failure).trim();
+            failure = (paths.stderr || paths.stdout || failure).trim();
           }
         }
       } catch (error) {

@@ -8,11 +8,12 @@ import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { run, props, closeOverlay, theme, spaces, panes, focused, exec, home, notify } from "herdr";
 
 // Where a space is now: its first terminal's live folder, else where it was made.
-function place(s) {
+// `ps`: panes(), when the caller already read it (each read copies every pane).
+function place(s, ps = panes()) {
   if (!s) return null;
   const tabs = new Set((s.tabs ?? []).map((c) => c.id));
 
-  return panes().find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder || null;
+  return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder || null;
 }
 
 // Checkouts go to <ROOT>/<repo>/<branch, slashes as dashes>.
@@ -65,17 +66,19 @@ async function checkouts(repo, on) {
   return out.sort((a, b) => b.main - a.main || b.at - a.at);
 }
 
+// The spaces on a machine, each with where it is now. Read once for a whole list of checkouts.
+function placed(on) {
+  const ps = panes();
+
+  return spaces().filter((s) => (s.machine ?? null) === (on ?? null)).map((s) => ({ s, at: place(s, ps)?.replace(/\\/g, "/") }));
+}
+
 // The space showing a checkout: its first terminal is in it (the deepest checkout wins).
-function spaceOf(path, all, on) {
+function spaceOf(path, all, live) {
   const inside = (p, dir) => p === dir || p.startsWith(dir + "/");
 
-  return spaces().find((s) => (s.machine ?? null) === (on ?? null) && (() => {
-    const at = place(s)?.replace(/\\/g, "/");
-
-    if (!at || !inside(at, path)) return false;
-
-    return !all.some((c) => c.path !== path && c.path.length > path.length && inside(at, c.path));
-  })());
+  return live.find(({ at }) => at && inside(at, path)
+    && !all.some((c) => c.path !== path && c.path.length > path.length && inside(at, c.path)))?.s;
 }
 
 async function git(cwd, args, on) {
@@ -133,13 +136,13 @@ async function submodules(top, on) {
 // The repo a folder belongs to: its main checkout and name, and whether
 // the folder is itself a linked worktree. null outside git.
 async function repoOf(folder, on) {
-  const top = await git(folder, ["rev-parse", "--show-toplevel"], on);
-  const common = await git(folder, ["rev-parse", "--path-format=absolute", "--git-common-dir"], on);
+  const paths = await git(folder, ["rev-parse", "--show-toplevel", "--path-format=absolute", "--git-common-dir"], on);
 
-  if (!top.ok || !common.ok) return null;
-  const main = common.out.endsWith("/.git") ? common.out.slice(0, -5) : common.out;
+  if (!paths.ok) return null;
+  const [top, common] = paths.out.split("\n");
+  const main = common.endsWith("/.git") ? common.slice(0, -5) : common;
 
-  return { top: top.out, main, name: main.split("/").pop(), linked: main !== top.out };
+  return { top, main, name: main.split("/").pop(), linked: main !== top };
 }
 
 export default class Worktree extends View {
@@ -289,7 +292,7 @@ export default class Worktree extends View {
   open(c) {
     if (!c) return;
     this.close();
-    const s = spaceOf(c.path, this.list, this.on);
+    const s = spaceOf(c.path, this.list, placed(this.on));
 
     if (s) run("space.select", { id: s.id });
     else run("space.new", { folder: c.path, machine: this.on });
@@ -338,10 +341,11 @@ export default class Worktree extends View {
     const r = this.repo;
     const rows = this.shown();
     const all = this.list ?? [];
+    const live = placed(this.on);
 
     const row = (c, i) => {
       const on = i === this.at;
-      const there = spaceOf(c.path, all, this.on);
+      const there = spaceOf(c.path, all, live);
 
       return v_flex()
         .id(`wt-${i}`)
