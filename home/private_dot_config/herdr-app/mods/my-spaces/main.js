@@ -642,9 +642,18 @@ export default class Spaces extends View {
       }
 
       const items = [this.row(r, t), ...this.agentRows(r, t, crew)];
-      this.spaceScrollCount += items.length;
 
-      return items;
+      if (!r.w.active) {
+        this.spaceScrollCount += items.length;
+
+        return items;
+      }
+
+      // The selected space or worktree and its agents read as one group: a bar down its left edge.
+      this.spaceScrollCount += 1;
+
+      return [v_flex().relative().flex_none().children(items)
+        .child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.border))];
     };
 
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
