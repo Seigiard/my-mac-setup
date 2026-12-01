@@ -742,6 +742,8 @@ export default class Spaces extends View {
       [g.untracked, `?${g.untracked}`, t.dim],
     ].filter(([count]) => count > 0);
 
+    if (!parts.length) return null;
+
     return h_flex().flex_none().gap(5).items_center().text_color(t.dim)
       .children(parts.map(([, text, color]) => div().flex_none().text_color(color).child(text)));
   }
@@ -801,6 +803,8 @@ export default class Spaces extends View {
 
     const branch = g && (!tree || g.branch !== w.name);
 
+    const counts = g ? this.gitCounts(g, t) : null;
+
     return h_flex()
       .relative()
       .id(`space-${w.id}`)
@@ -844,10 +848,10 @@ export default class Spaces extends View {
       .child(h_flex().h(20).flex_none().items_center().child(lead))
       .child(v_flex().flex_1().min_w(0).children([
         h_flex().h(20).min_w(0).items_center().child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name)),
-        branch || (g && this.gitCounts(g, t)) ? h_flex().h(18).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim)
+        branch || counts ? h_flex().h(18).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim)
           .when(branch && !tree, el => el.child(svg("mods/workspace-chrome/git-branch.svg").size(11).flex_none()))
           .when(branch, el => el.child(div().min_w(0).truncate().child(g.branch ?? "detached")))
-          .child(this.gitCounts(g, t)) : null,
+          .when(Boolean(counts), el => el.child(counts)) : null,
         pr ? this.prRow(pr, t) : null,
       ].filter(Boolean)));
   }
