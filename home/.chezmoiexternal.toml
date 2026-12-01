@@ -102,7 +102,7 @@
 # precedes Homebrew on PATH, so the pinned build is the one that runs.
 {{- if eq (includeTemplate "machine-role" . | trim) "agents" }}
 {{-   if ne .chezmoi.arch "amd64" }}
-{{-     fail (printf "agents role: no pinned herdr-core, nono and herdr build for %s" .chezmoi.arch) }}
+{{-     fail (printf "agents role: no pinned herdr-core and nono build for %s" .chezmoi.arch) }}
 {{-   end }}
 [".local/bin/herdr-core"]
     type = "archive-file"
@@ -117,17 +117,6 @@
     url = "https://github.com/nolabs-ai/nono/releases/download/v0.82.0/nono-v0.82.0-x86_64-unknown-linux-gnu.tar.gz"
     checksum.sha256 = "81d7a5616622dcf68ca0ed2b7e6b3af08c1216fb0c42dc6d7ecfbd2bbf2d3f50"
     path = "nono"
-
-# The full herdr CLI. Herdr's Teleport runs a script on the destination host
-# that calls `herdr` through /bin/sh, so without it teleporting a worktree to
-# this VM fails with "herdr: not found". The release ships a bare static
-# binary; the checksum is the release's asset digest. `herdr update` replaces
-# it in place, so move the pin here instead.
-[".local/bin/herdr"]
-    type = "file"
-    executable = true
-    url = "https://github.com/herdrdev/herdr/releases/download/v0.9.5/herdr-linux-x86_64"
-    checksum.sha256 = "14d9e8bc8b4a9e0118d77c32266f76d461f09b40342eb23752960bd89f59929d"
 
 # Claude Code: the laptops take it from the Homebrew cask. On this role it is
 # the vendor's native build, the file its installer
