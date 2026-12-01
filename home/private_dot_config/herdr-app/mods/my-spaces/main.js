@@ -32,12 +32,17 @@ function place(s, ps) {
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
 
-// The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
+// The grid: ▾ in the margin; badges and every icon in column 1, under the machine's; names in column 2.
 const NAME_X = 40;
 
 const BADGE_X = 12;
 
+const BADGE_W = 20;
+
 const STEP = 14;
+
+// Column 1 of a row: `el` centred where a badge sits, on the row's first line.
+const leading = (el) => h_flex().w(BADGE_W).h(20).flex_none().mr(NAME_X - BADGE_X - BADGE_W).items_center().justify_center().child(el);
 
 // The sidebar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
 // Looked up once per terminal font: every render asks.
@@ -788,19 +793,19 @@ export default class Spaces extends View {
   badge(w, t) {
     const tint = t[(shared("space.colors") ?? {})[w.id]] ?? t.dim;
 
-    return div().w(20).h(18).flex_none().rounded(4).flex().items_center().justify_center()
+    return div().w(BADGE_W).h(18).flex_none().rounded(4).flex().items_center().justify_center()
       .bg(tint + "26").text_color(tint).text_size(9.5).font_weight(600).child(initials(w.name));
   }
 
   // A space: badge and name, then its branch and Git counts, then its pull request.
-  // A worktree (tree) sits on the name column with a branch icon instead of a badge.
+  // A worktree (tree) has a branch icon instead of a badge.
   row({ w, i, g, tree, key }, t) {
     const on = w.active;
     const pr = this.pr[key] ?? null;
 
     const lead = tree
-      ? svg("mods/workspace-chrome/git-branch.svg").size(13).flex_none().mr(6).text_color(t.dim)
-      : g ? this.badge(w, t).mr(8) : div().w(20).flex_none().mr(8);
+      ? svg("mods/workspace-chrome/git-branch.svg").size(13).flex_none().text_color(t.dim)
+      : g ? this.badge(w, t) : div();
 
     const branch = g && (!tree || g.branch !== w.name);
 
@@ -809,7 +814,7 @@ export default class Spaces extends View {
     return h_flex()
       .relative()
       .id(`space-${w.id}`)
-      .pl(tree ? NAME_X : BADGE_X)
+      .pl(BADGE_X)
       .pr(12)
       .py(4)
       .flex_none()
@@ -846,7 +851,7 @@ export default class Spaces extends View {
         cx.notify();
       })
       .on_mouse_down("right", () => this.menu(w))
-      .child(h_flex().h(20).flex_none().items_center().child(lead))
+      .child(leading(lead))
       .child(v_flex().flex_1().min_w(0).children([
         h_flex().h(20).min_w(0).items_center().child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name)),
         branch || counts ? h_flex().h(18).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim)
@@ -910,13 +915,14 @@ export default class Spaces extends View {
     return list.filter((a) => a.space === w.id && !listed.has(byAddress.get(a.address)?.parent));
   }
 
-  // A space's agents on its name column (a worktree's one step further); their sub-agents a step further still.
+  // A space's agents: icon in column 1, text in column 2 (a worktree's one step further).
+  // Their sub-agents start on that text, each level a step further.
   agentRows({ w, tree }, t, crew) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
     const mine = this.spaceAgents(w, crew);
     const all = [...byAddress.values()];
-    const indent = tree ? NAME_X + STEP : NAME_X;
+    const indent = tree ? BADGE_X + STEP : BADGE_X;
 
     return mine.flatMap((a) => {
       const terminal = byAddress.get(a.address);
@@ -949,7 +955,7 @@ export default class Spaces extends View {
           focused: false,
           name: alias ?? label ?? "",
           doing: working || (alias ? label : null) || "",
-          indent: indent + STEP * depth,
+          indent: indent + NAME_X - BADGE_X + STEP * (depth - 1),
           sub: true,
           open: () => run("terminal.peek", { terminal: k.address }),
         });
@@ -981,7 +987,7 @@ export default class Spaces extends View {
     }
 
     return row
-      .child(h_flex().h(20).flex_none().items_center().mr(6).child(programIcon(program, 13, t.foreground) ?? div().w(13)))
+      .child(leading(programIcon(program, 13, t.foreground) ?? div()))
       .child(v_flex().flex_1().min_w(0)
         .child(h_flex().h(20).gap(6).items_center()
           .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
