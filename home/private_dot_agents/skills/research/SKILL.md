@@ -1,20 +1,20 @@
 ---
 name: research
-description: "Research a task before any work on it: read the task and the code, change nothing, and reply with the problem, its impact, the options and one recommendation. Use when the user says \"research <task>\", hands over an issue, a ticket, a backlog entry or a described problem to understand before deciding, or asks in Russian («разбери задачу», «что за проблема и какие варианты»)."
+description: "Research a task before deciding on it: the problem, its impact, the options, one recommendation. Use when the user says \"research <task>\", hands over a task to understand before work starts, or asks in Russian («разбери задачу», «что за проблема и какие варианты»)."
 argument-hint: "<task: link, id, file, or description> [questions]"
 ---
 
 # Research a task
 
-Research is read-only and ends in a decision the user makes. Its reader is **cold**: they have not read the task, they run several researches side by side, and they read the chat reply and nothing else.
+Research is **read-only**: it writes one thing, the notes file. Code, commits, and the task tracker stay as they were until the user decides. Its reader is **cold**: they have not read the task, they run several researches side by side, and they read the chat reply and nothing else.
 
-The project is the source for everything this skill does not state: where tasks live, which documents govern, and what work follows a decision. Learn each from the project's own files (`CLAUDE.md`, `AGENTS.md`, the documents they point to) and from the skills and tools this session offers.
+The project is the source for everything this skill does not state: where tasks live, which documents define intended behaviour, and what work follows a decision. Learn each from the project's own files (`CLAUDE.md`, `AGENTS.md`, the documents they point to) and from the skills and tools this session offers.
 
 ## 1. Get the task
 
-The argument is a link, an id, a file path, or the task in prose. Fetch the whole task from wherever this project keeps tasks, comments included. Questions that follow the task in the argument are required: the reply answers each one.
+The argument is a link, an id, a file path, or the task in prose. Fetch the whole task from wherever this project keeps tasks, comments included. Questions that follow the task in the argument are required: the reply answers each one. When the argument does not resolve to one task, ask the user which is meant and stop.
 
-Done when the whole task text is in hand, or the user has been asked which task is meant.
+Done when the whole task text, comments included, is in hand.
 
 ## 2. Restate and classify
 
@@ -29,9 +29,9 @@ Done when the restatement is sent.
 
 ## 3. Dig
 
-The task is a hypothesis. Authority runs governing documents → code → task, so read what the project names as governing (contracts, a glossary, decision records, area guides) before the code.
+The task is a hypothesis. Read the sources the project uses to define intended behaviour (contracts, a glossary, decision records, area guides) first. Then trace the code, or observe the system, to establish actual behaviour. Compare both with the task.
 
-Hand the dig to background agents so your own context holds findings; read a narrow path yourself. Each agent gets the task text, its kind, and the questions of that kind, and returns facts that each carry a source (`file:line`, a command and its output, a link) and a grade: read, ran, or inferred.
+Hand the dig to background agents, so your own context holds findings. When the dig is one narrow path of a few files, read it yourself. Each agent gets the task text, the questions of each kind the task holds, the documents to read first, and the read-only rule. It returns facts that each carry a source (`file:line`, a command and its output, a link) and a grade: **read**, **ran**, or **inferred**.
 
 | Kind | The dig answers |
 | --- | --- |
@@ -40,33 +40,31 @@ Hand the dig to background agents so your own context holds findings; read a nar
 
 For both kinds:
 
-- **Impact** is a number where the project gives a way to measure one: logs, data, a count you ran. Otherwise the impact is stated as unmeasured.
+- **Impact**: the consequence for the person or system affected, with its measured scale where the project gives a way to measure one: logs, data, a count you ran.
 - **Options**: two to four, the one the task proposes among them, and "leave it" when that is a real choice. Each option has four lines: what it does, what it leaves unsolved, what it could break, how large it is.
 
-Write the notes file: every finding with its source, and the verdict on each claim the task makes. Put it where the project keeps such notes; otherwise in a location git ignores. It stays uncommitted.
+Create a fresh notes file for this run, named for the task, where the project keeps such notes; otherwise in a location git ignores. It holds every finding with its source and grade, and the verdict on each claim the task makes.
 
-Done when every question of the kind and of the argument has a sourced answer or is marked unverified, and every option has its four lines.
+Done when:
+
+- every question of each kind the task holds, and of the argument, has an answer with a source and a grade, or is marked unanswered with the source checked and the evidence that would settle it;
+- every option has its four lines;
+- the notes file holds a verdict on every claim of the task.
 
 ## 4. Reply
 
 The reply carries conclusions; the notes file carries evidence. Write it in the language the user is addressed in, in plain words, in about 400 words, in this order:
 
-1. **Context**: three to five lines on how this part of the product works, for a reader who has never seen it. Each project term is explained where it first appears.
+1. **Context**: three to five lines on how this part of the product works, for the cold reader. Each project term is explained where it first appears.
 2. **Problem**: what goes wrong, or what is missing, and for whom.
-3. **Impact**: the number, or "unmeasured" with the reason.
-4. **Options**: each with its gains, its costs, and what it could break.
+3. **Impact**: the consequence for the person or system affected, with its measured scale, or what remains unmeasured and why.
+4. **Options**: each with its four lines.
 5. **Recommendation**: one. It may combine options. When the evidence cannot choose, name the two options left and the one fact that would choose between them.
-6. **Not verified**: each conclusion that rests on reading alone, and each question the dig did not reach.
-7. **Next step**: see below.
+6. **Not verified**: each uncertainty that could change the decision, and what it affects: a conclusion that rests on an inferred fact, or a question left unanswered.
+7. **Next step**: what the user does after deciding, in this project: the skill or command this session offers for that work, with the chosen option as its argument, or the action in words when the project has none. When the cause, or what an option does, rests on inferred facts, offer a check on the running system as the next step and say what it would settle. Run that check when the user asks for it.
 
-Close with the path of the notes file on one line.
+Each question of the argument is answered in the part it bears on. Close with the path of the notes file on one line.
 
-An identifier appears in the reply only when the user will act on it. Sources, `file:line` and the claim-by-claim verdicts stay in the notes file; a wrong claim of the task enters the reply only where it changes the problem or an option.
+The cold reader sees an identifier only when they will act on it. Sources, `file:line` and the claim-by-claim verdicts stay in the notes file; a wrong claim of the task enters the reply only where it changes the problem or an option.
 
-**Next step.** Name what the user does after deciding, in this project: the skill or command this session offers for that work, with the chosen option as its argument, or the action in words when the project has none. When confidence in the cause, or in what an option does, is low, offer a check on the running system as the next step and say what it would settle. Run that check when the user asks for it.
-
-Done when the reply holds all seven parts and the notes file exists at the path it names.
-
-## Read-only
-
-Research writes one thing: the notes file. Code, commits, and the task tracker stay as they were until the user decides.
+Done when a reader of the reply alone can name the task, say who is affected and how, compare the options, and tell what decision is theirs; every question of the argument has its answer or a named unknown; and the notes path opens this run's evidence.
