@@ -17,7 +17,7 @@
             "mod": "workspace-chrome"
           },
           "size": {
-            "px": 46
+            "px": 32
           },
           "window_drag": true
         },
@@ -69,7 +69,7 @@
             "mod": "my-tabs"
           },
           "size": {
-            "px": 42
+            "px": 32
           },
           "window_drag": true
         },
@@ -102,7 +102,7 @@
                   },
                   "radius": 0,
                   "gap": 0,
-                  "lone": true
+                  "lone": false
                 }
               }
             },
@@ -179,6 +179,6 @@
   "titlebar": "none",
   "traffic_lights": [
     12,
-    16
+    12
   ]
 }
