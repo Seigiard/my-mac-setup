@@ -509,6 +509,7 @@ export default class Agents extends View {
       // The task goes to the focused pane's agent, else to the tab's only agent.
       const focusedAgentPane = agentPanes.find((pane) => pane.focused);
       const taskPane = focusedAgentPane ?? (agentPanes.length === 1 ? agentPanes[0] : null);
+
       const intended = panesInTab.map((pane) => {
         const agent = agentsByPane.get(pane.pane);
         const alias = agent && this.aliases.get(agent.address);
