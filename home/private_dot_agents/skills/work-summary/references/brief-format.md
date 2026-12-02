@@ -4,7 +4,7 @@ A spoken brief: what the user tells a manager in a sync — what got done, what 
 
 ## The bets are the anchor
 
-The bets live on the user's page in Notion, "People of Membrane": `https://app.notion.com/p/integration-app/Andrew-Borisenko-3bf825e266bd81569923fe396622c851`. Read it through the executor MCP (`notion_com…notion_fetch` with the page id; load `skills({ name: "execute" })` first if the workflow is unfamiliar). The page holds:
+The bets live on the user's page in Notion, "People of Membrane": `https://app.notion.com/p/integration-app/Andrew-Borisenko-3bf825e266bd81569923fe396622c851`. Read it through the homelab-executor MCP: `describe`, then `call` `tools.notion.mcp["notion-fetch"]` with the page id. The page holds:
 
 - **Mission** — one line. It frames the whole brief; it is not retold.
 - **Active bets** — every `## Bet …` heading above `## Archive`. Each has Why, Limiting Factor, Success Conditions, Due, Evidence, and a Next steps checklist.

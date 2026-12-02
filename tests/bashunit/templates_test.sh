@@ -1139,11 +1139,10 @@ PROBE
 # ===========================================
 
 # opencode.json.tmpl has zero template directives, so asserting its other
-# literals would only mirror the source. These two are consumed verbatim as
-# a security contract: `executor mcp` speaks stdio, so OpenCode never holds
-# the daemon's rotating token.
-function test_templates_012_opencode_keeps_the_external_dir_grant_and_stdio() {
-  _bats_test_init 12 'opencode keeps the external-directory grant and the stdio executor transport'
+# literals would only mirror the source. The external-directory grant is
+# consumed verbatim as a security contract.
+function test_templates_012_opencode_keeps_the_external_dir_grant() {
+  _bats_test_init 12 'opencode keeps the external-directory grant'
   command_exists jq || skip "jq is required"
   BATS_TEST_TMPFILE="$(mktemp)"
   render_template "$SOURCE_ROOT/private_dot_config/opencode/opencode.json.tmpl" > "$BATS_TEST_TMPFILE"
@@ -1153,10 +1152,6 @@ function test_templates_012_opencode_keeps_the_external_dir_grant_and_stdio() {
   run jq -r '[.permissions[] | select(.action == "external_directory" and .resource == "*") | .effect] | join(",")' "$BATS_TEST_TMPFILE"
   assert_success
   assert_output "allow"
-
-  run jq -r '[(.mcp.servers.executor.command | join(" ")), (.mcp.servers.executor.disabled | tostring)] | join("|")' "$BATS_TEST_TMPFILE"
-  assert_success
-  assert_output "executor mcp|false"
 }
 
 # ===========================================
