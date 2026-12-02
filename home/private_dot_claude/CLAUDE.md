@@ -38,7 +38,7 @@ Work that no skill chain owns (a merge conflict, a red check with a plain cause,
 - **Mechanical**: the result is known before you start. The evidence is in hand and one resolution is sensible: the union of two lists, the later of two dates, the import a lint names. Do it yourself in this session and verify it by reading the result. Run the checks whose coverage includes a changed path; a project's full pre-commit list covers the commits that touch what it tests, and PR CI is the backstop for the rest.
 - **Judgment**: the result takes reading, choosing, or running to find. The skill's path applies, delegation included.
 
-The label carries its cost: once you have called work mechanical, your own hands and a read of the diff are the whole process. This is what `ce-babysit-pr` means by a mechanical repair and by validating proportionally. A chain (`implement`, `implement-spec`, `pf-build`, `tdd`, `code-review`, `make-pr`) decides its own delegation; this rule governs the work between chains.
+The label carries its cost: once you have called work mechanical, your own hands and a read of the diff are the whole process. This is what `ce-babysit-pr` means by a mechanical repair and by validating proportionally. A chain (`implement`, `implement-spec`, `tdd`, `code-review`, `make-pr`) decides its own delegation; this rule governs the work between chains.
 
 <important if="you are reviewing code or running a pre-PR review">
 
@@ -107,6 +107,12 @@ Read `~/.claude/shared/reporting-voice.md` and apply its sentence-level rules: a
 <important if="you are writing or reviewing interface copy: control labels, toasts, statuses">
 
 Read `~/.claude/shared/interface-copy.md`. It carries the grammar that names a control by its job (command, status, or navigation) and the one-word link between an action and its result.
+
+</important>
+
+<important if="you are in the `platform` repository and running the `research` skill, or its /spec, /build or /ship-this command">
+
+Read the file of that command in `~/.claude/shared/platform-layer/` before its first step: `research.md`, `spec.md`, or `build.md` (for /ship-this too). Each adds my steps to the command: contract reading and a validated recommendation for research, a second-model review before /spec hands back, the `tdd` chain for /build's implementation step.
 
 </important>
 

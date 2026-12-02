@@ -1,6 +1,17 @@
-# Subagent prompts
+# Subagent prompts for research in `platform`
 
 Fill the angle-bracket slots. Every prompt names the repo root as an absolute path and the notes file; agents trust the notes and verify only what their task needs.
+
+## Briefing a subagent
+
+Every subagent that researches or checks — a dig agent, a validator, a re-check — works from a bounded brief and ends when each of its claims has a verdict.
+
+- **Claims.** List the claims to confirm or refute, each with the `file:line` or source it rests on. When the question is open, name the surface and the questions the agent must answer. When the question is completeness ("every entry point of X"), measure the inventory first: one grep or throwaway script produces the list, and each item on it becomes a claim.
+- **Settled evidence.** Pass the facts already verified (`notes.md`, an earlier round's report) as settled; the agent cites them as given. A fact the user has questioned is a claim again. The claims are the agent's whole scope.
+- **A budget.** About 30 tool calls for a check, about 60 for a dig agent. The agent reads each file range once and works from its notes after. It stops and reports at the budget, or after ten calls in a row that add no verdict and no new cited fact: findings so far, every unreached claim as UNVERIFIED, and the narrower scope that would settle it.
+- **A verdict per claim.** Confirmed, refuted, or UNVERIFIED, each with its evidence line.
+
+A re-check targets the claims that came back refuted, disputed, or UNVERIFIED, plus every claim the user questions; every other verdict goes in as settled. Split parallel agents by claim, so each claim has one owner. Resume an UNVERIFIED claim with a narrower brief, or check it yourself. A completion that reports usage far over budget points at the brief: narrow it before the next dispatch.
 
 ## Validator (one per validated option, general-purpose agent, `isolation: "worktree"`)
 

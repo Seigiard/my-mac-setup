@@ -1,4 +1,4 @@
-# platform repo cache
+# `platform` repository cache
 
 What the repo does not confess in one lookup. Verify against `AGENTS.md` when something here fails.
 
@@ -30,3 +30,14 @@ Impact labels are decided by `scripts/contracts/impact.ts`, `scripts/contracts/a
 - Dev database rows: `docker exec … psql` against the dev stack.
 - Live UX by role: dev stack in a Herdr workspace or, when `HC_TERMINAL_ID` is set, in an hc terminal (`hc run --bg --name dev --cwd <repo> -- <command>`; `hc read dev`), `bun run dev:wait`, then "View as…" impersonation; a Vite dev-auto-login plugin rewrites `localStorage.jwt`, so the PAT does not switch seats by itself.
 - A failing test file of unclear origin: run it against `origin/main` before blaming the change; `git log -- <file>` tells where it came from.
+
+## Environment preflight
+
+Before the first piece of work that needs the live environment — a screenshot, a live request, a prod read — run one preflight, and fix what it finds before the long pass. Each item is one cheap command with a pass or fail signal; check the items the coming work needs.
+
+- **Stack** — `bun run dev:wait` reports ready, `bun run dev:url` names the port you will drive, and that stack serves the branch under test. Dependencies are installed and the build outputs the flow loads exist, so a missing module or an unbuilt bundle fails here instead of mid-flow.
+- **Roles** — the auth for each role the work acts as answers (`dev:token` for a seeded user), and any prod or cloud access the work reads answers one cheap call (for AWS, `aws sts get-caller-identity`).
+- **Browser and capture** — the Playwright MCP opens the `dev:url` page, and one `browser_take_screenshot` to the real target path leaves a file you can see on disk.
+- **Async work** — for each background job the flow waits on, the explicit trigger (an API call or a command) and when the job should start. When that time passes, check the job's state once; a job that is neither queued nor running gets the explicit trigger.
+
+An item you cannot fix goes to the user as a blocker, with the failing command and its output, before the long pass starts. Work that does not depend on it continues.

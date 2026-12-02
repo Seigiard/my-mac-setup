@@ -15,9 +15,6 @@ implement-spec
 make-pr
 markdown-new
 pdf-to-markdown
-pf-build
-pf-issue
-pf-spec
 research
 tdd
 vector-prime
