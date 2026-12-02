@@ -90,6 +90,16 @@
     stripComponents = 2
     include = ["*/lib/herdr-aliases.sh"]
 
+{{- if eq .chezmoi.os "darwin" }}
+# Herdr remote-open mod, pinned to a reviewed commit; reread its code before updating (ADR-0009).
+[".config/herdr-app/mods/remote-open"]
+    type = "archive"
+    url = "https://github.com/jeffarese/herdr-remote-open/archive/904ddcafcdb20db1e13e2f87404e82804090f0bd.tar.gz"
+    exact = true
+    stripComponents = 3
+    include = ["*/mods/remote-open/**"]
+{{- end }}
+
 # herdr-core and nono for the agents VM, the one Linux machine that runs
 # agents (ADR-0027). The laptops get both from the Herdr app and Homebrew, so
 # these entries render only for that role. Each is pinned to a release with

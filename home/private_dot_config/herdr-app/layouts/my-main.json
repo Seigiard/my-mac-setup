@@ -180,5 +180,8 @@
   "traffic_lights": [
     12,
     12
+  ],
+  "link_handlers": [
+    "remote-open"
   ]
 }
