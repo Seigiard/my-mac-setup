@@ -183,5 +183,15 @@
   ],
   "link_handlers": [
     "remote-open"
+  ],
+  "floating": [
+    {
+      "id": "remote-open",
+      "content": {
+        "mod": "remote-open"
+      },
+      "edge": "bottom",
+      "align": "center"
+    }
   ]
 }
