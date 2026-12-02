@@ -110,12 +110,6 @@ Read `~/.claude/shared/interface-copy.md`. It carries the grammar that names a c
 
 </important>
 
-<important if="you are in the `platform` repository and running the `research` skill, or its /spec, /build or /ship-this command">
-
-Read the file of that command in `~/.claude/shared/platform-layer/` before its first step: `research.md`, `spec.md`, or `build.md` (for /ship-this too). Each adds my steps to the command: contract reading and a validated recommendation for research, a second-model review before /spec hands back, the `tdd` chain for /build's implementation step.
-
-</important>
-
 <important if="you are writing or rewriting the prose in a skill, an AGENTS.md or CLAUDE.md, a client command, an output style, or another document an agent reads — including its chezmoi source in `my-mac-setup`, where the live path does not exist yet">
 
 Read the `writing-for-agents` skill first.

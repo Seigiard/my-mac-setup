@@ -1,6 +1,6 @@
 # /spec in `platform` — a second-model review before each hand-back
 
-Part of the personal layer over the `platform` repository, reached from the pointer in `~/.claude/CLAUDE.md`. The shared command (`.claude/skills/spec/SKILL.md` in that repository) runs as written. This file adds one step to it; on that step, this file decides.
+Part of the personal layer over the `platform` repository, reached from the pointer in that repository's `CLAUDE.local.md`. The shared command (`.claude/skills/spec/SKILL.md` in that repository) runs as written. This file adds one step to it; on that step, this file decides.
 
 When the spec writer reports that the spec has caught up with the chat, review the spec with a second model before "Handing back". Run opencode on the `high+` tier of `~/.claude/shared/model-tiers.md`, from the spec's draft worktree:
 

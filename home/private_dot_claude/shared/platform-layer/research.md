@@ -1,6 +1,6 @@
 # research in `platform` — contracts, eight lines, a validated recommendation
 
-Part of the personal layer over the `platform` repository, reached from the pointer in `~/.claude/CLAUDE.md`. The `research` skill runs its four steps as written. This file adds three things to those steps; where the two differ, this file decides.
+Part of the personal layer over the `platform` repository, reached from the pointer in that repository's `CLAUDE.local.md`. The `research` skill runs its four steps as written. This file adds three things to those steps; where the two differ, this file decides.
 
 The notes file of the run is `~/.claude/artifacts/<task id or topic slug>/notes.md`. A validator and the next command read it, so it is written in English and every fact in it carries its `file:line`.
 

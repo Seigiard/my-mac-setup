@@ -1,6 +1,6 @@
 # /build in `platform` — step 1 through the `tdd` chain
 
-Part of the personal layer over the `platform` repository, reached from the pointer in `~/.claude/CLAUDE.md`. The shared command (`.claude/skills/build/SKILL.md` in that repository) runs as written. This file adds one step to it; on that step, this file decides. `/ship-this` does all of /build, so this step binds it too.
+Part of the personal layer over the `platform` repository, reached from the pointer in that repository's `CLAUDE.local.md`. The shared command (`.claude/skills/build/SKILL.md` in that repository) runs as written. This file adds one step to it; on that step, this file decides. `/ship-this` does all of /build, so this step binds it too.
 
 Do /build's step "1. Implement" through the chain: children write every test body and every line of code, and this session orchestrates. The steps before it ("The goal", "The branch", and the Behavior test titles when building from the shape) and the steps after it (2 to 7) stay as /build writes them.
 
