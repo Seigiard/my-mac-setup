@@ -1,13 +1,12 @@
-# The pf cycle — shared mechanics for `/pf-issue`, `/pf-research`, `/pf-spec`, `/pf-build`
+# The pf cycle — shared mechanics for `/pf-issue`, `/pf-spec`, `/pf-build`
 
-Not a command. This file holds the mechanics shared by the development cycle so each command file states them once. The cycle has two entries: `/pf-research` for a product change, `/pf-issue` for a reported defect. Both end at the same fork — `/pf-spec` when the change touches a contract, `/pf-build` when it stays inside the contracts. Each command tells you when to read this; follow it as part of that command. Building and publishing a narrative page (screenshots, HTML, rendered contract diffs) has its own file, `~/.claude/shared/pf-cycle-narratives.md`, which the commands that build pages read as well.
+Not a command. This file holds the mechanics shared by the development cycle so each command file states them once. The cycle starts at `/pf-issue` for a tracker issue, or directly at `/pf-spec` for a product change the user describes. `/pf-issue` ends at a fork: `/pf-spec` when the change touches a contract, `/pf-build` when it stays inside the contracts. Each command tells you when to read this; follow it as part of that command. Building and publishing a narrative page (screenshots, HTML, rendered contract diffs) has its own file, `~/.claude/shared/pf-cycle-narratives.md`, which the commands that build pages read as well.
 
 ## The cycle
 
 | Step           | Does                                                                                                                      | Artifact                                                            |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `/pf-issue`    | Research a tracker issue against the contracts and the code, as the `research` skill does; validate the recommended option. No repo changes. | The **issue notes** (`notes.md`) and a chat reply the user decides on |
-| `/pf-research` | Frame the change, gather what the frame needs; narrate what is and what should become. No repo changes.                  | The **research narrative** — an HTML page the user confirms          |
 | `/pf-spec`     | Write the approved research into the product contracts; open the **epic PR**; iterate until it matches theory.            | Contract deltas in the epic PR + the **spec narrative**              |
 | `/pf-build`    | Implement the contract spec in real code via `tdd`-chain sub-task PRs merged into the epic branch; prove it live.         | The **demo** — walkthrough + discrepancy report vs the contract spec |
 
@@ -29,7 +28,7 @@ The cycle's terms — research narrative, contract spec, epic PR, demo — are p
 Two audiences, one artifact each.
 
 - **English** — everything that leaves for the team or goes to a machine: every surface listed under **Naming on public surfaces**, the demo published to the team's host, `/pf-build`'s task files, `/pf-issue`'s `notes.md`, and every prompt to a subagent or an opencode session.
-- **The user's language** — everything else the cycle writes, because the user is its only reader: chat, `/pf-research`'s `research.html`, `/pf-spec`'s `spec.html`. That language is the one the user is addressed in: what their instructions name for replies, else the one they write in.
+- **The user's language** — everything else the cycle writes, because the user is its only reader: chat, `/pf-spec`'s `spec.html`. That language is the one the user is addressed in: what their instructions name for replies, else the one they write in.
 
 Nothing is translated. Each command reads its predecessor's file in the language it was written in, and writes contract deltas, PR text, task files and prompts as English from the start. When a narrative has to go to the team, build an English copy then, as a one-off.
 
@@ -39,20 +38,9 @@ Identifiers, paths, commands, contract terms, error text and code stay in Englis
 
 Every cycle's narratives live in `~/.claude/artifacts/<id>/` — never committed to the product repo. `<id>` is a short kebab topic slug by default; when a Linear epic or issue exists (pre-existing, or created on explicit request), use its id instead and rename a slug-named directory to it.
 
-- Canonical sources: the filled pages `research.html`, `spec.html` and `demo.html` with their frames under `frames/`, `/pf-build`'s sub-task files under `tasks/`, and `/pf-issue`'s `notes.md`. **The filled page is the canonical source**: a later command reads it, and each feedback round edits it (pf-cycle-narratives → Narrative HTML mechanics).
-- Built pages, written by `assemble.py` and never edited: `build/research.html`, `build/spec.html`, `build/demo.html`.
+- Canonical sources: the filled pages `spec.html` and `demo.html` with their frames under `frames/`, `/pf-build`'s sub-task files under `tasks/`, and `/pf-issue`'s `notes.md`. **The filled page is the canonical source**: a later command reads it, and each feedback round edits it (pf-cycle-narratives → Narrative HTML mechanics).
+- Built pages, written by `assemble.py` and never edited: `build/spec.html`, `build/demo.html`.
 - **Which file is the source.** For each narrative, its HTML file is the source when it carries the `<!-- kit: head -->` marker: read it, whatever else the directory holds. When that file is absent or lacks the marker, the cycle is older: read its `issue.md`, `research.md` or `spec.md`, or `divination.md` / `inscription.md` before 2026-08. A rerun in an older directory writes a filled page, which then wins.
-
-## The frame
-
-`/pf-research` gathers against a frame written before the first search, in the Frame block of `research.html`. It has four parts:
-
-- **The question** — the decision the step must settle: the change the user brought and the choices that shape it.
-- **The governing rule** — the contract lines that define the rule in dispute, read first and quoted with `file:line`: what a field means, who a rule protects, what it requires and of whom. The answer is as wide as that rule demands; cite the line behind each part of it.
-- **Required evidence** — the claims the answer rests on, each to be settled with evidence.
-- **Done when** — every required claim has a verdict and the question has an answer the evidence supports.
-
-A neighbouring finding — another surface, an adjacent defect, a related smell — widens the frame only when it changes the answer: it refutes the answer, it shows the answer leaves the defect in place (a symmetric leak under the same rule), or it is a surface the answer itself alters. Widen by an edit to the frame that states the finding behind it. Every other finding gets one line in the step's out-of-scope list (the research narrative's open questions) and the gather moves on.
 
 ## Environment preflight
 
