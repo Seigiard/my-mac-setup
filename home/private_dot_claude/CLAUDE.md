@@ -122,6 +122,6 @@ Skills installed from upstream through the Skills CLI or a plugin are not edited
 
 ## Executor MCP
 
-Executor is the `executor` MCP server; use its `execute` tool when a task needs an API integration exposed through its sandboxed TypeScript `tools` object. In Claude Code its tools are named `mcp__executor__*`; other clients may use a different prefix.
+Executor is the `homelab-executor` MCP server, self-hosted on the home server and reachable only from the tailnet. Use it when a task needs an API integration such as Linear, Notion, PostHog, Raindrop or TickTick. In Claude Code its tools are named `mcp__homelab-executor__*`; other clients may use a different prefix.
 
-Before using `execute`, call `skills({ name: "execute" })` for the current workflow and live connection-discovery instructions. Treat the server response—not memory or this file—as the source of truth.
+Find a tool with `search`, read its signature with `describe`, then `call` it; reach for `execute` when one result feeds another call. The server's own instructions and `skills({})` are the source of truth, not memory or this file.
