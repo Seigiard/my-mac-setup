@@ -1,6 +1,6 @@
 # Proportion check
 
-Reached from step 3 of the `research` skill, and from `shape.md` and `spec.md` in `platform-layer/`.
+Reached from step 3 of the `research` skill, from `shape.md` and `spec.md` in `platform-layer/`, and from the revmux `simplify` lens.
 
 A solution is in **proportion** when its size matches the problem it removes. The check runs before the work is built, while a cut is still free. It ends in one line, or in one question to the person.
 

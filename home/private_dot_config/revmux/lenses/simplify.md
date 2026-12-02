@@ -33,15 +33,22 @@ One move sits beside the ladder: a symptom patched at one caller where the share
 cause. Grep every caller of what the change touches; one fix in the shared place is the smaller
 diff, and it leaves no sibling broken.
 
+A second move looks at the change as a whole, where the ladder looks at its units. Read
+`~/.claude/shared/proportion.md` and run its check with the goal as the problem: name the heavy
+part of the change and the cut. Report it only when the cut still reaches the goal. The cut
+changes behavior, so the equivalence requirement does not bind it: report it as a question to the
+author, rated minor, that names the heavy part, the cut, and what the cut loses.
+
 A finding names the location, what to cut, what replaces it, and why behavior stays equivalent.
 Name the complexity removed, such as duplicated state or an unused layer; fewer lines alone is
 not a benefit. Cite the existing implementation or provider contract that supports the replacement.
 A hand-rolled replacement that is wrong on an input the library handles is a correctness defect:
 report it once and name `bugs` beside this lens.
 
-Done when every added unit has been assessed against the ladder and the equivalence requirement.
-Report only behavior-preserving simplifications with a concrete benefit; if none qualify, say so
-and stop.
+Done when every added unit has been assessed against the ladder and the equivalence requirement,
+and the change as a whole against the proportion check.
+Report only behavior-preserving simplifications with a concrete benefit, and the proportion
+question when the cut reaches the goal; if none qualify, say so and stop.
 
 Leave alone:
 
