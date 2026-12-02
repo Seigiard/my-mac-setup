@@ -38,6 +38,44 @@ prepare_state_directory() {
   resolve_directory "$1"
 }
 
+prepare_workload_path() {
+  local helper_output helper_path entry existing found
+  local -a caller_entries path_entries
+
+  IFS=: read -r -a caller_entries <<< "$PATH"
+  path_entries=()
+  for entry in "${caller_entries[@]}"; do
+    [[ "$entry" = /* ]] && path_entries+=("$entry")
+  done
+
+  helper_output="$("${HERDR_RUN_PATH_HELPER:-/usr/libexec/path_helper}" -s </dev/null 2>/dev/null)" || helper_output=''
+  helper_path="$(printf '%s\n' "$helper_output" | sed -n 's/^PATH="\([^"]*\)"; export PATH;$/\1/p')"
+  if [ -n "$helper_path" ]; then
+    local -a helper_entries
+    IFS=: read -r -a helper_entries <<< "$helper_path"
+    for entry in "${helper_entries[@]}"; do
+      [[ "$entry" = /* ]] || continue
+      found=0
+      for existing in "${path_entries[@]}"; do
+        if [ "$entry" = "$existing" ]; then
+          found=1
+          break
+        fi
+      done
+      [ "$found" -eq 1 ] || path_entries+=("$entry")
+    done
+  fi
+
+  WORKLOAD_PATH=''
+  for entry in "${path_entries[@]}"; do
+    if [ -n "$WORKLOAD_PATH" ]; then
+      WORKLOAD_PATH="$WORKLOAD_PATH:$entry"
+    else
+      WORKLOAD_PATH="$entry"
+    fi
+  done
+}
+
 compose_project_name() {
   printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | tr -c 'abcdefghijklmnopqrstuvwxyz0123456789_-' '-'
 }
@@ -72,8 +110,8 @@ write_meta() {
 
 write_launch_script() {
   local script_file="$1" cwd="$2" log_file="$3" exit_file="$4" pid_file="$5" compose_project="$6" label="$7"
-  shift 7
-  local argument
+  local argument workload_path="$8"
+  shift 8
 
   ( {
     printf '%s\n' '#!/usr/bin/env bash'
@@ -90,7 +128,7 @@ write_launch_script() {
     printf '%s\n' "trap 'write_status 129; exit 129' HUP"
     printf '%s\n' "cd -- $(printf '%q' "$cwd") || { write_status 97; exit 97; }"
     printf '%s\n' "export PWD=$(printf '%q' "$cwd")"
-    printf '%s\n' "export PATH=$(printf '%q' "$HOME/.local/share/mise/shims"):\$PATH"
+    printf '%s\n' "export PATH=$(printf '%q' "$HOME/.local/share/mise/shims:$workload_path")"
     printf '%s\n' "export COMPOSE_PROJECT_NAME=$(printf '%q' "$compose_project")"
     printf '%s' 'set --'
     for argument in "$@"; do
@@ -304,7 +342,7 @@ run_verdict() {
 
 run_workload() {
   local label="$1" cwd="$PWD" state_dir="${HERDR_RUN_DIR:-$HOME/.cache/herdr-run}" wait=0 timeout='' stall_minutes=5 stall_seconds
-  local script_file log_file exit_file meta_file pid_file terminal_file compose_project terminal_result terminal hc_name liveness
+  local script_file log_file exit_file meta_file pid_file terminal_file compose_project terminal_result terminal hc_name liveness workload_path
   local -a hc_command
 
   shift
@@ -413,12 +451,14 @@ run_workload() {
   rm -f "$log_file" "$exit_file" "$pid_file" "$terminal_file"
 
   compose_project="herdr-run-$(compose_project_name "$label")"
+  prepare_workload_path
+  workload_path="$WORKLOAD_PATH"
   write_meta "$cwd" "$meta_file" || {
     rm -f "$meta_file"
     printf 'herdr-run: cannot write metadata: %s\n' "$meta_file" >&2
     return 2
   }
-  write_launch_script "$script_file" "$cwd" "$log_file" "$exit_file" "$pid_file" "$compose_project" "$label" "$@" || {
+  write_launch_script "$script_file" "$cwd" "$log_file" "$exit_file" "$pid_file" "$compose_project" "$label" "$workload_path" "$@" || {
     rm -f "$script_file" "$meta_file" 2>/dev/null
     printf 'herdr-run: cannot write launch script: %s\n' "$script_file" >&2
     return 2
