@@ -722,3 +722,85 @@ cwd=$HERDR_RUN_CWD
 failed=0"
   assert_equal "$(cat "$HC_STUB_CALLS")" ''
 }
+
+write_path_helper() {
+  PATH_HELPER="$BATS_TEST_TMPDIR/path-helper"
+  printf '#!/bin/sh\n%s\n' "$1" > "$PATH_HELPER"
+  chmod +x "$PATH_HELPER"
+}
+
+run_path_workload() {
+  local label="$1" caller_path="$2" helper="$3"
+  env HOME="$HERDR_RUN_HOME" HERDR_RUN_DIR="$HERDR_RUN_DIR" \
+    HERDR_RUN_PATH_HELPER="$helper" PATH="$caller_path" \
+    "$HERDR_RUN" "$label" --cwd "$HERDR_RUN_CWD" --wait --timeout 5 -- \
+    /bin/sh -c 'printf "%s\n" "$PATH"'
+}
+
+function test_herdr_run_4636_saved_script_uses_the_callers_path_not_the_terminal_path() {
+  _bats_test_init 4636 'saved script uses the caller path rather than the terminal path'
+  # #given
+  run run_path_workload saved '/caller-alpha:/usr/bin:/bin' "$BATS_TEST_TMPDIR/absent-helper"
+  assert_success
+  # #when
+  run env PATH='/holder-only:/usr/bin:/bin' /bin/bash "$HERDR_RUN_DIR/saved.sh"
+  # #then
+  assert_success
+  assert_equal "$(cat "$HERDR_RUN_DIR/saved.log")" "$HERDR_RUN_HOME/.local/share/mise/shims:/caller-alpha:/usr/bin:/bin"
+}
+
+function test_herdr_run_4637_appends_helper_entries_once_after_caller_entries() {
+  _bats_test_init 4637 'appends helper entries once after caller entries'
+  # #given
+  write_path_helper '[ "$1" = -s ] || exit 1; printf "%s\n" '"'"'PATH="/system-extra:/usr/bin"; export PATH;'"'"
+  # #when
+  run run_path_workload helper '/caller-alpha:/usr/bin:/bin' "$PATH_HELPER"
+  # #then
+  assert_success
+  assert_equal "$(cat "$HERDR_RUN_DIR/helper.log")" "$HERDR_RUN_HOME/.local/share/mise/shims:/caller-alpha:/usr/bin:/bin:/system-extra"
+}
+
+function test_herdr_run_4638_missing_helper_preserves_caller_path() {
+  _bats_test_init 4638 'missing helper preserves caller path'
+  # #given
+  # #when
+  run run_path_workload missing '/caller-alpha:/usr/bin:/bin' "$BATS_TEST_TMPDIR/absent-helper"
+  # #then
+  assert_success
+  assert_equal "$(cat "$HERDR_RUN_DIR/missing.log")" "$HERDR_RUN_HOME/.local/share/mise/shims:/caller-alpha:/usr/bin:/bin"
+}
+
+function test_herdr_run_4639_failing_helper_preserves_caller_path() {
+  _bats_test_init 4639 'failing helper preserves caller path'
+  # #given
+  write_path_helper 'exit 1'
+  # #when
+  run run_path_workload failing '/caller-alpha:/usr/bin:/bin' "$PATH_HELPER"
+  # #then
+  assert_success
+  assert_equal "$(cat "$HERDR_RUN_DIR/failing.log")" "$HERDR_RUN_HOME/.local/share/mise/shims:/caller-alpha:/usr/bin:/bin"
+}
+
+function test_herdr_run_4640_helper_does_not_change_the_path_used_to_find_hc() {
+  _bats_test_init 4640 'helper does not change the path used to find hc'
+  # #given
+  write_hc_stub
+  write_path_helper '[ "$1" = -s ] || exit 1; printf "%s\n" '"'"'PATH="/system-extra"; export PATH;'"'"
+  # #when
+  run env HC_TERMINAL_ID=t1 HOME="$HERDR_RUN_HOME" HERDR_RUN_DIR="$HERDR_RUN_DIR" \
+    HERDR_RUN_PATH_HELPER="$PATH_HELPER" PATH="$HC_STUB:/usr/bin:/bin" \
+    "$HERDR_RUN" hc-path --cwd "$HERDR_RUN_CWD" --wait --timeout 5 -- /bin/sh -c 'exit 0'
+  # #then
+  assert_success
+  assert_equal "$(cat "$HERDR_RUN_DIR/hc-path.terminal")" t11
+}
+
+function test_herdr_run_4641_discards_relative_and_empty_caller_path_entries() {
+  _bats_test_init 4641 'discards relative and empty caller path entries'
+  # #given
+  # #when
+  run run_path_workload relative ':/caller-alpha:.:node_modules/.bin::/usr/bin:/bin:' "$BATS_TEST_TMPDIR/absent-helper"
+  # #then
+  assert_success
+  assert_equal "$(cat "$HERDR_RUN_DIR/relative.log")" "$HERDR_RUN_HOME/.local/share/mise/shims:/caller-alpha:/usr/bin:/bin"
+}
