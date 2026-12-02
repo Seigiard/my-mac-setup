@@ -18,7 +18,6 @@ echo "$existing" | jq \
   --arg home "$HOME" \
   '.mcpServers = {
     "fff": { "type": "stdio", "command": ($home + "/.local/bin/fff-mcp"), "args": [], "env": {} },
-    "executor": { "type": "stdio", "command": ($home + "/.local/bin/executor"), "args": ["mcp"], "env": {} },
     "memex": { "type": "stdio", "command": "memex", "args": ["mcp", "--transport", "stdio"], "env": {} },
     "homelab-executor": { "type": "http", "url": "https://home.tailc9825c.ts.net:4443/mcp" }
   }'

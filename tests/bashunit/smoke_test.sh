@@ -329,24 +329,6 @@ function test_smoke_022_shared_references_form_a_closed_reference_set() {
 # macOS-only configs (skipped on Linux)
 # ===========================================
 
-function test_smoke_023_executor_cli_resolves_on_path_through_local_bin() {
-  _bats_test_init 23 'executor CLI resolves on PATH through ~/.local/bin (macOS only)'
-  is_macos || skip "Not on macOS"
-  # The symlink deploys on every macOS apply, but MMS_CI_MINIMAL renders
-  # Brewfile.macos to zero bytes, so CI never installs the cask that provides
-  # the target. Guard on the app bundle rather than on the link, which is
-  # present-but-dangling there.
-  [ -e /Applications/Executor.app ] || skip "Executor.app not installed (CI-minimal render omits the cask)"
-  # The target lives inside the app bundle, so running the binary is what proves
-  # the link resolves -- an existence check alone would pass against a dangling
-  # link after the app is moved or removed.
-  local link="$HOME/.local/bin/executor"
-  assert_file_exists "$link"
-  run "$link" --version
-  assert_success
-  assert_output --partial "executor v"
-}
-
 function test_smoke_024_kitty_includes_its_herdr_bindings_and_keeps_the() {
   _bats_test_init 24 'kitty includes its herdr bindings and every include resolves (macOS only)'
   is_macos || skip "Not on macOS"

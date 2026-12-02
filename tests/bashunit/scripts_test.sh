@@ -658,16 +658,15 @@ EOF
 function test_scripts_245_claude_settings_modifier_replaces_the_server_set() {
   _bats_test_init 245 'Claude settings modifier replaces mcpServers with the managed set and keeps other keys'
   local modifier="$SOURCE_ROOT/modify_dot_claude.json"
-  # Retired servers (jina, tavily-mcp) must disappear from the live file on the next apply.
-  local input='{"mcpServers":{"jina":{"type":"http","url":"https://mcp.jina.ai/v1"},"tavily-mcp":{"type":"http","url":"https://old.tavily"},"fff":{"type":"stdio","command":"/old/fff"}},"other":{"preserved":true}}'
+  # Retired servers (jina, tavily-mcp, the local stdio executor) must disappear from the live file on the next apply.
+  local input='{"mcpServers":{"jina":{"type":"http","url":"https://mcp.jina.ai/v1"},"tavily-mcp":{"type":"http","url":"https://old.tavily"},"fff":{"type":"stdio","command":"/old/fff"},"executor":{"type":"stdio","command":"/old/executor","args":["mcp"]}},"other":{"preserved":true}}'
 
   run env HOME=/stub/home bash "$modifier" <<< "$input"
 
   assert_success
   run jq -e '
-    ((.mcpServers | keys | sort) == ["executor","fff","homelab-executor","memex"])
+    ((.mcpServers | keys | sort) == ["fff","homelab-executor","memex"])
     and (.mcpServers.fff == {"type":"stdio","command":"/stub/home/.local/bin/fff-mcp","args":[],"env":{}})
-    and (.mcpServers.executor == {"type":"stdio","command":"/stub/home/.local/bin/executor","args":["mcp"],"env":{}})
     and (.mcpServers["homelab-executor"] == {"type":"http","url":"https://home.tailc9825c.ts.net:4443/mcp"})
     and (.other == {"preserved":true})
   ' <<< "$output"

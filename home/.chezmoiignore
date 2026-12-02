@@ -68,9 +68,6 @@ Library/**
 .paseo/**
 .chezmoiscripts/darwin
 .chezmoiscripts/darwin/**
-# Executor CLI: the symlink target lives inside /Applications/Executor.app,
-# which only exists on macOS.
-.local/bin/executor
 # Tailscale CLI wrapper requires the macOS app.
 .local/bin/tailscale
 {{ end }}
