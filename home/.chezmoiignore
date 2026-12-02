@@ -71,6 +71,8 @@ Library/**
 # Executor CLI: the symlink target lives inside /Applications/Executor.app,
 # which only exists on macOS.
 .local/bin/executor
+# Tailscale CLI wrapper requires the macOS app.
+.local/bin/tailscale
 {{ end }}
 
 # Python bytecode caches. Running a managed .py script can drop a __pycache__
