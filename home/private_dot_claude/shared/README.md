@@ -9,8 +9,8 @@ Count the readers, and note when they read it.
 | Readers | Home | Examples |
 |---|---|---|
 | Every session, unconditionally | `~/.claude/CLAUDE.md` | global instructions, language and reply style |
-| Two or more skills, or one pointer from an always-loaded document | **here**, `~/.claude/shared/<name>.md` | `pf-cycle.md`, `hc-agent-contract.md`, `long-running-work.md`, `testing.md`, `comments.md` |
-| Exactly one skill | that skill's own `references/` | `pf-build/references/chain-ticket.md`, `pf-build/references/demo.md` |
+| Two or more skills, or one pointer from an always-loaded document | **here**, `~/.claude/shared/<name>.md` | `hc-agent-contract.md`, `long-running-work.md`, `testing.md`, `comments.md` |
+| Exactly one skill | that skill's own `references/` | `make-pr/references/evidence.md`, `work-summary/references/brief-format.md` |
 
 A document with no reader at all does not get created.
 
