@@ -115,19 +115,17 @@ function agentStep(terminal) {
 }
 
 // This mod renames tabs to their agents' aliases and tasks; any other given name came from a person.
+// A name made only of aliases is not a person's either: an agent that opens a tab to watch
+// its child names it after the child.
 function handName(tab, program, owned) {
   if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every((part) => part === "~" || isPoolAlias(part))) return null;
 
   return tab.name;
 }
 
-const TAB_TASK_MAX = 40;
-
-// One agent's part of a tab name: the alias, then the task when the agent tells one.
+// One agent's part of a tab name: the alias, then the whole task when the agent tells one.
 function tabNameFor(alias, task) {
-  if (!task) return alias;
-
-  return `${alias}: ${task.length > TAB_TASK_MAX ? `${task.slice(0, TAB_TASK_MAX - 1).trimEnd()}…` : task}`;
+  return task ? `${alias}: ${task}` : alias;
 }
 
 // A generated worktree name says little beyond its middle words.
@@ -428,6 +426,8 @@ export default class Agents extends View {
     const machineReady = (entry) => readyMachines.has(entry.machine ?? null);
 
     const agentsByPane = new Map(agentList.map((agent) => [agent.pane, agent]));
+    // A tab this mod may rename: unnamed, or named by this mod or after agents' aliases.
+    const ours = (tab) => handName(tab, null, this.tabNames[tab.id]?.name) === null;
 
     for (const id of Object.keys(this.tabNames)) {
       const space = tabSpaces.get(id);
@@ -460,10 +460,8 @@ export default class Agents extends View {
 
       const space = tabSpaces.get(id);
       const machine = space.machine ?? null;
-      const ownedName = this.tabNames[id]?.name;
-      const owned = ownedName === tab.name;
 
-      if (sent.name === "" && (!tab.named || tab.name !== ownedName)) {
+      if (sent.name === "" && (!tab.named || !ours(tab))) {
         delete this.tabNames[id];
         this.tabNamesChanged = true;
         this.sentTabRenames.delete(id);
@@ -473,7 +471,7 @@ export default class Agents extends View {
         this.tabNamesChanged = true;
         this.sentTabRenames.delete(id);
         this.blockedTabRenames.delete(id);
-      } else if (tab.named && !owned) this.sentTabRenames.delete(id);
+      } else if (!ours(tab)) this.sentTabRenames.delete(id);
       else {
         sent.renders += 1;
 
@@ -498,7 +496,7 @@ export default class Agents extends View {
         this.tabNames[id] = { space: space.id, machine: space.machine ?? null, name: blocked.name };
         this.tabNamesChanged = true;
         this.blockedTabRenames.delete(id);
-      } else if (tab.named && this.tabNames[id]?.name !== tab.name) this.blockedTabRenames.delete(id);
+      } else if (!ours(tab)) this.blockedTabRenames.delete(id);
     }
 
     for (const tab of tabs) {
@@ -507,23 +505,18 @@ export default class Agents extends View {
 
       const space = tabSpaces.get(tab.id);
       const machine = space.machine ?? null;
-      const owned = this.tabNames[tab.id]?.name === tab.name;
       const sent = this.sentTabRenames.get(tab.id);
       const blocked = this.blockedTabRenames.get(tab.id);
 
       if (!agentPanes.length) {
         if (blocked && blocked.name !== "") this.blockedTabRenames.delete(tab.id);
 
-        if (owned && !sent && (!blocked || blocked.name !== "") && machineReady({ machine })) {
+        if (tab.named && ours(tab) && !sent && (!blocked || blocked.name !== "") && machineReady({ machine })) {
           this.pendingTabRenames.set(tab.id, { space: space.id, machine, name: "" });
         }
 
         continue;
       }
-
-      // The task goes to the focused pane's agent, else to the tab's only agent.
-      const focusedAgentPane = agentPanes.find((pane) => pane.focused);
-      const taskPane = focusedAgentPane ?? (agentPanes.length === 1 ? agentPanes[0] : null);
 
       const intended = panesInTab.map((pane) => {
         const agent = agentsByPane.get(pane.pane);
@@ -531,12 +524,12 @@ export default class Agents extends View {
 
         if (!alias) return "~";
 
-        return pane === taskPane ? tabNameFor(alias, agentTask({ ...agent, ...terminalsByAddress.get(agent.address) })) : alias;
+        return tabNameFor(alias, agentTask({ ...agent, ...terminalsByAddress.get(agent.address) }));
       }).join(" · ");
 
       if (blocked && blocked.name !== intended) this.blockedTabRenames.delete(tab.id);
 
-      if ((!tab.named || owned) && tab.name !== intended && !sent && (!blocked || blocked.name !== intended) && machineReady({ machine })) {
+      if (ours(tab) && tab.name !== intended && !sent && (!blocked || blocked.name !== intended) && machineReady({ machine })) {
         this.pendingTabRenames.set(tab.id, { space: space.id, machine, name: intended });
       }
     }

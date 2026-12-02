@@ -84,7 +84,7 @@ export default class Tabs extends View {
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).flex_none().text_color(t.dim) : image(program.icon).size(14).flex_none()))
-        .child(div().max_w(220).truncate().child(name))
+        .child(div().flex_none().child(name))
         .when(Boolean(c.zoomed), el => el.child(div().flex_none().px(3).rounded(3).border(1).border_color(t.border).text_size(10.5).text_color(t.dim).child("Z")))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(7).flex_none().rounded(4).bg(t[c.status])))
