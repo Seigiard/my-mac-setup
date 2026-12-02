@@ -665,9 +665,10 @@ function test_scripts_245_claude_settings_modifier_replaces_the_server_set() {
 
   assert_success
   run jq -e '
-    ((.mcpServers | keys | sort) == ["executor","fff","memex"])
+    ((.mcpServers | keys | sort) == ["executor","fff","homelab-executor","memex"])
     and (.mcpServers.fff == {"type":"stdio","command":"/stub/home/.local/bin/fff-mcp","args":[],"env":{}})
     and (.mcpServers.executor == {"type":"stdio","command":"/stub/home/.local/bin/executor","args":["mcp"],"env":{}})
+    and (.mcpServers["homelab-executor"] == {"type":"http","url":"https://home.tailc9825c.ts.net:4443/mcp"})
     and (.other == {"preserved":true})
   ' <<< "$output"
   assert_success
