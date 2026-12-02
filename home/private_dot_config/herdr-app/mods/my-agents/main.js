@@ -114,11 +114,14 @@ function agentStep(terminal) {
   return /^\d+ \w+ still running$/i.test(step) ? null : step || null;
 }
 
+// One part of a tab name this mod could have made: an alias, alone or before its task.
+const aliasPart = (part) => part === "~" || isPoolAlias(part.split(": ")[0]);
+
 // This mod renames tabs to their agents' aliases and tasks; any other given name came from a person.
-// A name made only of aliases is not a person's either: an agent that opens a tab to watch
-// its child names it after the child.
+// A name of aliases is not a person's either: an agent that opens a tab to watch its child
+// names it after the child, and another Herdr window names it as this mod does.
 function handName(tab, program, owned) {
-  if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every((part) => part === "~" || isPoolAlias(part))) return null;
+  if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every(aliasPart)) return null;
 
   return tab.name;
 }
@@ -375,9 +378,7 @@ export default class Agents extends View {
     return this.changed[a.address]?.at ?? 0;
   }
 
-  assignAliases(rows, spaceList, terminalList) {
-    const machines = new Map(spaceList.map((space) => [space.id, space.machine ?? ""]));
-
+  assignAliases(rows, terminalList) {
     const used = new Set();
 
     const aliases = new Map();
@@ -405,9 +406,8 @@ export default class Agents extends View {
 
     for (const row of rows) {
       if (aliases.has(row.address)) continue;
-      const machine = machines.get(row.space) ?? (row.address.includes("/") ? row.address.split("/")[0] : "");
-      const seed = `${machine}/${row.address}`;
-      const alias = aliasCandidates(seed).find((candidate) => !used.has(candidate));
+      // The address on the terminal's own machine: every Herdr window that shows it picks the same alias.
+      const alias = aliasCandidates(row.address.split("/").pop()).find((candidate) => !used.has(candidate));
 
       if (!alias) continue;
       this.alias.set(row.address, alias);
@@ -790,7 +790,7 @@ export default class Agents extends View {
 
     const tabs = spaceList.flatMap(s => s.tabs);
     const terminalsByAddress = new Map(all.map((terminal) => [terminal.address, terminal]));
-    this.assignAliases([...list, ...list.flatMap((a) => treeOf(a).map((s) => s.t))], spaceList, all);
+    this.assignAliases([...list, ...list.flatMap((a) => treeOf(a).map((s) => s.t))], all);
     this.syncTabNames(spaceList, panes(), list, terminalsByAddress, cx);
     this.publishMeta([...list, ...kids]);
 
