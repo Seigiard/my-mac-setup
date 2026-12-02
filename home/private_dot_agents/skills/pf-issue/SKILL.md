@@ -21,6 +21,8 @@ Authority runs contracts → code → issue. `references/platform.md` caches whe
 - **Pins.** Name each test, behaviour entry, or e2e capability that pins the current behaviour.
 - **Primary evidence.** When the issue calls a fact "not verified", verify it on the dev stack: rows in the dev database, a live request, the screen viewed as the affected role. Run `~/.claude/shared/pf-cycle.md` → Environment preflight first.
 
+**Scope.** The dig covers the issue's claims and the rule that governs them. A neighbouring finding (another surface, an adjacent defect, a related smell) widens the dig only when it changes the answer: it refutes the answer, it shows the answer leaves the same defect in place under the same rule, or it is a surface the answer itself alters. Say in the notes which finding widened the dig. Every other finding gets one line under `## Nearby` in the notes, and the dig moves on.
+
 Two findings get a sentence of their own in the reply's Problem: the contract intends the behaviour the issue calls a bug, so the fix is a contract change its owner confirms; or the contract prose contradicts the artifact or the code, so the stale prose is in scope.
 
 ## Eight lines per option — in step 3 of research
