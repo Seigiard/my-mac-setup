@@ -1,6 +1,16 @@
-# /spec in `platform` — a second-model review before each hand-back
+# /spec in `platform` — a proportion check and a second-model review before each hand-back
 
-Part of the personal layer over the `platform` repository, reached from the pointer in that repository's `CLAUDE.local.md`. The shared command (`.claude/skills/spec/SKILL.md` in that repository) runs as written. This file adds one step to it; on that step, this file decides.
+Part of the personal layer over the `platform` repository, reached from the pointer in that repository's `CLAUDE.local.md`. The shared command (`.claude/skills/spec/SKILL.md` in that repository) runs as written. This file adds two steps to it, in this order; on those steps, this file decides.
+
+## The proportion check
+
+When the spec writer reports that the spec has caught up with the chat, run the check of `~/.claude/shared/proportion.md` before the review below. The solution is the Contracts Diff: the contracts it touches, the Migration rows, and the open questions of the spec writer's reply. The problem is the Why of `S/shape.md`.
+
+The hand-back summary opens with a part "Proportion": the one line, or the one question. A cluster in the spec writer's open questions goes there as that one question, and the questions of the cluster follow it as its detail. The cut changes who gets what, so its answer belongs to /shape: when the person takes the cut, go back as "An idea change" says.
+
+Done when the hand-back summary opens with the "Proportion" part.
+
+## The second-model review
 
 When the spec writer reports that the spec has caught up with the chat, review the spec with a second model before "Handing back". Run opencode on the `high+` tier of `~/.claude/shared/model-tiers.md`, from the spec's draft worktree:
 

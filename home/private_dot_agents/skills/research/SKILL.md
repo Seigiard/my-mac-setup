@@ -41,14 +41,15 @@ Hand the dig to background agents, so your own context holds findings. When the 
 For both kinds:
 
 - **Impact**: the consequence for the person or system affected, with its measured scale where the project gives a way to measure one: logs, data, a count you ran.
-- **Options**: two to four, the one the task proposes among them, and "leave it" when that is a real choice. Each option has four lines: what it does, what it leaves unsolved, what it could break, how large it is.
+- **Options**: two to four, the one the task proposes among them, the **floor** among them, and "leave it" when that is a real choice. The floor is the smallest change that removes the measured impact. Each option has four lines: what it does, what it leaves unsolved, what it could break, how large it is.
 
 Create a fresh notes file for this run, named for the task, where the project keeps such notes; otherwise in a location git ignores. It holds every finding with its source and grade, and the verdict on each claim the task makes.
 
 Done when:
 
 - every question of each kind the task holds, and of the argument, has an answer with a source and a grade, or is marked unanswered with the source checked and the evidence that would settle it;
-- every option has its four lines;
+- every option has its four lines, and one option is the floor;
+- the option you will recommend has its proportion result (`~/.claude/shared/proportion.md`), with the impact as the problem;
 - the notes file holds a verdict on every claim of the task.
 
 ## 4. Reply
@@ -59,7 +60,7 @@ The reply carries conclusions; the notes file carries evidence. Write it in the 
 2. **Problem**: what goes wrong, or what is missing, and for whom.
 3. **Impact**: the consequence for the person or system affected, with its measured scale, or what remains unmeasured and why.
 4. **Options**: each with its four lines.
-5. **Recommendation**: one. It may combine options. When the evidence cannot choose, name the two options left and the one fact that would choose between them.
+5. **Recommendation**: one. It may combine options. It carries the proportion result: the line, or the question about the heavy part with the cut as your pick. When the evidence cannot choose, name the two options left and the one fact that would choose between them.
 6. **Not verified**: each uncertainty that could change the decision, and what it affects: a conclusion that rests on an inferred fact, or a question left unanswered.
 7. **Next step**: what the user does after deciding, in this project: the skill or command this session offers for that work, with the chosen option as its argument, or the action in words when the project has none. When the cause, or what an option does, rests on inferred facts, offer a check on the running system as the next step and say what it would settle. Run that check when the user asks for it.
 
