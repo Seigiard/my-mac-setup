@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+app_bin=/Applications/Tailscale.app/Contents/MacOS/Tailscale
+
+if [[ ! -x "$app_bin" ]]; then
+  printf '%s\n' 'tailscale: Tailscale.app is not installed' >&2
+  exit 1
+fi
+
+if ! pgrep -x Tailscale >/dev/null 2>&1; then
+  printf '%s\n' 'tailscale: Tailscale.app is not running' >&2
+  exit 1
+fi
+
+exec "$app_bin" "$@"
