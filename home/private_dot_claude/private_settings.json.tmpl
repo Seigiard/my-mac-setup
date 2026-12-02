@@ -129,7 +129,8 @@
     "typescript-lsp@claude-plugins-official": true,
     "where-am-i@claude-code-mods": true{{ if eq $machineRole "mbp2026" }},
     "membrane-operator@membrane.private": true,
-    "summit@summit-ai-notes": true
+    "summit@summit-ai-notes": true,
+    "membrane@membrane": true
 {{- end }}
   },
   "extraKnownMarketplaces": {
@@ -149,6 +150,12 @@
       "source": {
         "source": "github",
         "repo": "SummitNotes/mcp-markeplace"
+      }
+    },
+    "membrane": {
+      "source": {
+        "source": "github",
+        "repo": "membranehq/agent-skills"
       }
     }
 {{- end }}
