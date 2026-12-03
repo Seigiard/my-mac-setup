@@ -38,8 +38,10 @@ and retires the TUI afterwards.
 ## Constraints from the owner's answers
 
 - No message kinds: a question is an ordinary `hc send`; end the turn after it.
-- Use color-animal child names from the pane-labels pool so terminal names and
-  the sidebar agree.
+- Superseded on 2026-12-03 by the owner's decision: children have no generated
+  names; refer to them by Herdr address. Equal local numbers on separate
+  machines are acceptable because agents do not communicate across machines,
+  and the sidebar shows the full address.
 - Use `--bg` by default; open a visible tab only on request.
 - A parent may answer a child's question dialog with `hc send --force`; a
   permission decision still goes to the person.
@@ -57,7 +59,9 @@ and retires the TUI afterwards.
   `HC_TERMINAL_ID`-gated pointer to it in `~/.claude/CLAUDE.md`.
 - #610 established templates in `~/.config/herdr-core/templates/` for the
   reviewer and implementer tiers.
-- #611 established `hc-run` and `my-agents` showing pool-alias names; #612
+- #611 established `hc-run` and `my-agents` showing pool-alias names. The
+  2026-12-03 decision supersedes those names and removes the
+  `herdr-pane-labels` alias-library dependency; #612
   built the `ask-in-hc` copy, which the owner withdrew on 2026-11-04 in favour
   of hc's native flow; #613 established the `hc` skill and hc branches in tdd
   dispatch, pf-build, and pf-issue.
@@ -68,9 +72,10 @@ and retires the TUI afterwards.
   Retirement is split between #617 (TUI-only tooling, resource tree, and
   worktree identity) and #618 (server, plugins, and launchd job); each needs
   the owner's go-ahead.
-- `hc-run` sources `~/.local/lib/herdr-pane-labels/herdr-aliases.sh`. Today
-  `seigi.pane-labels` installs that library, so #617 must keep or re-home it
-  before the plugin goes.
+- Until 2026-12-03 `hc-run` sourced
+  `~/.local/lib/herdr-pane-labels/herdr-aliases.sh`, which #617 re-homed as a
+  pinned external when the `seigi.pane-labels` plugin went. The 2026-12-03
+  decision removed both the dependency and the external.
 - ADR-0019 stays rejected: one delivery owner per supervision generation is
   moot when the core owns the notes. ADR-0008 and ADR-0018 keep their
   decisions; the mechanism change is recorded in their Status sections.

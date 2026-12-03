@@ -7,6 +7,7 @@ This contract defines how agents communicate through `hc` inside the Herdr app.
 `$HC_TERMINAL_ID` is the current terminal's address. `hc ls` lists live
 terminals. Use an address such as `t7`; `hc` also accepts a terminal name or
 `machine/t7` where the command supports `<t>`.
+`hc-run` prints the child address as its only stdout line.
 
 Keep `notes` enabled. Setting `notes = false` disables the notes and the
 `<hc>` tags that this contract uses.
