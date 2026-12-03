@@ -102,6 +102,10 @@ export VRT_R2_PUBLIC_DOMAIN="vrt.membrane-dev.com"
 # come from the machine secrets below.
 export AGENT_REPORTS_ACCOUNT_ID="6c456b00c8ae327062190493eea76047"
 
+# Self-hosted Infisical on the home server, reachable only from the tailnet.
+# The infisical CLI reads its server from this variable.
+export INFISICAL_API_URL="https://home.tailc9825c.ts.net:4444/api"
+
 {{ if .is_darwin }}
 # -------------------------------------------
 # Agent Browser
