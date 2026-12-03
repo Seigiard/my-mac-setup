@@ -57,8 +57,6 @@ copy = [
   "AGENTS.local.md",
   ".revmux/profile.md",
   ".env",
-  "console/.env",
-  "engine/api/.env",
   "agent/benchmark/.env",
   "e2e-tests/.env",
 ]
