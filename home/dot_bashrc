@@ -1,9 +1,22 @@
 # ~/.bashrc on the agents VM, managed by chezmoi (home/dot_bashrc).
 #
 # The account's login shell is bash, and the VM's owner repository creates the
-# account. This file is the part this repository owns: it gives every bash the
-# managed PATH and hands interactive sessions to zsh, where ~/.zshenv and
-# ~/.zshrc carry the real configuration.
+# account. This file is the part this repository owns: it gives each bash that
+# reads it (an interactive shell, a command sent over ssh, a login shell through
+# ~/.profile) the managed Homebrew and local-bin PATH, then hands interactive
+# sessions to zsh, where ~/.zshenv and ~/.zshrc carry the real configuration.
+# A plain `bash -c` does not read this file.
+
+# The brew binary, not the bin directory, marks a prefix: /usr/local/bin exists
+# on every Linux machine and would shadow /home/linuxbrew/.linuxbrew.
+for _hb in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
+  if [ -x "$_hb/bin/brew" ]; then
+    export HOMEBREW_PREFIX="$_hb"
+    PATH="$_hb/bin:$_hb/sbin:$PATH"
+    break
+  fi
+done
+unset _hb
 
 # bash reads this file for a command sent over ssh (`ssh agents hc connect`),
 # so the managed binaries must be on PATH before the interactive check.
