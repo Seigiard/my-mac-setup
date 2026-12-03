@@ -60,6 +60,10 @@ function agentStep(terminal) {
   return /^\d+ \w+ still running$/i.test(step) ? null : step || null;
 }
 
+// Every known address in both spellings: a window on the terminal's own machine
+// writes "t7" into a tab name, a window on another machine writes "mbp/t7".
+const addressSet = (list) => new Set(list.flatMap((address) => [address, address.split("/").pop()]));
+
 // A mod-owned tab part is an address (optionally followed by its task), or "~".
 const addressPart = (part, addresses) => part === "~" || addresses.has(part.split(": ")[0]);
 
@@ -328,7 +332,7 @@ export default class Agents extends View {
     const machineReady = (entry) => readyMachines.has(entry.machine ?? null);
 
     const agentsByPane = new Map(agentList.map((agent) => [agent.pane, agent]));
-    const addresses = new Set([...terminalsByAddress.keys(), ...agentList.map((agent) => agent.address)]);
+    const addresses = addressSet([...terminalsByAddress.keys(), ...agentList.map((agent) => agent.address)]);
     // A tab this mod may rename: unnamed, or named with agent addresses.
     const ours = (tab) => handName(tab, null, this.tabNames[tab.id]?.name, addresses) === null;
 
@@ -690,7 +694,7 @@ export default class Agents extends View {
 
     const tabs = spaceList.flatMap(s => s.tabs);
     const terminalsByAddress = new Map(all.map((terminal) => [terminal.address, terminal]));
-    const addresses = new Set([...terminalsByAddress.keys(), ...list.map((agent) => agent.address)]);
+    const addresses = addressSet([...terminalsByAddress.keys(), ...list.map((agent) => agent.address)]);
     this.syncTabNames(spaceList, panes(), list, terminalsByAddress, cx);
     this.publishMeta([...list, ...kids]);
 
