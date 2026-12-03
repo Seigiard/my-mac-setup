@@ -162,7 +162,7 @@ function reviewLabel(review) {
   return { APPROVED: "approved", CHANGES_REQUESTED: "changes req", REVIEW_REQUIRED: "review req" }[review] ?? null;
 }
 
-// Aliases and state ages, published by my-agents.
+// Agent state ages, published by my-agents.
 const AGENT_META_KEY = "my-agents.meta";
 
 const REVEAL_KEY = "my-agents.reveal";
@@ -999,7 +999,7 @@ export default class Spaces extends View {
         status: a.status,
         program: a.program,
         focused: a.focused,
-        name: meta[a.address]?.alias ?? a.program?.name ?? a.address,
+        name: a.address,
         doing: step || agentTask({ ...a, ...terminal }) || a.program?.name || "",
         since: meta[a.address]?.since,
         indent,
@@ -1011,16 +1011,15 @@ export default class Spaces extends View {
         // Error counts as blocked; done is the parent's news, not the sub-agent's.
         const raw = listed.get(k.address) ?? k.status;
         const status = raw === "error" ? "blocked" : raw === "done" ? "idle" : raw;
-        const alias = meta[k.address]?.alias;
-        const label = [agentTask(k), k.name, k.template, k.program?.name, k.address].find((s) => s && s !== alias);
+        const label = [agentTask(k), k.name, k.template, k.program?.name].find(Boolean);
         const working = status === "working" ? agentStep(k) : null;
 
         return this.agentRow(t, {
           address: k.address,
           status,
           focused: false,
-          name: alias ?? label ?? "",
-          doing: working || (alias ? label : null) || "",
+          name: k.address,
+          doing: working || label || "",
           indent: indent + STEP * depth,
           sub: true,
           open: () => run("terminal.peek", { terminal: k.address }),

@@ -32,60 +32,6 @@ function toggleSidebar() {
 
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
 
-// The pool's source of truth is ~/.local/lib/herdr-pane-labels/herdr-aliases.sh.
-const ALIAS_COLORS = [
-  "amber", "aqua", "azure", "beige", "black", "blue", "brown", "coral",
-  "cream", "cyan", "gold", "gray", "green", "ivory", "jade", "khaki",
-  "lilac", "lime", "navy", "ochre", "olive", "pink", "red", "teal",
-];
-
-const ALIAS_ANIMALS = [
-  "akita", "ant", "baiji", "barb", "bat", "bear", "bison", "boar", "bongo", "booby",
-  "camel", "carp", "cat", "coati", "cobra", "coral", "cow", "crab", "crane", "crow",
-  "deer", "dhole", "dingo", "dodo", "dog", "dogo", "duck", "eagle", "eel", "elk",
-  "emu", "finch", "fish", "fluke", "fly", "fossa", "fox", "frog", "gar", "gecko",
-  "goat", "goose", "hare", "heron", "horse", "human", "hyena", "ibex", "ibis", "kiwi",
-  "koala", "krill", "kudu", "lemur", "liger", "lion", "llama", "loach", "lynx", "macaw",
-  "mole", "molly", "moose", "moth", "mouse", "mule", "newt", "okapi", "olm", "otter",
-  "panda", "pig", "pika", "polar", "prawn", "pug", "quail", "quoll", "rat", "raven",
-  "robin", "seal", "shark", "sheep", "skunk", "sloth", "snail", "snake", "squid", "stoat",
-  "swan", "tetra", "tiger", "toad", "tuna", "wasp", "whale", "wolf", "worm", "zebra", "zebu",
-];
-
-const ALIAS_POOL = ALIAS_COLORS.length * ALIAS_ANIMALS.length;
-
-const ALIAS_COLOR_SET = new Set(ALIAS_COLORS);
-
-const ALIAS_ANIMAL_SET = new Set(ALIAS_ANIMALS);
-
-function isPoolAlias(name) {
-  const parts = name?.split("-") ?? [];
-
-  return parts.length === 2 && ALIAS_COLOR_SET.has(parts[0]) && ALIAS_ANIMAL_SET.has(parts[1]);
-}
-
-// FNV-1a is stable in the mod and intentionally does not reproduce POSIX cksum.
-function aliasOffset(seed) {
-  let hash = 2166136261;
-
-  for (let i = 0; i < seed.length; i += 1) {
-    hash ^= seed.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  return (hash >>> 0) % ALIAS_POOL;
-}
-
-function aliasCandidates(seed) {
-  const offset = aliasOffset(seed);
-
-  return Array.from({ length: ALIAS_POOL }, (_, step) => {
-    const position = (offset + step) % ALIAS_POOL;
-
-    return `${ALIAS_COLORS[Math.floor(position / ALIAS_ANIMALS.length)]}-${ALIAS_ANIMALS[position % ALIAS_ANIMALS.length]}`;
-  });
-}
-
 const base = (path) => path?.replace(/[\\/]+$/, "").split(/[\\/]/).pop() ?? "";
 
 const machineOf = (a) => (a.address.includes("/") ? a.address.split("/")[0] : null);
@@ -114,21 +60,19 @@ function agentStep(terminal) {
   return /^\d+ \w+ still running$/i.test(step) ? null : step || null;
 }
 
-// One part of a tab name this mod could have made: an alias, alone or before its task.
-const aliasPart = (part) => part === "~" || isPoolAlias(part.split(": ")[0]);
+// A mod-owned tab part is an address (optionally followed by its task), or "~".
+const addressPart = (part, addresses) => part === "~" || addresses.has(part.split(": ")[0]);
 
-// This mod renames tabs to their agents' aliases and tasks; any other given name came from a person.
-// A name of aliases is not a person's either: an agent that opens a tab to watch its child
-// names it after the child, and another Herdr window names it as this mod does.
-function handName(tab, program, owned) {
-  if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every(aliasPart)) return null;
+// A tab carrying an address is not a person's name: hc-run and other windows use it too.
+function handName(tab, program, owned, addresses) {
+  if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every((part) => addressPart(part, addresses))) return null;
 
   return tab.name;
 }
 
-// One agent's part of a tab name: the alias, then the whole task when the agent tells one.
-function tabNameFor(alias, task) {
-  return task ? `${alias}: ${task}` : alias;
+// One agent's part of a tab name: its address, then its task when available.
+function tabNameFor(address, task) {
+  return task ? `${address}: ${task}` : address;
 }
 
 // A generated worktree name says little beyond its middle words.
@@ -143,7 +87,7 @@ const RANK = { blocked: 4, done: 3, working: 2, idle: 1 };
 
 const TAB_NAMES_KEY = "my-agents.tabNames";
 
-// address -> { alias, since }: the spaces list names agents and their age the same way.
+// address -> { since }: the spaces list shows each agent and its age.
 const META_KEY = "my-agents.meta";
 
 const REVEAL_KEY = "my-spaces.reveal";
@@ -270,8 +214,6 @@ export default class Agents extends View {
 
     if (!this.pendingPins.length) localStorage.removeItem("pins");
     this.migratingPins = new Set();
-    this.alias = new Map();
-    this.aliases = new Map();
     const storedTabNames = JSON.parse(JSON.stringify(shared(TAB_NAMES_KEY) ?? {}));
     this.tabNames = {};
     const storedTabEntries = JSON.stringify(storedTabNames).startsWith("{") ? Object.entries(storedTabNames) : [];
@@ -318,7 +260,7 @@ export default class Agents extends View {
 
   // Written only when it changed: every write re-renders every mod.
   publishMeta(list) {
-    const meta = Object.fromEntries(list.map((a) => [a.address, { alias: this.aliases.get(a.address) ?? null, since: this.since(a) || null }]));
+    const meta = Object.fromEntries(list.map((a) => [a.address, { since: this.since(a) || null }]));
     const encoded = JSON.stringify(meta);
 
     if (encoded === this.publishedMeta) return;
@@ -378,46 +320,6 @@ export default class Agents extends View {
     return this.changed[a.address]?.at ?? 0;
   }
 
-  assignAliases(rows, terminalList) {
-    const used = new Set();
-
-    const aliases = new Map();
-
-    const liveAliases = new Map(terminalList
-      .filter((terminal) => terminal.state === "live" && isPoolAlias(terminal.name))
-      .map((terminal) => [terminal.address, terminal.name]));
-
-    for (const row of rows) {
-      const alias = liveAliases.get(row.address);
-
-      if (!alias || used.has(alias)) continue;
-      this.alias.set(row.address, alias);
-      aliases.set(row.address, alias);
-      used.add(alias);
-    }
-
-    for (const row of rows) {
-      const alias = this.alias.get(row.address);
-
-      if (!alias || used.has(alias)) continue;
-      aliases.set(row.address, alias);
-      used.add(alias);
-    }
-
-    for (const row of rows) {
-      if (aliases.has(row.address)) continue;
-      // The address on the terminal's own machine: every Herdr window that shows it picks the same alias.
-      const alias = aliasCandidates(row.address.split("/").pop()).find((candidate) => !used.has(candidate));
-
-      if (!alias) continue;
-      this.alias.set(row.address, alias);
-      aliases.set(row.address, alias);
-      used.add(alias);
-    }
-
-    this.aliases = aliases;
-  }
-
   syncTabNames(spaceList, paneList, agentList, terminalsByAddress, cx) {
     const tabs = spaceList.flatMap((space) => space.tabs);
     const liveTabs = new Set(tabs.map((tab) => tab.id));
@@ -426,8 +328,9 @@ export default class Agents extends View {
     const machineReady = (entry) => readyMachines.has(entry.machine ?? null);
 
     const agentsByPane = new Map(agentList.map((agent) => [agent.pane, agent]));
-    // A tab this mod may rename: unnamed, or named by this mod or after agents' aliases.
-    const ours = (tab) => handName(tab, null, this.tabNames[tab.id]?.name) === null;
+    const addresses = new Set([...terminalsByAddress.keys(), ...agentList.map((agent) => agent.address)]);
+    // A tab this mod may rename: unnamed, or named with agent addresses.
+    const ours = (tab) => handName(tab, null, this.tabNames[tab.id]?.name, addresses) === null;
 
     for (const id of Object.keys(this.tabNames)) {
       const space = tabSpaces.get(id);
@@ -520,11 +423,10 @@ export default class Agents extends View {
 
       const intended = panesInTab.map((pane) => {
         const agent = agentsByPane.get(pane.pane);
-        const alias = agent && this.aliases.get(agent.address);
 
-        if (!alias) return "~";
+        if (!agent) return "~";
 
-        return tabNameFor(alias, agentTask({ ...agent, ...terminalsByAddress.get(agent.address) }));
+        return tabNameFor(agent.address, agentTask({ ...agent, ...terminalsByAddress.get(agent.address) }));
       }).join(" · ");
 
       if (blocked && blocked.name !== intended) this.blockedTabRenames.delete(tab.id);
@@ -628,9 +530,7 @@ export default class Agents extends View {
   subRow(t, s, shown, compact, space) {
     const k = s.t;
     const st = kidStatus(k, this.listed);
-    const alias = this.aliases.get(k.address);
-    // hc-run names a child with its alias; skip a name the alias already shows.
-    const name = [agentTask(k), k.name, k.template, k.program?.name, k.address].find((s) => s && s !== alias);
+    const name = [agentTask(k), k.name, k.template, k.program?.name].find(Boolean);
     const on = k.address === shown;
 
     return h_flex()
@@ -651,7 +551,7 @@ export default class Agents extends View {
         });
         this.peek(k.address);
       })
-      .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.dim).child([alias, name].filter(Boolean).join(" · ")))
+      .child(div().flex_1().min_w(0).truncate().text_color(on ? t.foreground : t.dim).child([k.address, name].filter(Boolean).join(" · ")))
       .child(this.status(t, { status: st }, compact));
   }
 
@@ -790,7 +690,7 @@ export default class Agents extends View {
 
     const tabs = spaceList.flatMap(s => s.tabs);
     const terminalsByAddress = new Map(all.map((terminal) => [terminal.address, terminal]));
-    this.assignAliases([...list, ...list.flatMap((a) => treeOf(a).map((s) => s.t))], all);
+    const addresses = new Set([...terminalsByAddress.keys(), ...list.map((agent) => agent.address)]);
     this.syncTabNames(spaceList, panes(), list, terminalsByAddress, cx);
     this.publishMeta([...list, ...kids]);
 
@@ -804,7 +704,7 @@ export default class Agents extends View {
     const taskOf = (a) => {
       const project = worktreeOf(a);
 
-      return handName(tabs.find((tab) => tab.id === a.tab), a.program?.name, this.tabNames[a.tab]?.name)
+      return handName(tabs.find((tab) => tab.id === a.tab), a.program?.name, this.tabNames[a.tab]?.name, addresses)
         ?? agentTask({ ...a, ...terminalsByAddress.get(a.address) })
         ?? (project ? worktreeLabel(a.space_name, project) : a.space_name)
         ?? a.program?.name
@@ -880,7 +780,7 @@ export default class Agents extends View {
         .items_center()
         .text_size(12)
         .text_color(t.dim)
-        .child(div().flex_none().max_w(120).truncate().child(this.aliases.get(a.address) ?? a.program?.name ?? ""))
+        .child(div().flex_none().max_w(120).truncate().child(a.address))
         .when(Boolean(where), (el) => el.child(div().id(`note-${a.address}`).flex_1().min_w(0).truncate().when(Boolean(step && place), (n) => n.tooltip(place)).child(`· ${where}`)))
         .when(Boolean(machine) && !inWorktree && (byPriority || a.pinned), (el) => el.child(div().id(`machine-${a.address}`).flex_none().tooltip(machine).child(machineIcon)));
 

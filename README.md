@@ -121,9 +121,6 @@ For a generated app worktree, the managed worktree-identity component uses the
 first root agent prompt to rename the branch once and labels the matching app
 space. The generated-worktree marker is its authorization record.
 
-The alias library used by `hc-run` is pinned as a chezmoi external at
-`~/.local/lib/herdr-pane-labels/herdr-aliases.sh`.
-
 ### Role-based SSH access
 
 The managed roles and aliases are:

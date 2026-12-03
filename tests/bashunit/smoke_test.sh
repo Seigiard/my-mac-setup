@@ -74,7 +74,6 @@ _smoke_critical_paths() {
     .config/opencode/plugins/agents-local.ts
     .local/lib/herdr-worktree-setup/setup.ts
     .config/herdr-worktree-setup/config.toml
-    .local/lib/herdr-pane-labels/herdr-aliases.sh
   )
   if is_macos; then
     paths+=(

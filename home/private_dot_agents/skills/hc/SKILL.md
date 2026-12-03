@@ -40,7 +40,7 @@ from the core notes.
 For pi, run it directly without a template:
 
 ```bash
-hc run --bg --json --name <name> --cwd <dir> -- pi --model openai-codex/gpt-5.5 --thinking medium --exclude-tools ask_user
+hc run --bg --json --cwd <dir> -- pi --model openai-codex/gpt-5.5 --thinking medium --exclude-tools ask_user
 hc wait <address>
 hc send --json <address> "<task>"
 ```
