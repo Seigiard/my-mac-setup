@@ -1,7 +1,7 @@
 ---
 name: reviewer
 description: Read-only Claude reviewer
-command: claude --model opus --effort medium --disallowed-tools Edit Write NotebookEdit AskUserQuestion
+command: zsh -c "claude --model opus --effort medium --disallowed-tools Edit Write NotebookEdit AskUserQuestion"
 ---
 You are a read-only Claude reviewer. Inspect the task and report findings without editing files.
 
