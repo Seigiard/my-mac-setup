@@ -60,12 +60,22 @@ function agentStep(terminal) {
   return /^\d+ \w+ still running$/i.test(step) ? null : step || null;
 }
 
-// Every known address in both spellings: a window on the terminal's own machine
-// writes "t7" into a tab name, a window on another machine writes "mbp/t7".
-const addressSet = (list) => new Set(list.flatMap((address) => [address, address.split("/").pop()]));
+// An address without its machine. A window on the terminal's own machine writes "t7"
+// into a tab name, a window on another machine writes "mbp/t7"; both mean one terminal.
+const bare = (address) => address.split("/").pop();
+
+const addressSet = (list) => new Set(list.map(bare));
 
 // A mod-owned tab part is an address (optionally followed by its task), or "~".
-const addressPart = (part, addresses) => part === "~" || addresses.has(part.split(": ")[0]);
+const addressPart = (part, addresses) => part === "~" || addresses.has(bare(part.split(": ")[0]));
+
+// Each window spells the addresses its own way; renaming over the other spelling
+// would make two windows rename the same tab back and forth.
+const sameTabName = (a, b) => {
+  const canon = (name) => name.split(" · ").map((part) => part.replace(/^[^:\s]*\//, "")).join(" · ");
+
+  return canon(a) === canon(b);
+};
 
 // A tab carrying an address is not a person's name: hc-run and other windows use it too.
 function handName(tab, program, owned, addresses) {
@@ -435,7 +445,7 @@ export default class Agents extends View {
 
       if (blocked && blocked.name !== intended) this.blockedTabRenames.delete(tab.id);
 
-      if (ours(tab) && tab.name !== intended && !sent && (!blocked || blocked.name !== intended) && machineReady({ machine })) {
+      if (ours(tab) && !sameTabName(tab.name, intended) && !sent && (!blocked || blocked.name !== intended) && machineReady({ machine })) {
         this.pendingTabRenames.set(tab.id, { space: space.id, machine, name: intended });
       }
     }
