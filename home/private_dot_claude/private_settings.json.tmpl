@@ -126,20 +126,14 @@
     "playwright@claude-plugins-official": true,
     "plugin-dev@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true,
-    "inbox@inbox": true{{ if eq $machineRole "mbp2026" }},
+    "typescript-lsp@claude-plugins-official": true{{ if eq $machineRole "mbp2026" }},
     "membrane-operator@membrane.private": true,
     "summit@summit-ai-notes": true,
     "membrane@membrane": true
 {{- end }}
   },
   "extraKnownMarketplaces": {
-    "inbox": {
-      "source": {
-        "source": "github",
-        "repo": "petekp/inbox"
-      }
-    }{{ if eq $machineRole "mbp2026" }},
+{{- if eq $machineRole "mbp2026" }}
     "membrane.private": {
       "source": {
         "source": "github",
