@@ -9,6 +9,7 @@ import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { spaces, machines, panes, agents, focused, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window } from "herdr";
 import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration, faint } from "./shared.js";
 import { SAMPLE, readSample } from "./metrics.js";
+import { nextOrigins } from "./origins.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
 const NAME_X = 40;
@@ -121,7 +122,7 @@ const REVEAL_KEY = "my-agents.reveal";
 
 const SPACE_REVEAL_KEY = "my-spaces.reveal";
 
-// space -> { main, linked }: the repo it is in now. my-agents groups by it instead of asking git again.
+// space -> { repo, main, linked }: its remembered repository role, shared with my-agents.
 const ORIGINS_KEY = "my-spaces.origins";
 
 function programIcon(p, size, color) {
@@ -153,6 +154,7 @@ export default class Spaces extends View {
     this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
     this.scroll = ScrollHandle.new();
     this.lastReveal = null;
+    this.origins = shared(ORIGINS_KEY) ?? {};
 
     for (const state of Object.values(this.reconnecting)) state.busy = false;
     this.folded = new Set(JSON.parse(localStorage.getItem("machines.folded") ?? "[]"));
@@ -177,7 +179,7 @@ export default class Spaces extends View {
     const due = this.due(now, sp, ps);
 
     if (due.size) this.refreshGit(due, cx);
-    this.publishOrigins(sp);
+    this.publishOrigins();
     const prDue = this.prDue(now, sp, ps);
 
     if (prDue.size) this.refreshPR(prDue, cx);
@@ -185,21 +187,35 @@ export default class Spaces extends View {
     if (sp.some((s) => !this.shown.has(s.id))) cx.notify();
   }
 
-  // Written only when it changed: every write re-renders every mod.
-  publishOrigins(sp) {
-    const origins = {};
+  refreshOrigins(sp, ps) {
+    const live = {};
 
     for (const s of sp) {
-      const g = this.git[this.at[s.id]];
-
-      if (g) origins[s.id] = { main: g.main, linked: g.linked };
+      const g = this.git[where(s, ps)];
+      live[s.id] = g ? { repo: g.repo, main: g.main, linked: g.linked } : null;
     }
 
-    const encoded = JSON.stringify(origins);
+    const layouts = new Map(machines().map((machine) => [machine.name ?? null, machine.layout]));
+
+    const held = Object.entries(this.origins)
+      .filter(([id, origin]) => {
+        if (id in live || !origin?.repo) return false;
+        const [machine] = JSON.parse(origin.repo);
+
+        return layouts.has(machine) && layouts.get(machine) !== "ready";
+      })
+      .map(([id]) => id);
+
+    this.origins = nextOrigins(this.origins, live, held);
+  }
+
+  // Written only when it changed: every write re-renders every mod.
+  publishOrigins() {
+    const encoded = JSON.stringify(this.origins);
 
     if (encoded === this.publishedOrigins) return;
     this.publishedOrigins = encoded;
-    setShared(ORIGINS_KEY, origins);
+    setShared(ORIGINS_KEY, this.origins);
   }
 
   prDue(now, sp, ps) {
@@ -566,6 +582,7 @@ export default class Spaces extends View {
   // Spaces in order, each worktree space moved under its main checkout's.
   ordered() {
     const sp = spaces(), ps = panes();
+    this.refreshOrigins(sp, ps);
     const ready = (w) => this.shown.has(w.id) || where(w, ps) in this.git || Date.now() - (this.born[w.id] ??= Date.now()) > 1500;
 
     for (const w of sp) if (!this.shown.has(w.id) && ready(w)) this.shown.add(w.id);
@@ -573,11 +590,11 @@ export default class Spaces extends View {
     const list = sp.map((w, i) => {
       const key = where(w, ps);
 
-      return { w, i, key, g: this.git[key] ?? null };
+      return { w, i, key, g: this.git[key] ?? null, origin: this.origins[w.id] ?? null };
     }).filter((r) => this.shown.has(r.w.id));
 
-    const mains = new Set(list.filter((r) => r.g && !r.g.linked).map((r) => r.g.repo));
-    const nested = (r) => r.g?.linked && mains.has(r.g.repo);
+    const mains = new Set(list.filter((r) => r.origin && !r.origin.linked).map((r) => r.origin.repo));
+    const nested = (r) => r.origin?.linked && mains.has(r.origin.repo);
     const out = [];
     const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
 
@@ -585,9 +602,9 @@ export default class Spaces extends View {
       if (nested(r)) continue;
       out.push({ ...r, tree: null });
 
-      if (!r.g || r.g.linked || placed.has(r.g.repo)) continue;
-      placed.add(r.g.repo);
-      const kids = list.filter((k) => nested(k) && k.g.repo === r.g.repo);
+      if (!r.origin || r.origin.linked || placed.has(r.origin.repo)) continue;
+      placed.add(r.origin.repo);
+      const kids = list.filter((k) => nested(k) && k.origin.repo === r.origin.repo);
       kids.forEach((k, n) => out.push({ ...k, tree: n === kids.length - 1 ? "└─" : "├─" }));
     }
 
