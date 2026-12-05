@@ -1,29 +1,7 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, fonts } from "herdr";
-
-function find(node, id) {
-  if (node?.id === id) return node;
-  for (const child of node?.children ?? []) {
-    const found = find(child, id);
-    if (found) return found;
-  }
-  return null;
-}
-
-let face = null;
-
-// The bar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
-function monoFont() {
-  const terminal = String(settings().font_family ?? "");
-
-  if (face?.terminal !== terminal) {
-    const all = /iosevka/i.test(terminal) ? [terminal] : fonts();
-    face = { terminal, font: all.find((f) => /^iosevka\s*term/i.test(f)) ?? all.find((f) => /iosevka/i.test(f)) ?? null };
-  }
-
-  return face.font;
-}
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { find, monoFont } from "./shared.js";
 
 export default class Tabs extends View {
   init() {

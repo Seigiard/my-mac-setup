@@ -6,31 +6,9 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, agents, focused, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, settings, fonts } from "herdr";
+import { spaces, machines, panes, agents, focused, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window } from "herdr";
+import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration, faint } from "./shared.js";
 import { SAMPLE, readSample } from "./metrics.js";
-
-function find(node, id) {
-  if (node?.id === id) return node;
-
-  for (const child of node?.children ?? []) {
-    const found = find(child, id);
-
-    if (found) return found;
-  }
-
-  return null;
-}
-
-// The sidebar's rail goes by its width, not a flag: dragging its edge narrows it too.
-const narrow = () => (find(layout(), "sidebar")?.size?.px ?? Infinity) < 160;
-
-// Where a space is now: its first terminal's live folder, else where it was made.
-// `ps`: panes(), read once by the caller (each read copies every pane).
-function place(s, ps) {
-  const tabs = new Set((s.tabs ?? []).map((c) => c.id));
-
-  return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
-}
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
 const NAME_X = 40;
@@ -61,36 +39,10 @@ function machineIcon(machine) {
   return `mods/my-spaces/${name}.svg`;
 }
 
-// The sidebar's face: the terminals' font when it's Iosevka, else any Iosevka on this machine.
-// Looked up once per terminal font: every render asks.
-let face = null;
-
-function monoFont() {
-  const terminal = String(settings().font_family ?? "");
-
-  if (face?.terminal !== terminal) {
-    const all = /iosevka/i.test(terminal) ? [terminal] : fonts();
-    face = { terminal, font: all.find((f) => /^iosevka\s*term/i.test(f)) ?? all.find((f) => /iosevka/i.test(f)) ?? null };
-  }
-
-  return face.font;
-}
-
 // How often a machine's load is sampled.
 const METRICS_EVERY = 5000;
 
-// Two letters for a space's badge: the first letters of its first two words.
-function initials(name) {
-  const words = String(name ?? "").split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-
-  if (!words.length) return "·";
-
-  return (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
-}
-
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
-
-const base = (path) => path.replace(/\/+$/, "").split("/").pop();
 
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
 // for this often, in repos the list shows, while the window is in front.
@@ -172,59 +124,10 @@ const SPACE_REVEAL_KEY = "my-spaces.reveal";
 // space -> { main, linked }: the repo it is in now. my-agents groups by it instead of asking git again.
 const ORIGINS_KEY = "my-spaces.origins";
 
-const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim();
-
-// The agent's own name for its work: its terminal title, as the tab shows it.
-// The report title is not read: Claude Code puts statuses there, such as "1 shell still running".
-function agentTask(terminal) {
-  // OpenCode prefixes its terminal title.
-  const raw = (terminal?.title ?? "").trim().replace(/^OC \| /, "");
-
-  // A path is a cwd, not a task; test it before clean() strips the leading slash.
-  if (/^[~/]|^[A-Za-z]:\\/.test(raw)) return null;
-
-  const task = clean(raw);
-  const program = terminal?.program;
-  const telling = task && task !== program?.name && task.toLowerCase() !== program?.key && !task.includes("@");
-
-  return telling ? task : null;
-}
-
-// What the agent is doing right now. "1 shell still running" is Claude Code waiting
-// on background work, not a step, so the row keeps the task name instead.
-function agentStep(terminal) {
-  const step = clean(terminal?.report?.msg);
-
-  return /^\d+ \w+ still running$/i.test(step) ? null : step || null;
-}
-
-function duration(ms) {
-  const m = Math.floor(ms / 60000);
-
-  if (m < 1) return "<1m";
-
-  if (m < 60) return `${m}m`;
-  const h = Math.floor(m / 60);
-
-  return h < 24 ? `${h}h` : `${Math.floor(h / 24)}d`;
-}
-
 function programIcon(p, size, color) {
   if (!p?.icon) return null;
 
   return p.tint ? svg(p.icon).size(size).flex_none().text_color(color) : image(p.icon).w(size).h(size).flex_none();
-}
-
-// A divider between groups inside a panel: the theme's border at half strength,
-// so it stays quieter than the lines between panels.
-function faint(color) {
-  const hex = String(color ?? "");
-
-  if (/^#[0-9a-f]{6}$/i.test(hex)) return hex + "80";
-
-  if (!/^#[0-9a-f]{8}$/i.test(hex)) return color;
-
-  return hex.slice(0, 7) + Math.round(parseInt(hex.slice(7), 16) / 2).toString(16).padStart(2, "0");
 }
 
 export default class Spaces extends View {

@@ -6,15 +6,7 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
 import { run, props, closeOverlay, theme, spaces, panes, focused, exec, home, notify } from "herdr";
-
-// Where a space is now: its first terminal's live folder, else where it was made.
-// `ps`: panes(), when the caller already read it (each read copies every pane).
-function place(s, ps = panes()) {
-  if (!s) return null;
-  const tabs = new Set((s.tabs ?? []).map((c) => c.id));
-
-  return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder || null;
-}
+import { place } from "./shared.js";
 
 // Checkouts go to <ROOT>/<repo>/<branch, slashes as dashes>.
 const ROOT = (home) => `${home}/.herdr/worktrees`;
