@@ -41,6 +41,13 @@ A **false green** is a test that passes whether the behavior is right or wrong. 
 - When new behavior legitimately changes a contract, say that the contract changed and write a fresh oracle line for the replacement assertion. "The test was outdated" is a claim that carries the same burden as a new test.
 - Retire a test by naming the contract it covered and the test that now owns it. Without that name, the deletion is coverage loss dressed as cleanup.
 
+### A red check is a defect report
+
+A **check** is anything else that can go red: a lint rule, a type check, a CI step, a hook, a threshold.
+
+- Answer a red check by fixing the code. **Loosening** it reaches green by removing the evidence: a suppression comment, an ignore-list entry, a lowered threshold, a removed step, `--no-verify`. A warranted loosening states its reason beside it, lands in its own commit, and is named in your report.
+- **Calibrate a new check** the way a test is calibrated: observe it fail on a known violation, pass on a clean control, and fail when its own tool errors. A check observed only green is uncalibrated: report it that way.
+
 ### Coverage
 
 A **criterion** is one behavior the task asks for, and its **occurrence** is where that behavior was seen or requested: the ticket sentence, a report, a log line, or an incident. In the `tdd` chain they live in `ticket.md`; elsewhere the task's own request supplies them, and a path the request does not name has no criterion. A path gets a test through a criterion that names its occurrence and its oracle line; an error path, a boundary input, or an async state is covered when a criterion names it. One owner per behavior: a second test on the same contract is a variant only when its occurrence differs. A path with no independent oracle stays untested rather than getting a test that asserts its own patch back.

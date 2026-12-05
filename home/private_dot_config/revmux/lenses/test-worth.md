@@ -49,7 +49,8 @@ A test stops earning its place in these:
   naming which one owns it
 - **evidence removed to reach green** — a test deleted, skipped, weakened or narrowed in the same
   change that made it fail. A red test is a defect report; deleting one needs the contract named and
-  the test that now owns it
+  the test that now owns it. The same holds for any other check the change loosens — a suppression
+  comment, an ignore-list entry, a lowered threshold, a removed step — when no reason stands beside it
 - **coverage for its own sake** — a test added because coverage is expected, pinning nothing that
   can regress. Zero new tests is a legitimate outcome
 
