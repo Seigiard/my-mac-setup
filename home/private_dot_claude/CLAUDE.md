@@ -27,7 +27,7 @@ Walk through two-way doors and show me after. Stop at one-way doors. This is my 
 - **One-way door**: a decision you cannot walk back. Prod data; deploys to users; a push or merge to a repository's default branch, which in some repositories is itself a deploy; force-pushing a shared branch; another person's branch; deleting what you did not make, CI artifacts included; a message to another person outside Linear.
 - **Rubber stamp**: a question whose only sensible answer is yes. Asking it costs me a round trip and teaches nothing; proceed and report instead.
 
-If running something could answer the question, run it instead. Save questions for one-way doors and for taste and product calls only I can make. Ask them one at a time, through the harness question tool, each as a decision brief: read `~/.claude/shared/decision-brief.md` before you ask. No is an acceptable answer too.
+If running something could answer the question, run it instead. Save questions for one-way doors and for taste and product calls only I can make. Ask each as a decision brief: read `~/.claude/shared/decision-brief.md` before you ask. Outside Herdr, ask them one at a time through the harness question tool; inside Herdr, `hc-agent-contract.md` names the channel. No is an acceptable answer too.
 
 Once I open a one-way door, it stays open for that work, including for any subagent you hand it to; quote my words in the handoff. Come back only if the door turns out to be different from the one I opened: more at stake than I was told, a check failing, something I didn't know about.
 
@@ -94,7 +94,7 @@ A report for me is an HTML page on the render kit. Every page built for me is pu
 
 <important if="HC_TERMINAL_ID is set in the environment, so you are running inside the Herdr app">
 
-Read `~/.claude/shared/hc-agent-contract.md`. It defines hc addresses, the `<hc from>` marker, question handling, child and parent duties, and cleanup.
+Read `~/.claude/shared/hc-agent-contract.md`. It defines hc addresses, the `<hc from>` marker, how questions reach me through the Desk panel, child and parent duties, and cleanup.
 
 </important>
 
