@@ -66,7 +66,7 @@ const REVEAL_KEY = "my-spaces.reveal";
 
 const AGENT_REVEAL_KEY = "my-agents.reveal";
 
-// space -> { main, linked }: the repo each space is in, published by my-spaces.
+// space -> { repo, main, linked }: the remembered repository role published by my-spaces.
 const ORIGINS_KEY = "my-spaces.origins";
 
 function decodeTabName(value) {
