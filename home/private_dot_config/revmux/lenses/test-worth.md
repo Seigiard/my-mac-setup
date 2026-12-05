@@ -3,8 +3,9 @@ description: "test-worth — whether each test can fail for the right reason, ea
 ---
 ## Lens: test-worth
 
-Review every test the change adds, edits, deletes or leaves behind. `tests` asks whether a test
-exists where a defect can hide; this lens asks whether the tests that exist are worth keeping. A
+Review every test the change adds, edits, deletes or leaves behind, and every other check it
+loosens. `tests` asks whether a test exists where a defect can hide; this lens asks whether the
+tests that exist are worth keeping. A
 test that looks right and cannot fail is a permanent false signal every later reviewer trusts, and
 it costs more than the gap it covers.
 
@@ -49,7 +50,9 @@ A test stops earning its place in these:
   naming which one owns it
 - **evidence removed to reach green** — a test deleted, skipped, weakened or narrowed in the same
   change that made it fail. A red test is a defect report; deleting one needs the contract named and
-  the test that now owns it
+  the test that now owns it. Any other check the change loosens is the same finding unless its reason
+  stands beside it: a suppression comment, an ignore-list entry, a lowered threshold, a removed
+  step. Name the violation that now passes
 - **coverage for its own sake** — a test added because coverage is expected, pinning nothing that
   can regress. Zero new tests is a legitimate outcome
 

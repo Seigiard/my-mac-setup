@@ -34,12 +34,20 @@ A **false green** is a test that passes whether the behavior is right or wrong. 
 - **Assert status before output.** A command that failed still prints text an output assertion will accept.
 - **Let the real boundary answer, never the stub.** A mock configured to return a value cannot then adjudicate that value. Its setup often sits far above the assertion, at the top of the file, so read the setup before trusting what follows. Import the unit under test; restating it in the test file makes the test its own subject.
 - **Observe red before green.** A regression test is finished once you have seen it fail with the regression present, for the stated reason rather than on a setup error, and pass without it. A test observed only green is **uncalibrated**: report it that way rather than as coverage.
+- **Calibrate a new check the same way**, through the entry point that enforces it: observe it fail on a known violation, pass on a clean control, and fail when its own tool errors. Until all three are observed the check is uncalibrated: report it that way and name the missing outcome.
 
 ### A red test is a defect report
 
 - Answer a red test by fixing the code, or by stating the defect and leaving the test red. Deleting, skipping, weakening, or narrowing it reaches green by removing the evidence instead of the defect.
 - When new behavior legitimately changes a contract, say that the contract changed and write a fresh oracle line for the replacement assertion. "The test was outdated" is a claim that carries the same burden as a new test.
 - Retire a test by naming the contract it covered and the test that now owns it. Without that name, the deletion is coverage loss dressed as cleanup.
+
+### Every other red check is a defect report
+
+The same rule binds every other check that can go red: a lint rule, a type check, a CI step, a hook, a threshold.
+
+- Answer a red check by fixing the code, or by stating the defect and leaving the check red. **Loosening** it reaches green by removing the evidence: a suppression comment, an ignore-list entry, a lowered threshold, a removed step, `--no-verify`.
+- A loosening is warranted only when the check is wrong about this code. Say why it is wrong beside the loosening, land it in its own commit, and name it in your report.
 
 ### Coverage
 
