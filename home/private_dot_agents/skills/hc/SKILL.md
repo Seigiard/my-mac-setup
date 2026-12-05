@@ -37,6 +37,11 @@ Then run `hc wait --json --timeout <s> <address>`. Read the answer from an
 `<hc from>` message or with `hc read <address>`. Report blocked or exited states
 from the core notes.
 
+Compose the question from the **artifact** (the diff, function, or proposal), its
+**contract** (what it must satisfy), and any evidence that bears on it, and ask
+for defects. Your own conclusion and reasoning stay with you: a reviewer handed
+a conclusion returns it confirmed.
+
 For pi, run it directly without a template:
 
 ```bash
