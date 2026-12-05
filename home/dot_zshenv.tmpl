@@ -3,6 +3,13 @@
 
 # Helpers
 has() { command -v "$1" > /dev/null 2>&1; }
+{{- if .is_linux }}
+
+# macOS terminals set LC_CTYPE=UTF-8, and sshd forwards it through
+# `AcceptEnv LC_*`. Linux has no locale by that name, so every setlocale call
+# warns; drop it and let LANG decide the character type.
+[[ "$LC_CTYPE" == UTF-8 ]] && unset LC_CTYPE
+{{- end }}
 
 # -------------------------------------------
 # Homebrew env (inlined equivalent of `brew shellenv`, no subshell fork)
