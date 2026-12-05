@@ -127,17 +127,17 @@
     "plugin-dev@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true,
-    "where-am-i@claude-code-mods": true{{ if eq $machineRole "mbp2026" }},
+    "inbox@inbox": true{{ if eq $machineRole "mbp2026" }},
     "membrane-operator@membrane.private": true,
     "summit@summit-ai-notes": true,
     "membrane@membrane": true
 {{- end }}
   },
   "extraKnownMarketplaces": {
-    "claude-code-mods": {
+    "inbox": {
       "source": {
         "source": "github",
-        "repo": "hamzafer/claude-code-mods"
+        "repo": "petekp/inbox"
       }
     }{{ if eq $machineRole "mbp2026" }},
     "membrane.private": {

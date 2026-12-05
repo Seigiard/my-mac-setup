@@ -64,8 +64,8 @@ Engineering providers.
 
 Claude retains `playwright`, `plugin-dev`, `security-guidance`, and
 `typescript-lsp` for non-skill functionality. Claude also enables one
-third-party mod on every machine: `where-am-i` from the
-`hamzafer/claude-code-mods` marketplace. Its Compound Engineering,
+third-party mod on every machine: `inbox` from the `petekp/inbox`
+marketplace. It makes two Sonnet calls after each Claude reply. Its Compound Engineering,
 `frontend-design`, and `claude-md-management` plugins are retired
 (`claude-md-improver` overlaps with the manifest-installed `improve-claude-md`
 skill, which all three agents see; the `/revise-claude-md` command goes with
