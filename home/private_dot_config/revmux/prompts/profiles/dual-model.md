@@ -29,8 +29,8 @@ agents:
   - {name: arch+quality-codex,  lenses: [architecture, architecture-extended, quality],  model: codex/gpt-6.1-sol:high, color: bright-magenta}
   - {name: docs+tests-claude,   lenses: [docs, tests, comments],                         color: green}
   - {name: docs+tests-codex,    lenses: [docs, tests, comments],                          model: codex/gpt-6.1-sol:high, color: bright-green}
-  - {name: adversarial-claude,  lenses: [adversarial, adversarial-extended],             color: yellow}
-  - {name: adversarial-codex,   lenses: [adversarial, adversarial-extended],             model: codex/gpt-6.1-sol:high, color: bright-yellow}
+  - {name: adversarial-claude,  lenses: [adversarial, adversarial-extended, security],             color: yellow}
+  - {name: adversarial-codex,   lenses: [adversarial, adversarial-extended, security],             model: codex/gpt-6.1-sol:high, color: bright-yellow}
   - {name: lean-claude,         lenses: [simplify, efficiency, test-worth],              color: blue}
   - {name: lean-codex,          lenses: [simplify, efficiency, test-worth],              model: codex/gpt-6.1-sol:high, color: bright-blue}
 ---

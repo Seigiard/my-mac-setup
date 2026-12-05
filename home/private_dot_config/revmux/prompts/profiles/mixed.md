@@ -22,7 +22,7 @@ model: claude/opus:high
 # both profiles fold by group. Six agents fit `max-parallel = 6` in one wave.
 
 agents:
-  - {name: adversarial-claude,  lenses: [adversarial, adversarial-extended],             color: yellow}
+  - {name: adversarial-claude,  lenses: [adversarial, adversarial-extended, security],             color: yellow}
   - {name: arch+quality-claude, lenses: [architecture, architecture-extended, quality],  color: magenta}
   - {name: docs+tests-claude,   lenses: [docs, tests, comments],                         color: green}
   - {name: docs+tests-codex,    lenses: [docs, tests, comments],                         model: codex/gpt-6.1-sol:high, color: bright-green}
