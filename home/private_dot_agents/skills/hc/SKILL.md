@@ -32,15 +32,15 @@ Use `--tab` only when the person asks to see the child. Templates live in
 
 ## Second opinion
 
+Give the reviewer the **artifact** (the diff, function, or proposal), its
+**contract** (what it must satisfy), and the evidence that bears on it, and ask
+for defects. Hold your own conclusion until the answer arrives, then compare: a
+reviewer handed a conclusion returns it confirmed.
+
 For Claude or OpenCode, run `hc-run reviewer|implementer-medium "<question>"`.
 Then run `hc wait --json --timeout <s> <address>`. Read the answer from an
 `<hc from>` message or with `hc read <address>`. Report blocked or exited states
 from the core notes.
-
-Compose the question from the **artifact** (the diff, function, or proposal), its
-**contract** (what it must satisfy), and any evidence that bears on it, and ask
-for defects. Your own conclusion and reasoning stay with you: a reviewer handed
-a conclusion returns it confirmed.
 
 For pi, run it directly without a template:
 
@@ -50,7 +50,7 @@ hc wait <address>
 hc send --json <address> "<task>"
 ```
 
-Check `sent` in the send result. Prepend the contract pointer when the consult
+Check `sent` in the send result. Prepend the agent-contract pointer when the consult
 must report back. If `sent` is false, run `hc read <address>` first and resolve
 readiness. A trust dialog may need `hc keys <address> down enter`. Do not
 blindly resend after a failed send: the message may still have arrived.
