@@ -132,8 +132,8 @@
     "membrane@membrane": true
 {{- end }}
   },
-  "extraKnownMarketplaces": {
 {{- if eq $machineRole "mbp2026" }}
+  "extraKnownMarketplaces": {
     "membrane.private": {
       "source": {
         "source": "github",
@@ -152,9 +152,12 @@
         "repo": "membranehq/agent-skills"
       }
     }
-{{- end }}
   },
+{{- else }}
+  "extraKnownMarketplaces": {},
+{{- end }}
   "feedbackSurveyRate": 0,
+  "feedbackDrafts": "off",
   "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5-5": {
@@ -174,6 +177,5 @@
   "skipDangerousModePermissionPrompt": true,
   "theme": "custom:light-ansi-daltonized",
   "autoCompactEnabled": true,
-  "crossSessionInbound": "refuse",
-  "feedbackDrafts": "off"
+  "crossSessionInbound": "refuse"
 }
