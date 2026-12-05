@@ -4,6 +4,8 @@ Part of the personal layer over the `platform` repository, reached from the poin
 
 Do /build's step "1. Implement" through the chain: children write every test body and every line of code, and this session orchestrates. The steps before it ("The goal", "The branch", and the Behavior test titles when building from the shape) and the steps after it (2 to 7) stay as /build writes them.
 
+When the argument names the spec folder of another session, read its `handback.md` before "The goal": its open questions, their working picks and the review verdicts are part of the brief. A spec folder from before this file has none; build from the spec page alone.
+
 On the build branch, call the Skill tool with `implement`. The ticket holds:
 
 - the Why and the What of the spec, or of the shape when there is no spec;

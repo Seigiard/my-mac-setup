@@ -56,3 +56,9 @@ The hand-back summary gains a part "Second-model review": each finding, its verd
 One review per hand-back. The decisions a review produced do not call for another review; a later hand-back is reviewed again only when a decision since the last review changed a contract.
 
 Done when every finding carries a verdict and the hand-back summary lists them.
+
+## The hand-back file
+
+A build in a new session starts with a small context, and the hand-back summary is the one part of the spec that lives only in chat. After each hand-back, write the summary to `S/handback.md`, replacing the earlier one. End the chat reply with the line `/build <path of S>`, which the person runs in a new session of the same worktree.
+
+Done when `S/handback.md` holds the summary the chat shows, and the reply ends with the `/build` line.
