@@ -106,13 +106,6 @@ export AGENT_REPORTS_ACCOUNT_ID="6c456b00c8ae327062190493eea76047"
 # The infisical CLI reads its server from this variable.
 export INFISICAL_API_URL="https://home.tailc9825c.ts.net:4444/api"
 
-{{ if .is_darwin }}
-# -------------------------------------------
-# Agent Browser
-# -------------------------------------------
-export AGENT_BROWSER_EXECUTABLE_PATH="/Applications/Helium.app/Contents/MacOS/Helium"
-{{- end }}
-
 {{- $unattended := eq (env "MMS_CHEZMOI_UNATTENDED") "1" }}
 {{- $unattendedProfile := env "MMS_CHEZMOI_UNATTENDED_PROFILE" }}
 {{- /* dig rather than .chezmoi.config.age.identity: a host config generated */}}

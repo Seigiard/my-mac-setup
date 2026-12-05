@@ -23,7 +23,6 @@ fi
     "npm:@ff-labs/pi-fff",
     "npm:@howaboua/pi-codex-conversion",
     "npm:pi-subagents",
-    "npm:pi-agent-browser-native",
     "npm:pi-ask-user",
     "npm:@trevonistrevon/pi-loop",
     "npm:pi-web-access",

@@ -720,7 +720,7 @@ function test_scripts_250_pi_settings_modifier_selects_the_terminal_theme() {
 function test_scripts_251_pi_settings_modifier_is_idempotent() {
   _bats_test_init 251 'Pi settings modifier is idempotent'
   local modifier="$SOURCE_ROOT/dot_pi/private_agent/modify_settings.json"
-  local input='{"lastChangelogVersion":"0.84.2","model":"anthropic/claude-sonnet-4-5","packages":["npm:@ff-labs/pi-fff","npm:@howaboua/pi-codex-conversion","npm:pi-subagents","npm:pi-agent-browser-native","git:github.com/EveryInc/compound-engineering-plugin","npm:pi-ask-user","npm:@trevonistrevon/pi-loop","npm:pi-web-access","npm:pi-context-view"],"skills":["~/custom/skills","~/.claude/skills"]}'
+  local input='{"lastChangelogVersion":"0.84.2","model":"anthropic/claude-sonnet-4-5","packages":["npm:@ff-labs/pi-fff","npm:@howaboua/pi-codex-conversion","npm:pi-subagents","git:github.com/EveryInc/compound-engineering-plugin","npm:pi-ask-user","npm:@trevonistrevon/pi-loop","npm:pi-web-access","npm:pi-context-view"],"skills":["~/custom/skills","~/.claude/skills"]}'
   local once
 
   run bash "$modifier" <<< "$input"
