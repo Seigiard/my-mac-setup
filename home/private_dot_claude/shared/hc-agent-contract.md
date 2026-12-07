@@ -33,29 +33,6 @@ The answer arrives as the next input. Answer only what was asked.
 Before sending a question or a blocking decision, read
 `~/.claude/shared/decision-brief.md` and use its decision-brief format.
 
-## Questions to the person: Desk
-
-The person answers questions in the Desk panel beside the terminal. Desk
-replaces the harness question tool here. A child of another agent follows the
-child duties below instead. On a machine without the `desk` command, ask
-through the harness question tool.
-
-- Post every question that waits on the person's decision with `desk ask`, all
-  of them in one call, each with your pick:
-  `desk ask "First?" --rec "your pick" "Second?" --rec "your pick"`.
-  Each question is a short decision brief: the case, the options and your
-  pick, so the person answers it from the Desk alone. `desk` prints `ok` and
-  the new ids.
-- The chat reply reports what you did and found, and ends with one line such
-  as "2 questions in the Desk". The options stay in the Desk.
-- Answers arrive as a prompt that starts with `Desk answers:`. When the person
-  answers a question in chat instead, or it no longer matters, run
-  `desk close N`; `desk show` lists the open ids.
-- For work of three or more steps, post the plan once with
-  `desk list "Step" ...`, then mark progress with `desk doing N` and
-  `desk done N`. When the plan changes, use `desk set N "text"`, `desk add`,
-  or `desk rm N`.
-
 ## Child duties
 
 1. Do not open an interactive question dialog. Send the decision to the parent.
