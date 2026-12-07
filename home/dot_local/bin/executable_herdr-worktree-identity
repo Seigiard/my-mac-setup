@@ -34,7 +34,7 @@ usage() {
 }
 
 first_nonempty_line() {
-  printf '%s\n' "$1" | sed -e 's/\r$//' | grep -m1 '[^[:space:]]' || true
+  grep -m1 '[^[:space:]]' < <(printf '%s\n' "$1" | sed -e 's/\r$//') || true
 }
 
 normalize_slug() {
