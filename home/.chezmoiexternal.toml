@@ -89,15 +89,6 @@
     exact = true
     stripComponents = 3
     include = ["*/mods/remote-open/**"]
-
-# Herdr Desk mod, pinned to a reviewed commit; reread its code before updating (ADR-0009).
-# Its `desk` CLI reaches PATH through the `.local/bin/desk` symlink.
-[".config/herdr-app/mods/desk"]
-    type = "archive"
-    url = "https://github.com/CMehlstaeubler/herdr-desk/archive/10ebed5bff3b10abfdc9598a0c49c9af0f27cf29.tar.gz"
-    exact = true
-    stripComponents = 3
-    include = ["*/mods/desk/**"]
 {{- end }}
 
 # herdr-core and nono for the agents VM, the one Linux machine that runs

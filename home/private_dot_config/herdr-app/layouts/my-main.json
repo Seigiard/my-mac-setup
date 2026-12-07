@@ -165,19 +165,6 @@
         }
       ],
       "resizable": false
-    },
-    {
-      "id": "desk",
-      "type": "block",
-      "content": {
-        "mod": "desk"
-      },
-      "size": {
-        "px": 340
-      },
-      "min": 260,
-      "max": 640,
-      "background": "chrome"
     }
   ],
   "background": "canvas",
