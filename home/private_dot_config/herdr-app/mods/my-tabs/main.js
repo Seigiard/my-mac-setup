@@ -3,6 +3,14 @@ import { h_flex } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
 import { find, monoFont } from "./shared.js";
 
+// Agents name their tabs after the task, so a name can run long. The tab shows
+// the first characters and the full name in its tooltip.
+const TAB_NAME_MAX = 30;
+const shorten = (name) => {
+  const chars = Array.from(name);
+  return chars.length > TAB_NAME_MAX ? `${chars.slice(0, TAB_NAME_MAX - 1).join("").trimEnd()}…` : name;
+};
+
 export default class Tabs extends View {
   init() {
     this.pressed = null;
@@ -50,6 +58,7 @@ export default class Tabs extends View {
     const item = (c, i) => {
       const program = panes().find(p => p.tab === c.id && p.program?.agent)?.program ?? panes().find(p => p.tab === c.id)?.program;
       const name = /^tb\d+$/.test(c.name) ? program?.name ?? "Terminal" : c.name;
+      const label = shorten(name);
 
       return h_flex().id(`tab-${c.id}`).h_full().px(12).gap(8).items_center().flex_none()
         .border_r(1).border_color(t.border).bg(c.active ? t.background : t.chrome).text_color(c.active ? t.foreground : t.muted)
@@ -62,7 +71,7 @@ export default class Tabs extends View {
         })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).flex_none().text_color(t.dim) : image(program.icon).size(14).flex_none()))
-        .child(div().flex_none().child(name))
+        .child(div().id(`tab-name-${c.id}`).flex_none().when(label !== name, el => el.tooltip(name)).child(label))
         .when(Boolean(c.zoomed), el => el.child(div().flex_none().px(3).rounded(3).border(1).border_color(t.border).text_size(10.5).text_color(t.dim).child("Z")))
         .when(c.status === "working", el => el.child(svg("mods/workspace-chrome/spinner.svg").size(12).flex_none().text_color(t.working).spin(900)))
         .when(c.status === "blocked" || c.status === "done", el => el.child(div().size(7).flex_none().rounded(4).bg(t[c.status])))
