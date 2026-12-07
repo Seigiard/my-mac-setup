@@ -102,7 +102,16 @@
             "timeout": 10
           }
         ]
-      }
+      }{{ if and (eq .chezmoi.os "darwin") (not (get . "ci_minimal")) }},
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/bin/sh -c 'rex __internal session-start --agent claude --feature-session-naming=false 2>/dev/null || true'",
+            "timeout": 5
+          }
+        ]
+      }{{ end }}
     ],
     "UserPromptSubmit": [
       {

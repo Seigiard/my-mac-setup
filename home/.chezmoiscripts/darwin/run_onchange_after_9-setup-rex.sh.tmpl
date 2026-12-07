@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# chezmoi:template:left-delimiter="# {{" right-delimiter="}}"
+# # {{ include "private_dot_claude/private_settings.json.tmpl" | sha256sum }}
+# Install Rex's native skill and hook integrations after managed agent
+# configuration has been written and the macOS cask is available.
+
+# # {{ if not (get . "ci_minimal") }}
+set -euo pipefail
+
+if ! command -v rex >/dev/null 2>&1; then
+  printf '%s\n' 'Rex is not installed; install the rex-app cask and rerun chezmoi apply.' >&2
+  exit 1
+fi
+
+rex skill setup \
+  --agent claude \
+  --agent codex \
+  --agent opencode \
+  --agent pi \
+  --session-naming=false
+# # {{ end }}

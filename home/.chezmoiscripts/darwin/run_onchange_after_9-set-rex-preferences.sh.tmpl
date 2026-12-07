@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Restore portable Rex preferences without managing its live plist file.
+
+set -euo pipefail
+
+defaults write com.superlogical.rex Workspace.lightThemeID -string coastal-linen
+defaults write com.superlogical.rex Workspace.darkThemeID -string merino-dark
+defaults write com.superlogical.rex Workspace.tabStyle -string vertical
+defaults write com.superlogical.rex Workspace.sidebarCollapsed -bool false
+defaults write com.superlogical.rex Workspace.sidebarPosition -string left
+defaults write com.superlogical.rex Workspace.sidebarShowsActivity -bool false
+defaults write com.superlogical.rex Workspace.activityGrouping -string priority
+defaults write com.superlogical.rex Workspace.tabIconTintMode -string off
+defaults write com.superlogical.rex rex.agents.names-sessions -bool false
+defaults write com.superlogical.rex rex.server.automatic-restart-enabled -bool true
+defaults write com.superlogical.rex rex.server.run-mode -string bundled
+defaults write com.superlogical.rex rex.server.web-client-origin-patterns \
+  -array 'https://rex.superlogical.com'

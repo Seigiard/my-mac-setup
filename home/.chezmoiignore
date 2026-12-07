@@ -64,6 +64,8 @@ Library/**
 .config/zed/**
 .config/herdr-app
 .config/herdr-app/**
+.config/rex
+.config/rex/**
 .chezmoiscripts/darwin
 .chezmoiscripts/darwin/**
 # Tailscale CLI wrapper requires the macOS app.
