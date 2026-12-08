@@ -123,6 +123,8 @@ A failed setup blocks the first gated command and tells the agent to retry with
 line, so the same failure is not repeated. A new marker line is denied again.
 A `running` marker whose PID is no longer alive is treated as an interrupted
 failure. Missing, malformed, unreadable, or non-Git marker state fails open.
+When the marker records a non-zero `done` result, the Herdr Spaces sidebar shows
+`setup failed` on the worktree's agent row.
 
 `Seigiard/my-mac-setup` refreshes the base and runs `npm ci` to install the
 checkout's YAML and frontmatter check tools. Git hooks are shared between linked
