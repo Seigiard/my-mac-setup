@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { createAttention } from "../home/private_dot_config/herdr-app/mods/my-agents/attention.js";
+import { createAttention } from "../home/private_dot_config/herdr-app/mods/my-spaces/attention.js";
 
 type Status = "blocked" | "done" | "working" | "idle";
 

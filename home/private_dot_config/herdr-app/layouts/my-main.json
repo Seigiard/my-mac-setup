@@ -43,9 +43,8 @@
                 "mod": "my-agents"
               },
               "size": {
-                "weight": 1
-              },
-              "min": 90
+                "px": 0
+              }
             }
           ]
         }
