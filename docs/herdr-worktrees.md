@@ -137,6 +137,15 @@ appear before reset. Only an untouched new branch is reset to fetched
 
 ## Herdr app
 
+Right-click an agent and choose `Remove agent…` to review the removal in Herdr's
+confirm dialog. For a space opened on a linked worktree, with no other top-level
+agents in it, confirmation closes the space and force-removes the worktree and its
+local branch. The checkout is read again at confirmation; when it changed, the
+dialog asks again with the new line. The dialog
+names commits on no remote and changed files that will be lost. In the primary
+checkout, outside a repository, or when another top-level agent shares the space,
+confirmation only closes the agent's pane. Cancel or Escape changes nothing.
+
 The `my-new-agent` palette handles `Cmd+Shift+N`. It groups repositories and
 standalone spaces by machine and selects the current space's row. Enter opens
 `my-worktree` for the selected row, while Shift+Enter starts Claude in the

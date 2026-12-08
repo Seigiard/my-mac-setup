@@ -1,6 +1,6 @@
 .PHONY: help test-python test-ubuntu test-ubuntu-herdr test-local edit-secrets reencrypt-secrets edit-agent-secrets reencrypt-agent-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-pi-herdr-worktree-identity test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi test-my-status-limits test-my-spaces-metrics test-my-spaces-origins test-my-spaces-tree test-my-agents-attention lint clean build-docker shell-ubuntu test-keep-awake-mod
 
-.PHONY: lint-yaml lint-shell install-git-hooks test-my-new-agent-palette
+.PHONY: lint-yaml lint-shell install-git-hooks test-my-new-agent-palette test-my-agent-remove
 
 help:
 	@echo "Chezmoi Dotfiles - Available commands:"
@@ -23,6 +23,7 @@ help:
 	@echo "  make test-my-agents-attention  Run focused my-agents attention tests"
 	@echo "  make test-my-spaces-tree       Run focused sidebar tree tests"
 	@echo "  make test-my-new-agent-palette  Run focused new agent palette tests"
+	@echo "  make test-my-agent-remove  Run focused agent removal tests"
 	@echo "  make test-keep-awake-mod  Run focused Herdr app keep-awake mod tests"
 	@echo "  make test-local       Diff checkout source against current home (dry-run)"
 	@echo "  make edit-secrets     Edit the age-encrypted machine secrets in this checkout"
@@ -95,6 +96,9 @@ test-my-spaces-tree:
 
 test-my-new-agent-palette:
 	bun test tests/herdr-my-new-agent-palette.test.ts
+
+test-my-agent-remove:
+	bun test tests/herdr-my-agent-remove.test.ts
 
 test-keep-awake-mod:
 	bun test tests/herdr-keep-awake-mod.test.ts

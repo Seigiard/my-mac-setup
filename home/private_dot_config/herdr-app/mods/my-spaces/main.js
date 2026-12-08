@@ -1042,7 +1042,7 @@ export default class Spaces extends View {
       .when(focused, (el) => el.bg(t.hover))
       .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
       .on_click(open)
-      .when(!sub, (el) => el.on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 100, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } })));
+      .when(!sub, (el) => el.on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 120, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } })));
 
     if (sub) {
       return row.child(h_flex().flex_1().min_w(0).h(18).gap(6).items_center().text_size(12).text_color(t.dim)
