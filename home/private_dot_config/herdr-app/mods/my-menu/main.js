@@ -66,7 +66,10 @@ function items(p, git) {
         ["Close", "space.close", { id: tg.id }],
       ];
     case "agent":
-      return [[tg.unread ? "Mark read" : "Mark unread", "agent.toggleUnread", { address: tg.address }]];
+      return [
+        [tg.unread ? "Mark read" : "Mark unread", "agent.toggleUnread", { address: tg.address }],
+        ["Remove agent…", "agent.remove", { address: tg.address }],
+      ];
     default:
       return [
         ["New space", "space.new", {}],
@@ -113,6 +116,7 @@ export default class Menu extends View {
     if (!it) return;
     closeOverlay(props()?.overlay);
     if (it[1] === "worktree") openOverlay({ mod: "my-worktree", kind: "dialog", ...(it[2].action === "open" ? { width: 560, height: 480 } : { width: 440, height: 260 }), props: it[2] });
+    else if (it[1] === "agent.remove") openOverlay({ mod: "my-agent-remove", kind: "dialog", width: 1, height: 1, props: it[2] });
     else if (it[1] === "agent.toggleUnread") setShared("my-agents.attention.toggle", { ...it[2], at: Date.now(), sequence: ++agentToggleSequence });
     else run(it[1], it[2]);
   }
