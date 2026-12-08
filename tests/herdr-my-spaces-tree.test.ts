@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import { buildSidebar, needsYou, workingFirst } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
+import { setupFailed } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
 
 const repoSpace = (id: string, linked: boolean, name = id) => ({
   id,
@@ -170,4 +171,49 @@ test("working agents and the rows that hold them move to the top and keep their 
       ],
     },
   ]);
+});
+
+test.each([
+  ["exit code 1", "done 1 1733700000000"],
+  ["exit code 127", "done 127 1733700000000"],
+  ["exit code 1 with a trailing newline", "done 1 1733700000000\n"],
+  ["exit code 127 with a trailing newline", "done 127 1733700000000\n"],
+])("a completed setup with %s is a failure", (_scenario, marker) => {
+  // #given
+  const text = marker;
+
+  // #when
+  const failed = setupFailed(text);
+
+  // #then
+  expect(failed).toBe(true);
+});
+
+test("a completed setup with exit code 0 is not a failure", () => {
+  // #given
+  const marker = "done 0 1733700000000";
+
+  // #when
+  const failed = setupFailed(marker);
+
+  // #then
+  expect(failed).toBe(false);
+});
+
+test.each([
+  ["a running marker", "running 4242 1733700000000"],
+  ["an empty marker", ""],
+  ["a missing marker", null],
+  ["a done marker without a code", "done"],
+  ["a done marker with a non-integer code", "done abc 1"],
+  ["an unknown status", "finished 1 2"],
+])("%s is not a setup failure", (_scenario, marker) => {
+  // #given
+  const text = marker;
+
+  // #when
+  const failed = setupFailed(text);
+
+  // #then
+  expect(failed).toBe(false);
 });
