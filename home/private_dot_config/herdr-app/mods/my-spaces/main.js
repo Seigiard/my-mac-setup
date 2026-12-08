@@ -11,7 +11,7 @@ import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration
 import { SAMPLE, readSample } from "./metrics.js";
 import { nextOrigins } from "./origins.js";
 import { createAttention } from "./attention.js";
-import { buildSidebar, needsYou } from "./tree.js";
+import { buildSidebar, needsYou, workingFirst } from "./tree.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
 const NAME_X = 40;
@@ -636,7 +636,13 @@ export default class Spaces extends View {
     const byId = new Map(rows.map((r) => [r.w.id, r]));
     const byAgent = new Map(crew.list.map((a) => [a.address, a]));
     const agentsBySpace = Object.fromEntries(rows.map((r) => [r.w.id, this.spaceAgents(r.w, crew).map((a) => a.address)]));
-    const groups = buildSidebar(rows.map((r) => ({ id: r.w.id, name: r.w.name, machine: r.w.machine ?? null, origin: r.origin })), agentsBySpace);
+
+    // Working agents come first in their space, so they are not below a long idle list.
+    const groups = workingFirst(
+      buildSidebar(rows.map((r) => ({ id: r.w.id, name: r.w.name, machine: r.w.machine ?? null, origin: r.origin })), agentsBySpace),
+      (address) => byAgent.get(address)?.status === "working",
+    );
+
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const machineOfGroup = (group) => group.kind === "space" ? byId.get(group.space).w.machine ?? null : group.machine;
     const orderedGroups = remote.length ? [null, ...remote].flatMap((machine) => groups.filter((group) => machineOfGroup(group) === machine)) : groups;
@@ -974,7 +980,8 @@ export default class Spaces extends View {
   agentRows({ w, tree, key, g }, t, crew, only = null, merged = false) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
-    const mine = this.spaceAgents(w, crew).filter((a) => !only || a.address === only);
+    const own = this.spaceAgents(w, crew).filter((a) => !only || a.address === only);
+    const mine = [...own.filter((a) => a.status === "working"), ...own.filter((a) => a.status !== "working")];
     const all = [...byAddress.values()];
     // A worktree drawn as its one agent stands where the worktree row would.
     const indent = tree && !merged ? CHILD_X + STEP : CHILD_X;

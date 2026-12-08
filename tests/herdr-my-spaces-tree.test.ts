@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildSidebar, needsYou } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
+import { buildSidebar, needsYou, workingFirst } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
 
 const repoSpace = (id: string, linked: boolean, name = id) => ({
   id,
@@ -133,4 +133,41 @@ test("Needs you lists blocked before done in their original order and excludes o
 
   // #then
   expect(addresses).toEqual(["blocked-first", "blocked-second", "done-first", "done-second"]);
+});
+
+test("working agents and the rows that hold them move to the top and keep their order otherwise", () => {
+  // #given
+  const working = new Set(["busy-main", "busy-row", "busy-in-tree", "busy-loose"]);
+
+  const groups = [
+    { kind: "space", space: "scratch", agents: ["quiet-loose", "busy-loose"] },
+    {
+      kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
+      name: "Project", main: "main", mainAgents: ["quiet-main", "busy-main"],
+      rows: [
+        { kind: "agent", space: "a", agent: "quiet-row" },
+        { kind: "worktree", space: "b", agents: [] },
+        { kind: "agent", space: "c", agent: "busy-row" },
+        { kind: "worktree", space: "d", agents: ["quiet-in-tree", "busy-in-tree"] },
+      ],
+    },
+  ];
+
+  // #when
+  const sorted = workingFirst(groups, (address: string) => working.has(address));
+
+  // #then
+  expect(sorted).toEqual([
+    { kind: "space", space: "scratch", agents: ["busy-loose", "quiet-loose"] },
+    {
+      kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
+      name: "Project", main: "main", mainAgents: ["busy-main", "quiet-main"],
+      rows: [
+        { kind: "agent", space: "c", agent: "busy-row" },
+        { kind: "worktree", space: "d", agents: ["busy-in-tree", "quiet-in-tree"] },
+        { kind: "agent", space: "a", agent: "quiet-row" },
+        { kind: "worktree", space: "b", agents: [] },
+      ],
+    },
+  ]);
 });

@@ -61,3 +61,22 @@ export function needsYou(agents) {
   return ["blocked", "done"].flatMap((status) =>
     agents.filter((agent) => agent.status === status).map((agent) => agent.address));
 }
+
+// The same groups with working agents first: inside a space, and among a
+// repository's rows. The order is otherwise kept.
+export function workingFirst(groups, isWorking) {
+  const first = (list, working) => [...list.filter(working), ...list.filter((item) => !working(item))];
+  const agentsFirst = (agents) => first(agents, isWorking);
+
+  return groups.map((group) => {
+    if (group.kind === "space") return { ...group, agents: agentsFirst(group.agents) };
+
+    const rows = group.rows.map((row) => row.kind === "agent" ? row : { ...row, agents: agentsFirst(row.agents) });
+
+    return {
+      ...group,
+      mainAgents: agentsFirst(group.mainAgents),
+      rows: first(rows, (row) => row.kind === "agent" ? isWorking(row.agent) : row.agents.some(isWorking)),
+    };
+  });
+}
