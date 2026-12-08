@@ -11,7 +11,7 @@ import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration
 import { SAMPLE, readSample } from "./metrics.js";
 import { nextOrigins } from "./origins.js";
 import { createAttention } from "./attention.js";
-import { buildSidebar, needsYou, workingFirst } from "./tree.js";
+import { buildSidebar, needsYou, setupFailed, workingFirst } from "./tree.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
 const NAME_X = 40;
@@ -450,11 +450,12 @@ export default class Spaces extends View {
       }
 
       // The repo's own .git folder names it; a worktree's top differs from it.
-      const paths = await exec("git", ["rev-parse", "--show-toplevel", "--path-format=absolute", "--git-common-dir"], { cwd, on });
-      const [top = "", repo = ""] = paths.stdout.trim().split("\n");
+      const paths = await exec("git", ["rev-parse", "--show-toplevel", "--path-format=absolute", "--git-common-dir", "--git-dir"], { cwd, on });
+      const [top = "", repo = "", gitDir = ""] = paths.stdout.trim().split("\n");
       const main = repo.endsWith("/.git") ? repo.slice(0, -5) : repo;
       const name = main === repo ? base(repo).replace(/\.git$/, "") : base(main);
       const previous = this.git[key];
+      const marker = await exec("cat", [`${gitDir}/herdr-worktree-setup`], { cwd, on });
 
       const info = {
         name,
@@ -470,6 +471,7 @@ export default class Spaces extends View {
         repo: JSON.stringify([on, repo]),
         main,
         linked: repo !== `${top}/.git`,
+        setupFailed: marker.code === 0 && setupFailed(marker.stdout),
       };
 
       for (const line of r.stdout.split("\n")) {
@@ -1002,6 +1004,7 @@ export default class Spaces extends View {
         open: () => run("pane.focus", { pane: a.pane }),
         pr: merged ? this.pr[key] : null,
         counts: merged && g ? this.gitCounts(g, t) : null,
+        setupFailed: merged && g ? g.setupFailed : false,
         subs: this.kids(all, a.address).length,
       });
 
@@ -1030,7 +1033,7 @@ export default class Spaces extends View {
 
   // An agent: what it is doing, how long, and its state; its name under that.
   // sub: a sub-agent, one quiet line.
-  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false, pr = null, counts = null, subs = 0, attention = false }) {
+  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false, pr = null, counts = null, setupFailed = false, subs = 0, attention = false }) {
     const row = h_flex()
       .id(`${attention ? "attention-agent" : "space-agent"}-${address}`)
       .py(sub ? 3 : 4)
@@ -1067,6 +1070,7 @@ export default class Spaces extends View {
           .child(this.agentState(t, status)))
         .child(h_flex().h(16).gap(5).min_w(0).items_center().text_size(12).text_color(t.dim)
           .child(div().min_w(0).truncate().child(name))
+          .when(setupFailed, (el) => el.child(div().child("·")).child(div().text_color(t.blocked).child("setup failed")))
           .when(Boolean(pr), (el) => el.child(div().child("·")).child(this.prRow(pr, t)))
           .when(Boolean(counts), (el) => el.child(div().child("·")).child(counts))));
   }

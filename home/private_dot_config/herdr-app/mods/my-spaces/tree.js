@@ -80,3 +80,10 @@ export function workingFirst(groups, isWorking) {
     };
   });
 }
+
+export function setupFailed(marker) {
+  const line = marker?.split("\n", 1)[0]?.trim() ?? "";
+  const match = /^done (-?\d+)\s+\S.*$/.exec(line);
+
+  return Boolean(match && Number(match[1]) !== 0);
+}
