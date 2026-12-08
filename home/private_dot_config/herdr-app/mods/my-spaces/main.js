@@ -1,15 +1,17 @@
-// Workspace spaces: heavier checkouts, worktrees under them,
+// Workspace spaces: repositories, with their checkouts and worktrees,
 // grouped by machine when more than one is known. Each expanded space shows its
-// branch, Git counts, pull-request state and its most urgent agent state, then
+// Git counts, pull-request state and its most urgent agent state, then
 // its agents: name, time in their state and what they are doing. Click to
 // switch, right-click for its menu, drag to reorder.
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
-import { spaces, machines, panes, agents, focused, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window } from "herdr";
+import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, setAgentOrder } from "herdr";
 import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration, faint } from "./shared.js";
 import { SAMPLE, readSample } from "./metrics.js";
 import { nextOrigins } from "./origins.js";
+import { createAttention } from "./attention.js";
+import { buildSidebar, needsYou } from "./tree.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
 const NAME_X = 40;
@@ -118,11 +120,11 @@ function reviewLabel(review) {
 // Agent state ages, published by my-agents.
 const AGENT_META_KEY = "my-agents.meta";
 
-const REVEAL_KEY = "my-agents.reveal";
+const ATTENTION_KEY = "my-agents.attention";
 
-const SPACE_REVEAL_KEY = "my-spaces.reveal";
+const ATTENTION_TOGGLE_KEY = "my-agents.attention.toggle";
 
-// space -> { repo, main, linked }: its remembered repository role, shared with my-agents.
+// space -> { repo, main, linked }: its remembered repository role.
 const ORIGINS_KEY = "my-spaces.origins";
 
 function programIcon(p, size, color) {
@@ -133,6 +135,12 @@ function programIcon(p, size, color) {
 
 export default class Spaces extends View {
   init(_props, cx) {
+    const savedAttention = JSON.parse(localStorage.getItem(ATTENTION_KEY) ?? "null");
+    this.attention = createAttention(savedAttention);
+    this.savedAttention = JSON.stringify(savedAttention);
+    this.attentionToggleStartedAt = Date.now();
+    this.lastAttentionToggle = null;
+    this.foldedAgents = new Set();
     this.git = {}; // where() -> Git metadata, null: not a repo
     this.checked = {}; // where() -> when it was last looked at
     this.unsure = new Set(); // where()s git couldn't answer for (a machine away)
@@ -153,7 +161,6 @@ export default class Spaces extends View {
     this.machines = [];
     this.reconnecting = JSON.parse(localStorage.getItem("machines.reconnecting") ?? "{}");
     this.scroll = ScrollHandle.new();
-    this.lastReveal = null;
     this.origins = shared(ORIGINS_KEY) ?? {};
 
     for (const state of Object.values(this.reconnecting)) state.busy = false;
@@ -164,6 +171,8 @@ export default class Spaces extends View {
     this.refreshMachines(cx);
     this.sample(cx);
     cx.timer.every(METRICS_EVERY, (cx) => this.sample(cx));
+    // Ages are shown in minutes.
+    cx.timer.every(30000, (cx) => cx.notify());
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // `git status` walks the whole tree, on another machine a process there:
     // only when its answer could have changed (see `due`).
@@ -579,7 +588,7 @@ export default class Spaces extends View {
     openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 260, props: { tab: "space", target: { id: w.id } } });
   }
 
-  // Spaces in order, each worktree space moved under its main checkout's.
+  // Spaces keep their order; grouped() nests repository checkouts below one header.
   ordered() {
     const sp = spaces(), ps = panes();
     this.refreshOrigins(sp, ps);
@@ -593,22 +602,7 @@ export default class Spaces extends View {
       return { w, i, key, g: this.git[key] ?? null, origin: this.origins[w.id] ?? null };
     }).filter((r) => this.shown.has(r.w.id));
 
-    const mains = new Set(list.filter((r) => r.origin && !r.origin.linked).map((r) => r.origin.repo));
-    const nested = (r) => r.origin?.linked && mains.has(r.origin.repo);
-    const out = [];
-    const placed = new Set(); // repos whose worktrees are listed (under the first of its spaces)
-
-    for (const r of list) {
-      if (nested(r)) continue;
-      out.push({ ...r, tree: null });
-
-      if (!r.origin || r.origin.linked || placed.has(r.origin.repo)) continue;
-      placed.add(r.origin.repo);
-      const kids = list.filter((k) => nested(k) && k.origin.repo === r.origin.repo);
-      kids.forEach((k, n) => out.push({ ...k, tree: n === kids.length - 1 ? "└─" : "├─" }));
-    }
-
-    return out;
+    return list;
   }
 
   // The rows, under a header per machine once one isn't this computer.
@@ -616,34 +610,115 @@ export default class Spaces extends View {
     const rows = this.ordered();
     this.spaceScrollIndex = new Map();
     this.spaceScrollCount = 0;
-    const revealRequest = shared(SPACE_REVEAL_KEY);
-    const revealTarget = revealRequest?.target;
-    const targetMachine = rows.find((r) => r.w.id === revealTarget)?.w.machine;
+    const raw = agents();
+    this.attention.observe(raw);
+    const attentionToggle = shared(ATTENTION_TOGGLE_KEY);
 
-    if (revealTarget && targetMachine !== undefined && JSON.stringify(revealRequest) !== this.lastReveal) this.folded.delete(targetMachine);
+    if (attentionToggle?.at > this.attentionToggleStartedAt && JSON.stringify(attentionToggle) !== this.lastAttentionToggle) {
+      this.attention.toggleUnread(attentionToggle.address);
+      this.lastAttentionToggle = JSON.stringify(attentionToggle);
+    }
+
+    const encodedAttention = JSON.stringify(this.attention.snapshot());
+
+    if (encodedAttention !== this.savedAttention) {
+      localStorage.setItem(ATTENTION_KEY, encodedAttention);
+      this.savedAttention = encodedAttention;
+    }
 
     const crew = {
-      list: collapsed ? [] : agents(),
+      list: raw.map((a) => ({ ...a, status: this.attention.statusOf(a) })),
       byAddress: new Map(terminals().map((k) => [k.address, k])),
       meta: shared(AGENT_META_KEY) ?? {},
       now: Date.now(),
     };
 
-    const draw = (r) => {
-      this.spaceScrollIndex.set(r.w.id, this.spaceScrollCount);
-      const items = collapsed ? [this.compact(r, t)] : [this.row(r, t), ...this.agentRows(r, t, crew)];
+    const byId = new Map(rows.map((r) => [r.w.id, r]));
+    const byAgent = new Map(crew.list.map((a) => [a.address, a]));
+    const agentsBySpace = Object.fromEntries(rows.map((r) => [r.w.id, this.spaceAgents(r.w, crew).map((a) => a.address)]));
+    const groups = buildSidebar(rows.map((r) => ({ id: r.w.id, name: r.w.name, machine: r.w.machine ?? null, origin: r.origin })), agentsBySpace);
+    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
+    const machineOfGroup = (group) => group.kind === "space" ? byId.get(group.space).w.machine ?? null : group.machine;
+    const orderedGroups = remote.length ? [null, ...remote].flatMap((machine) => groups.filter((group) => machineOfGroup(group) === machine)) : groups;
+    const order = orderedGroups.flatMap((group) => group.kind === "space" ? group.agents : [...group.mainAgents, ...group.rows.flatMap((r) => r.kind === "agent" ? [r.agent] : r.agents)]);
+    setAgentOrder(order);
+    const attention = needsYou(order.map((address) => byAgent.get(address)).filter(Boolean));
 
-      // The selected space or worktree and its agents read as one group: a bar down its left edge.
+    const attentionRows = !collapsed && attention.length ? [
+      div().h(28).pl(NAME_X).flex_none().font_weight(700).text_color(t.blocked).child("Needs you"),
+      ...attention.map((address) => {
+        const a = byAgent.get(address);
+        const terminal = crew.byAddress.get(address);
+
+        return this.agentRow(t, { address, status: a.status, program: a.program, focused: a.focused,
+          name: `${address} · ${byId.get(a.space)?.w.name ?? a.space_name ?? ""}`,
+          doing: agentTask({ ...a, ...terminal }) || a.program?.name || address,
+          since: crew.meta[address]?.since, indent: BADGE_X, now: crew.now, attention: true,
+          open: () => run("pane.focus", { pane: a.pane }) });
+      }),
+    ] : [];
+
+    this.spaceScrollCount += attentionRows.length;
+
+    const draw = (r, items) => {
+      this.spaceScrollIndex.set(r.w.id, this.spaceScrollCount);
+      const content = items ?? (collapsed ? [this.compact(r, t)] : [this.row(r, t), ...this.agentRows(r, t, crew)]);
+
       const out = !collapsed && r.w.active
-        ? [v_flex().relative().flex_none().children(items).child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.dim))]
-        : items;
+        ? [v_flex().relative().flex_none().children(content).child(div().absolute().left(0).top(0).bottom(0).w(3).bg(t.dim))]
+        : content;
 
       this.spaceScrollCount += out.length;
 
       return out;
     };
 
-    const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
+    const drawGroup = (group) => {
+      if (group.kind === "space") return draw(byId.get(group.space));
+      const representative = byId.get(group.main ?? group.rows[0].space);
+      const badge = { ...representative.w, name: group.name };
+
+      const bar = h_flex().id(`repo-${group.repo}`).h(30).pl(BADGE_X).pr(12).flex_none().items_center()
+        .child(this.badge(badge, t).mr(8))
+        .child(div().flex_1().min_w(0).truncate().font_weight(700).text_color(t.foreground).child(group.name))
+        .on_mouse_down("right", () => { if (group.main) this.menu(byId.get(group.main).w); })
+        .child(div().id(`repo-home-${group.repo}`).size(22).flex_none().flex().items_center().justify_center().rounded(5).text_color(t.dim)
+          .hover((el) => el.bg(t.hover).text_color(t.foreground)).tooltip("Open primary checkout")
+          .on_click(() => group.main ? run("space.select", { id: group.main }) : run("space.new", { folder: group.folder, machine: group.machine ?? "" }))
+          .child(svg("mods/workspace-chrome/terminal.svg").size(14)));
+
+      // The group stands where its primary checkout stands: only that space moves it.
+      const header = group.main ? this.dragSpace(bar, byId.get(group.main)) : bar;
+
+      if (group.main) this.spaceScrollIndex.set(group.main, this.spaceScrollCount);
+      this.spaceScrollCount += 1;
+      const primary = group.main && byId.get(group.main);
+      const tabs = new Set(primary?.w.tabs?.map((tab) => tab.id) ?? []);
+      const occupied = primary && (group.mainAgents.length || panes().some((pane) => tabs.has(pane.tab) && pane.terminal));
+      const mainRows = occupied ? draw(primary, [this.row({ ...primary, w: { ...primary.w, name: "main" }, tree: "main" }, t), ...this.agentRows({ ...primary, tree: "main" }, t, crew)]) : [];
+
+      const linked = group.rows.flatMap((item) => {
+        const r = { ...byId.get(item.space), tree: "linked" };
+
+        if (item.kind === "worktree") return draw(r);
+        const agent = byAgent.get(item.agent);
+
+        const items = this.agentRows(r, t, crew, agent.address, true);
+        items[0] = this.dragSpace(items[0], r);
+
+        return draw(r, items);
+      });
+
+      return [header, ...mainRows, ...linked];
+    };
+
+    const drawMine = (mine) => collapsed
+      ? groups.filter((group) => (group.kind === "space" ? byId.get(group.space).w.machine ?? null : group.machine) === (mine[0]?.w.machine ?? null))
+        .flatMap((group) => group.kind === "space"
+          ? [byId.get(group.space)]
+          : [...(group.main ? [byId.get(group.main)] : []), ...group.rows.map((row) => byId.get(row.space))])
+        .flatMap((r) => draw(r))
+      : groups.filter((group) => (group.machine ?? (group.kind === "space" ? byId.get(group.space).w.machine : null) ?? null) === (mine[0]?.w.machine ?? null)).flatMap(drawGroup);
 
     const loading = m => {
       const layout = machines().find(k => k.name === m)?.layout;
@@ -654,10 +729,10 @@ export default class Spaces extends View {
 
     const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.text_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
 
-    if (!remote.length) return loading(null) && !rows.length ? [loadingRow(null)] : rows.flatMap(draw);
+    if (!remote.length) return [...attentionRows, ...(loading(null) && !rows.length ? [loadingRow(null)] : drawMine(rows))];
     const machineNames = [null, ...remote];
 
-    return machineNames.flatMap((m) => {
+    return [...attentionRows, ...machineNames.flatMap((m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
       const repair = this.reconnecting[m];
       const machine = this.machines.find(k => k.name === m) ?? repair?.machine;
@@ -716,11 +791,34 @@ export default class Spaces extends View {
 
       if (!collapsed && rebuilt) return [head];
 
-      const children = folded ? [] : mine.length ? mine.flatMap(draw) : [loading(m) ? loadingRow(m) : empty];
+      const children = folded ? [] : mine.length ? drawMine(mine) : [loading(m) ? loadingRow(m) : empty];
 
       if (!mine.length && !folded) this.spaceScrollCount += children.length;
 
       return [head, ...children];
+    })];
+  }
+
+  dragSpace(element, { w, i }) {
+    return element.on_mouse_down("left", () => {
+      this.pressed = i;
+      this.over = i;
+    }).on_mouse_move((_e, cx) => {
+      const source = spaces()[this.pressed];
+      const over = source && (source.machine ?? null) === (w.machine ?? null) ? i : null;
+
+      if (this.pressed !== null && this.over !== over) {
+        this.over = over;
+        cx.notify();
+      }
+    }).on_mouse_up("left", (_e, cx) => {
+      const from = this.pressed;
+      const over = this.over;
+      this.pressed = null;
+      this.over = null;
+
+      if (from !== null && over === i && from !== i) run("space.move", { id: spaces()[from].id, index: i + 1 });
+      cx.notify();
     });
   }
 
@@ -784,8 +882,8 @@ export default class Spaces extends View {
       .bg(tint + "26").text_color(tint).text_size(9.5).font_weight(600).child(initials(w.name));
   }
 
-  // A space: badge and name, then its branch and Git counts, then its pull request.
-  // A worktree (tree) starts under the middle of its space's badge, with a branch icon instead of one.
+  // A space: badge and name, then Git counts and its pull request.
+  // A worktree (tree) starts under the middle of its space's badge, with a branch icon instead.
   row({ w, i, g, tree, key }, t) {
     const on = w.active;
     const pr = this.pr[key] ?? null;
@@ -793,8 +891,6 @@ export default class Spaces extends View {
     const lead = tree
       ? svg("mods/workspace-chrome/git-branch.svg").size(ICON).flex_none().mr(ICON_GAP).text_color(t.dim)
       : g ? this.badge(w, t).mr(8) : div().w(20).flex_none().mr(8);
-
-    const branch = g && (!tree || g.branch !== w.name);
 
     const counts = g ? this.gitCounts(g, t) : null;
 
@@ -841,41 +937,13 @@ export default class Spaces extends View {
       .child(h_flex().h(20).flex_none().items_center().child(lead))
       .child(v_flex().flex_1().min_w(0).children([
         h_flex().h(20).min_w(0).items_center().child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name)),
-        branch || counts ? h_flex().h(15).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim)
-          .when(branch && !tree, el => el.child(svg("mods/workspace-chrome/git-branch.svg").size(11).flex_none()))
-          .when(branch, el => el.child(div().min_w(0).truncate().child(g.branch ?? "detached")))
-          .when(Boolean(counts), el => el.child(counts)) : null,
+        counts ? h_flex().h(15).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim).child(counts) : null,
         pr ? this.prRow(pr, t) : null,
       ].filter(Boolean)));
   }
 
   select(w) {
-    this.pendingAgentReveal = { space: w.id, sequence: (this.revealSequence = (this.revealSequence ?? 0) + 1) };
     run("space.select", { id: w.id });
-  }
-
-  revealAgentForCurrentSpace() {
-    const pending = this.pendingAgentReveal;
-    const current = focused();
-
-    if (!pending || current?.space !== pending.space) return;
-
-    const agent = agents().find((a) => a.space === current.space
-      && ((current.pane && a.pane === current.pane) || (current.terminal && a.address === current.terminal)));
-
-    this.pendingAgentReveal = null;
-
-    if (agent) setShared(REVEAL_KEY, { target: agent.address, sequence: pending.sequence });
-  }
-
-  reveal(indexes) {
-    const request = shared(SPACE_REVEAL_KEY);
-    const target = request?.target && indexes.get(request.target);
-
-    if (target !== undefined && JSON.stringify(request) !== this.lastReveal) {
-      this.scroll.scroll_to_item(target);
-      this.lastReveal = JSON.stringify(request);
-    }
   }
 
   agentState(t, status) {
@@ -903,16 +971,16 @@ export default class Spaces extends View {
   }
 
   // A space's agents under the middle of its badge (a worktree's one step further); their sub-agents a step further still.
-  agentRows({ w, tree }, t, crew) {
+  agentRows({ w, tree, key, g }, t, crew, only = null, merged = false) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
-    const mine = this.spaceAgents(w, crew);
+    const mine = this.spaceAgents(w, crew).filter((a) => !only || a.address === only);
     const all = [...byAddress.values()];
-    const indent = tree ? CHILD_X + STEP : CHILD_X;
+    // A worktree drawn as its one agent stands where the worktree row would.
+    const indent = tree && !merged ? CHILD_X + STEP : CHILD_X;
 
     return mine.flatMap((a) => {
       const terminal = byAddress.get(a.address);
-      const step = a.status === "working" ? agentStep(terminal) : null;
 
       const top = this.agentRow(t, {
         address: a.address,
@@ -920,11 +988,14 @@ export default class Spaces extends View {
         program: a.program,
         focused: a.focused,
         name: a.address,
-        doing: step || agentTask({ ...a, ...terminal }) || a.program?.name || "",
+        doing: agentTask({ ...a, ...terminal }) || a.program?.name || a.address,
         since: meta[a.address]?.since,
         indent,
         now,
         open: () => run("pane.focus", { pane: a.pane }),
+        pr: merged ? this.pr[key] : null,
+        counts: merged && g ? this.gitCounts(g, t) : null,
+        subs: this.kids(all, a.address).length,
       });
 
       const subs = this.kids(all, a.address).map(({ k, depth }) => {
@@ -946,15 +1017,15 @@ export default class Spaces extends View {
         });
       });
 
-      return [top, ...subs];
+      return [top, ...(this.foldedAgents.has(a.address) ? [] : subs)];
     });
   }
 
   // An agent: what it is doing, how long, and its state; its name under that.
   // sub: a sub-agent, one quiet line.
-  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false }) {
+  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false, pr = null, counts = null, subs = 0, attention = false }) {
     const row = h_flex()
-      .id(`space-agent-${address}`)
+      .id(`${attention ? "attention-agent" : "space-agent"}-${address}`)
       .py(sub ? 3 : 4)
       .flex_none()
       .pl(indent)
@@ -963,7 +1034,8 @@ export default class Spaces extends View {
       .cursor_pointer()
       .when(focused, (el) => el.bg(t.hover))
       .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
-      .on_click(open);
+      .on_click(open)
+      .when(!sub, (el) => el.on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 100, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } })));
 
     if (sub) {
       return row.child(h_flex().flex_1().min_w(0).h(18).gap(6).items_center().text_size(12).text_color(t.dim)
@@ -975,10 +1047,21 @@ export default class Spaces extends View {
       .child(h_flex().h(20).flex_none().items_center().mr(ICON_GAP).child(programIcon(program, ICON, t.foreground) ?? div().w(ICON)))
       .child(v_flex().flex_1().min_w(0)
         .child(h_flex().h(20).gap(6).items_center()
-          .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
+          .child(div().id(`${attention ? "attention-doing" : "space-agent-doing"}-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
+          .when(subs > 0, (el) => el.child(div().id(`${attention ? "attention-fold" : "space-agent-fold"}-${address}`).px(3).text_size(11).text_color(t.dim)
+            .on_click((_e, cx) => {
+              cx.stop_propagation();
+
+              if (this.foldedAgents.has(address)) this.foldedAgents.delete(address);
+              else this.foldedAgents.add(address);
+              cx.notify();
+            }).child(this.foldedAgents.has(address) ? `▸ ${subs}` : "▾")))
           .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration(now - since))))
           .child(this.agentState(t, status)))
-        .child(h_flex().h(15).items_center().text_size(12).text_color(t.dim).child(div().min_w(0).truncate().child(name))));
+        .child(h_flex().h(16).gap(5).min_w(0).items_center().text_size(12).text_color(t.dim)
+          .child(div().min_w(0).truncate().child(name))
+          .when(Boolean(pr), (el) => el.child(div().child("·")).child(this.prRow(pr, t)))
+          .when(Boolean(counts), (el) => el.child(div().child("·")).child(counts))));
   }
 
   compact({ w, i, g }, t) {
@@ -1013,9 +1096,6 @@ export default class Spaces extends View {
     if (changed) setShared("space.colors", kept);
 
     const children = this.grouped(t, collapsed);
-    this.revealAgentForCurrentSpace();
-
-    this.reveal(this.spaceScrollIndex);
 
     const font = monoFont();
 
