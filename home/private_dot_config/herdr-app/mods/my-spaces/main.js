@@ -142,6 +142,7 @@ export default class Spaces extends View {
     this.lastAttentionToggle = null;
     this.foldedAgents = new Set();
     this.git = {}; // where() -> Git metadata, null: not a repo
+    this.attentionRows = []; // the Needs you block, drawn above the scrolling list
     this.checked = {}; // where() -> when it was last looked at
     this.unsure = new Set(); // where()s git couldn't answer for (a machine away)
     this.pending = new Set(); // where()s to look at next
@@ -666,7 +667,8 @@ export default class Spaces extends View {
       }),
     ] : [];
 
-    this.spaceScrollCount += attentionRows.length;
+    // Drawn above the scrolling list by render(), so it stays in view.
+    this.attentionRows = attentionRows;
 
     const draw = (r, items) => {
       this.spaceScrollIndex.set(r.w.id, this.spaceScrollCount);
@@ -737,10 +739,10 @@ export default class Spaces extends View {
 
     const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.text_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
 
-    if (!remote.length) return [...attentionRows, ...(loading(null) && !rows.length ? [loadingRow(null)] : drawMine(rows))];
+    if (!remote.length) return loading(null) && !rows.length ? [loadingRow(null)] : drawMine(rows);
     const machineNames = [null, ...remote];
 
-    return [...attentionRows, ...machineNames.flatMap((m) => {
+    return machineNames.flatMap((m) => {
       const mine = rows.filter((r) => (r.w.machine ?? null) === m);
       const repair = this.reconnecting[m];
       const machine = this.machines.find(k => k.name === m) ?? repair?.machine;
@@ -804,7 +806,7 @@ export default class Spaces extends View {
       if (!mine.length && !folded) this.spaceScrollCount += children.length;
 
       return [head, ...children];
-    })];
+    });
   }
 
   dragSpace(element, { w, i }) {
@@ -1115,6 +1117,9 @@ export default class Spaces extends View {
       .when(collapsed, el => el.child(h_flex().h(31).items_center().justify_center().text_color(t.dim)
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14)))))
+      .when(this.attentionRows.length > 0, (el) => el.child(v_flex().id("needs-you").flex_none().max_h(260).min_h(0).overflow_y_scroll()
+        .pt(4).pb(8).mb(8).border_b(1).border_color(t.border)
+        .children(this.attentionRows)))
       .child(v_flex().flex_1().min_h(0).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
         .children(children));
