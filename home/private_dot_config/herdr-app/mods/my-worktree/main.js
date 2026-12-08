@@ -1,7 +1,7 @@
 // Worktree dialog: { space, action: "new" | "open" | "remove" } or
 // { folder, machine } for a repo without a space; optional { branch, tab, argv }.
-// No space or folder (a keybinding): the focused terminal's space and folder.
-// No action (a keybinding): create a generated branch at once, without asking.
+// No space or folder: the focused terminal's space and folder.
+// No action: create a generated branch at once; the New agent palette uses this path.
 
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar } from "gpui-base";
@@ -258,6 +258,7 @@ export default class Worktree extends View {
         space: space?.id,
         folder: path,
         argv: setup,
+        focus: false,
       });
     }
 

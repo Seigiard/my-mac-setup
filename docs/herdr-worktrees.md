@@ -1,14 +1,16 @@
 # Native Herdr worktrees
 
 Herdr is the single owner of interactive Git worktree creation, opening,
-closing, and removal. The `Cmd+Shift+N` keybinding invokes the `my-worktree`
-app mod (`home/private_dot_config/herdr-app/mods/my-worktree`, #623). Linked
+closing, and removal. The `Cmd+Shift+N` keybinding opens the `my-new-agent`
+palette, which can start Claude through the `my-worktree` app mod. Linked
 checkouts are native child spaces. The worktree-identity component renames an
 authorized generated branch from an agent session's first prompt, then labels
 the matching Herdr app space.
 
-- `Cmd+Shift+N` creates and opens a checkout through the `my-worktree` mod,
-  then runs `herdr-worktree-setup-run` for setup.
+- `Cmd+Shift+N` opens the `New agent` palette. Enter starts Claude in a new
+  worktree and runs `herdr-worktree-setup-run`; Shift+Enter starts it in the
+  primary checkout. For a space outside a repository, Enter shows "not in a git
+  repository"; Shift+Enter opens a tab in that space.
 - The setup package runs from `~/.local/lib/herdr-worktree-setup`. Claude Code
   invokes the same package through its `WorktreeCreate` hook.
 - The `my-spaces` sidebar opens `my-menu` for a space. Its `New worktree` item
@@ -24,7 +26,7 @@ The standalone [`seigi.worktree-setup`](https://github.com/Seigiard/herdr-worktr
 package is pinned as a chezmoi external at
 `~/.local/lib/herdr-worktree-setup`. It handles the one capability outside
 Herdr's native lifecycle: preparing a newly created checkout. The Herdr app's
-`my-worktree` mod (`Cmd+Shift+N`) and the Claude Code `WorktreeCreate` hook both
+`my-worktree` mod and the Claude Code `WorktreeCreate` hook both
 run it by fixed path. Its sole policy file is
 `~/.config/herdr-worktree-setup/config.toml`. Tables are keyed by the canonical
 `origin` remote, matching the former Worktrunk project keys. A repository with
@@ -135,17 +137,23 @@ appear before reset. Only an untouched new branch is reset to fetched
 
 ## Herdr app
 
-The `my-worktree` mod handles `Cmd+Shift+N`. The keybinding passes no space
-and no action, so the mod uses the focused terminal's space and folder and
-asks nothing. It generates a `worktree/<adjective>-<noun>-<4 hex>` branch, the shape
-Herdr's native worktrees used, and creates it from the focused checkout's `HEAD`.
-After `git worktree add`, it opens the new space with one tab running
-`herdr-worktree-setup-run <path> <branch>`. When setup finishes, the same tab
-returns to the interactive shell. A caller that supplies `argv` starts that
-program in the first tab and keeps setup in a separate tab.
+The `my-new-agent` palette handles `Cmd+Shift+N`. It groups repositories and
+standalone spaces by machine and selects the current space's row. Enter opens
+`my-worktree` for the selected row, while Shift+Enter starts Claude in the
+repository's primary checkout or the selected standalone space. Enter on a
+space outside a repository shows "not in a git repository". The palette uses
+the installed Claude command cached for that machine, or `claude` when no
+cached entry is available.
+
+The `my-worktree` mod generates a `worktree/<adjective>-<noun>-<4 hex>` branch,
+the shape Herdr's native worktrees used, and creates it from the `HEAD` of the
+checkout it is given. After `git worktree add`, it opens the new space.
+The palette starts Claude in the first tab and setup in a separate background
+tab. Without an `argv`, the first tab runs
+`herdr-worktree-setup-run <path> <branch>` and returns to a shell when it ends.
 The setup log is visible and has no time cap. The runner stays in the checkout
 folder: the Spaces sidebar reads the terminal's folder, so the space stays
-under its repository while setup runs. A keybinding or an empty name field generates a
+under its repository while setup runs. The palette or an empty name field generates a
 `worktree/<adjective>-<noun>-<4 hex>` branch and passes that branch to setup, so
 fresh-base and the `herdr-generated-worktree` marker apply. A typed name,
 including an existing branch, passes an empty branch field and receives no

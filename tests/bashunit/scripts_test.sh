@@ -4960,6 +4960,12 @@ function test_scripts_637_my_spaces_tree_focused_tests_pass() {
   assert_success
 }
 
+function test_scripts_638_my_new_agent_palette_focused_tests_pass() {
+  _bats_test_init 638 'my-new-agent palette focused tests pass'
+  run bun test "$BATS_TEST_DIRNAME/herdr-my-new-agent-palette.test.ts"
+  assert_success
+}
+
 function test_scripts_27209_codex_limits_live_reply_matches_the_fake() {
   _bats_test_init 27209 'codex limits live reply matches the fake'
   [[ "${MMS_LIVE_CODEX_TEST:-}" = 1 ]] || skip 'set MMS_LIVE_CODEX_TEST=1 to run the live Codex app-server oracle'
