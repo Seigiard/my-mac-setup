@@ -5,6 +5,7 @@ import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import { agents, terminals, panes, focused, spaces, machines, run, theme, shared, setShared, setAgentOrder, openOverlay, closeOverlay, props, window, layout } from "herdr";
 import { find, narrow, base, agentTask, agentStep, duration, monoFont, initials, faint } from "./shared.js";
+import { createAttention } from "./attention.js";
 
 // To the rail (on macOS wide enough for the traffic lights), or back to the width it had.
 function toggleSidebar() {
@@ -65,6 +66,10 @@ const META_KEY = "my-agents.meta";
 const REVEAL_KEY = "my-spaces.reveal";
 
 const AGENT_REVEAL_KEY = "my-agents.reveal";
+
+const ATTENTION_KEY = "my-agents.attention";
+
+const ATTENTION_TOGGLE_KEY = "my-agents.attention.toggle";
 
 // space -> { repo, main, linked }: the remembered repository role published by my-spaces.
 const ORIGINS_KEY = "my-spaces.origins";
@@ -135,6 +140,11 @@ export default class Agents extends View {
     this.folded = new Set();
     // Each agent's last state and when it changed (ms), kept across restarts.
     this.changed = JSON.parse(localStorage.getItem("changed") ?? "{}");
+    const savedAttention = JSON.parse(localStorage.getItem(ATTENTION_KEY) ?? "null");
+    this.attention = createAttention(savedAttention);
+    this.savedAttention = JSON.stringify(savedAttention);
+    this.attentionToggleStartedAt = Date.now();
+    this.lastAttentionToggle = null;
     this.pendingPins = JSON.parse(localStorage.getItem("pins") ?? "[]");
 
     if (!this.pendingPins.length) localStorage.removeItem("pins");
@@ -399,22 +409,6 @@ export default class Agents extends View {
     return spaceList.find((candidate) => candidate.machine === space.machine && candidate.folder === info.main)?.name ?? base(info.main);
   }
 
-  // Looking at a done agent makes it idle; it stays with Done until you leave
-  // it rather than drop away under you. Any other change moves it at once.
-  hold(list) {
-    const cur = list.find((a) => a.focused);
-    const same = cur && cur.address === this.held?.address;
-
-    // Arriving, or any change but done turning idle, sets what it was.
-    if (!same || cur.status !== "idle") this.held = cur ? { address: cur.address, rank: RANK[cur.status] ?? 0 } : null;
-  }
-
-  rank(a) {
-    const sawDone = a.address === this.held?.address && this.held.rank === RANK.done && a.status === "idle";
-
-    return sawDone ? RANK.done : RANK[a.status] ?? 0;
-  }
-
   sortMenu(t) {
     const on = sortOf().id;
 
@@ -521,12 +515,27 @@ export default class Agents extends View {
     // Sub-agents get ages too: the spaces list shows them.
     const kids = list.flatMap((a) => treeOf(a).map((s) => ({ address: s.t.address, status: kidStatus(s.t, this.listed) })));
     this.track([...list, ...kids], now);
-    this.hold(list);
+    this.attention.observe(list);
+    const attentionToggle = shared(ATTENTION_TOGGLE_KEY);
+
+    if (attentionToggle?.at > this.attentionToggleStartedAt && JSON.stringify(attentionToggle) !== this.lastAttentionToggle) {
+      this.attention.toggleUnread(attentionToggle.address);
+      this.lastAttentionToggle = JSON.stringify(attentionToggle);
+    }
+
+    const encodedAttention = JSON.stringify(this.attention.snapshot());
+
+    if (encodedAttention !== this.savedAttention) {
+      localStorage.setItem(ATTENTION_KEY, encodedAttention);
+      this.savedAttention = encodedAttention;
+    }
+
+    list = list.map((a) => ({ ...a, status: this.attention.statusOf(a) }));
     const byPriority = sort.id === "priority";
     const byProject = sort.id === "project";
     const spaceList = spaces();
     const origins = shared(ORIGINS_KEY) ?? {};
-    const urgency = new Map(list.map((a) => [a.address, Math.max(this.rank(a), ...treeOf(a).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
+    const urgency = new Map(list.map((a) => [a.address, Math.max(RANK[this.attention.statusOf(a)] ?? 0, ...treeOf(a).map((s) => RANK[kidStatus(s.t, this.listed)] ?? 0))]));
     const rankOf = (a) => urgency.get(a.address);
     // Looked up once per agent: the project sort alone asks on every comparison.
     const worktrees = new Map(list.map((a) => [a.address, this.originLabel(a, spaceList, origins)]));
@@ -724,6 +733,7 @@ export default class Agents extends View {
           else if (this.hovered === a.address) this.hovered = null;
           cx.notify();
         })
+        .on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 100, props: { tab: "agent", target: { address: a.address, unread: this.attention.isUnread(a.address) } } }))
         .on_click(() => this.focus(a))
         .child(h_flex().w(20).h(20).mr(8).flex_none().items_center().justify_center().child(pic ?? div()))
         .child(v_flex().flex_1().min_w(0).child(line1).child(line2));
