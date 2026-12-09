@@ -15,6 +15,8 @@ export function createAttention(saved) {
     const current = list.find((agent) => agent.focused);
     const same = current && current.address === held?.address;
     const wasUnread = current && unread.has(current.address);
+    // Herdr can turn `done` into `idle` in the same update that reports the focus.
+    const wasDone = current && statuses.get(current.address) === "done";
 
     for (const agent of list) {
       statuses.set(agent.address, agent.status);
@@ -26,7 +28,9 @@ export function createAttention(saved) {
     if (observed && current && current.address !== focused) unread.delete(current.address);
 
     if (!same || current.status !== "idle") {
-      held = current ? { address: current.address, status: wasUnread && current.status === "idle" ? "blocked" : current.status } : null;
+      const opened = current?.status === "idle" ? (wasUnread ? "blocked" : wasDone ? "done" : "idle") : current?.status;
+
+      held = current ? { address: current.address, status: opened } : null;
     }
 
     focused = current?.address ?? null;
