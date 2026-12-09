@@ -72,11 +72,7 @@ export function toolKindFor(profile: ClientProfile, clientToolName: string): Too
     : undefined;
 }
 
-export function clientToolNamesFor(profile: ClientProfile, tool: ToolKind): string[] {
-  return Object.keys(profile.tools).filter((name) => profile.tools[name] === tool);
-}
-
-export function supportedToolKinds(profile: ClientProfile): ToolKind[] {
+function supportedToolKinds(profile: ClientProfile): ToolKind[] {
   return [...new Set(Object.values(profile.tools))];
 }
 
@@ -107,7 +103,7 @@ export function isBlockCapable(policy: Policy): boolean {
   return policy.outcomes.includes("block");
 }
 
-export type RegistrySnapshot = {
+type RegistrySnapshot = {
   clients: Array<{ client: ClientId; tools: Record<string, ToolKind>; outcomes: OutcomeKind[] }>;
   policies: Array<{
     name: string;
