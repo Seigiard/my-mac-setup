@@ -31,12 +31,7 @@ The owner chose the following on 2026-12-09:
 - Do not grant the macOS keychain. Claude uses `~/.claude/.credentials.json`.
 - Grant read access to `~/.config/gh`.
 - Keep the network filter and allow configured HTTPS MCP hosts.
-- Put no secret into the sandbox. Infisical delivery is deferred.
-- One exception since 2026-12-09, by the owner: nono's credential proxy adds
-  the Linear API key to requests for `api.linear.app`. The process inside sees
-  a placeholder in `LINEAR_API_KEY`, never the key.
-- Since 2026-12-09 the profile also lets the agent listen on local port 3118
-  and open links to `https://api.membrane.agency`.
+- Do not inject secrets for now. Infisical delivery is deferred.
 
 The `herdr-claude` profile uses an environment allowlist and extends nono's
 `mise-dev` profile. The launcher grants the active Git common directory and
