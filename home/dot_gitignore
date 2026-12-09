@@ -24,7 +24,7 @@ Icon
 .scratchpad/
 
 # Claude Code local state
-.claude/settings.local.json
+**/.claude/settings.local.json
 CLAUDE.local.md
 
 #pi
