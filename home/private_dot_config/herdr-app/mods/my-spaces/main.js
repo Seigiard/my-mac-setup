@@ -105,16 +105,26 @@ function prLabel(state) {
   return { merged: "MERGED", closed: "CLOSED", draft: "DRAFT" }[state] ?? null;
 }
 
-function checksLabel(checks) {
-  if (!checks || checks.state === "none" || checks.relevant === 0) return null;
-  const mark = { fail: "✗", pending: "…", pass: "✓" }[checks.state];
+// An approved pull request shows a heavy check mark instead of a word of its own.
+const APPROVED_MARK = "✔";
+
+function checksLabel(checks, approved) {
+  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? APPROVED_MARK : null;
+  const mark = { fail: "✗", pending: "…", pass: approved ? APPROVED_MARK : "✓" }[checks.state];
   const numerator = checks.state === "fail" ? checks.fail : checks.pass;
 
   return `${mark} ${numerator}/${checks.relevant}`;
 }
 
-function reviewLabel(review) {
-  return { APPROVED: "approved", CHANGES_REQUESTED: "changes req", REVIEW_REQUIRED: "review req" }[review] ?? null;
+function reviewLabel(review, checks) {
+  if (review === "APPROVED") return checks?.state === "pass" || !checks || checks.state === "none" || checks.relevant === 0 ? null : "approved";
+
+  return { CHANGES_REQUESTED: "changes req", REVIEW_REQUIRED: "review req" }[review] ?? null;
+}
+
+// One meta line: the parts that are present, with a dot only between two of them.
+function dotted(parts, t) {
+  return parts.filter(Boolean).flatMap((part, i) => i ? [div().flex_none().text_color(t.dim).child("·"), part] : [part]);
 }
 
 // Agent state ages, published by my-agents.
@@ -850,8 +860,8 @@ export default class Spaces extends View {
   }
 
   prRow(pr, t) {
-    const checks = pr.state === "merged" || pr.state === "closed" ? null : checksLabel(pr.checks);
-    const review = pr.state === "merged" || pr.state === "closed" ? null : reviewLabel(pr.review);
+    const checks = pr.state === "merged" || pr.state === "closed" ? null : checksLabel(pr.checks, pr.review === "APPROVED");
+    const review = pr.state === "merged" || pr.state === "closed" ? null : reviewLabel(pr.review, pr.checks);
     const details = [checks, review].filter(Boolean);
 
     const color = pr.state === "merged" ? t.ansi5
@@ -860,14 +870,12 @@ export default class Spaces extends View {
           : pr.state === "checks_pending" ? t.working
             : t.ansi2;
 
-    return h_flex().h(16).mt(1).flex_none().min_w(0).items_center().gap(5).text_size(11.5).text_color(t.dim)
+    // Last on its line, it gives way first: its text ends in "…" when the line is too narrow.
+    const text = [`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`, ...details].join(" · ");
+
+    return h_flex().h(16).flex_1().min_w(0).items_center().gap(5).text_size(11.5).text_color(t.dim)
       .child(div().flex_none().text_color(color).child(prGlyph(pr.state)))
-      .child(div().flex_none().child(`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`))
-      .when(details.length > 0, (el) => el.child(div().flex_none().child("·")))
-      .children(details.map((detail, i) => h_flex().flex_none().gap(5).children([
-        i > 0 ? div().child("·") : null,
-        div().flex_none().child(detail),
-      ].filter(Boolean))));
+      .child(div().min_w(0).truncate().child(text));
   }
 
   // "cpu 12% mem 64%" for one machine (null here), on its header line.
@@ -946,11 +954,9 @@ export default class Spaces extends View {
       })
       .on_mouse_down("right", () => this.menu(w))
       .child(h_flex().h(20).flex_none().items_center().child(lead))
-      .child(v_flex().flex_1().min_w(0).children([
-        h_flex().h(20).min_w(0).items_center().child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name)),
-        counts ? h_flex().h(15).min_w(0).items_center().gap(6).text_size(12).text_color(t.dim).child(counts) : null,
-        pr ? this.prRow(pr, t) : null,
-      ].filter(Boolean)));
+      .child(h_flex().flex_1().min_w(0).h(20).items_center().justify_between().gap(12)
+        .child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name))
+        .child(h_flex().min_w(0).items_center().gap(6).children(dotted([counts?.text_size(12), pr ? this.prRow(pr, t) : null], t))));
   }
 
   select(w) {
@@ -1072,13 +1078,17 @@ export default class Spaces extends View {
             }).child(this.foldedAgents.has(address) ? `▸ ${subs}` : "▾")))
           .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration(now - since))))
           .child(this.agentState(t, status)))
-        .child(h_flex().h(16).gap(5).min_w(0).items_center().text_size(12).text_color(t.dim)
-          .child(div().min_w(0).truncate().child(name))
-          .when(Boolean(name), (el) => el.child(div().child("·")))
-          .child(div().child(sandbox))
-          .when(setupFailed, (el) => el.child(div().child("·")).child(div().text_color(t.blocked).child("setup failed")))
-          .when(Boolean(pr), (el) => el.child(div().child("·")).child(this.prRow(pr, t)))
-          .when(Boolean(counts), (el) => el.child(div().child("·")).child(counts))));
+        // The agent on the left, its branch's Git and pull request on the right.
+        .child(h_flex().h(16).min_w(0).overflow_hidden().items_center().justify_between().gap(12).text_size(12).text_color(t.dim)
+          .child(h_flex().flex_none().items_center().gap(5).children(dotted([
+            name ? div().flex_none().child(name) : null,
+            div().flex_none().child(sandbox),
+            setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
+          ], t)))
+          .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(5).children(dotted([
+            counts,
+            pr ? this.prRow(pr, t) : null,
+          ], t))))));
   }
 
   compact({ w, i, g }, t) {
