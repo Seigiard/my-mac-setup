@@ -1,1 +1,38 @@
-{{ includeTemplate ".chezmoitemplates/nono-herdr-profile.json" (dict "name" "herdr-claude" "description" "Claude Code started by Herdr in a worktree" "extra" (dict)) }}
+{{- $source := include "modify_dot_claude.json" -}}
+{{- $url := regexFind `"homelab-executor": \{ "type": "http", "url": "https://[^/"]+` $source -}}
+{{- if not $url }}{{ fail "homelab-executor HTTPS URL not found" }}{{ end -}}
+{{- $host := regexReplaceAll `^.*https://([^/:]+)(:[0-9]+)?$` $url `${1}` -}}
+{
+  "meta": { "name": "herdr-claude", "description": "Claude Code started by Herdr in a worktree" },
+  "extends": "mise-dev",
+  "groups": { "include": ["git_config"] },
+  "workdir": { "access": "readwrite" },
+  "filesystem": {
+    "allow": ["$HOME/.claude"],
+    "allow_file": ["$HOME/.claude.json"],
+    "read": ["$HOME/.local/bin", "$HOME/.local/lib", "$HOME/.local/share/herdr-core", "$HOME/.agents",
+             "$HOME/.config/herdr-worktree-setup", "$HOME/Applications/Herdr.app", "$HOME/.config/gh"],
+    "read_file": ["$HOME/.gitconfig-macos", "$HOME/.gitignore"]
+  },
+  "network": {
+    "allow_domain": [{{ $host | toJson }}, "api.membrane.agency"],
+    "listen_port": [3118],
+    "credentials": ["linear"],
+    "custom_credentials": {
+      "linear": {
+        "upstream": "https://api.linear.app",
+        "credential_key": "env://LINEAR_API_KEY",
+        "env_var": "LINEAR_API_KEY",
+        "credential_format": "{}"
+      }
+    }
+  },
+  "environment": {
+    "allow_vars": ["PATH", "HOME", "USER", "LOGNAME", "SHELL", "PWD", "TMPDIR",
+      "TERM", "TERM_PROGRAM", "TERM_PROGRAM_VERSION", "COLORTERM", "TERMINFO",
+      "LANG", "LC_*", "TZ", "EDITOR", "VISUAL", "PAGER",
+      "XDG_*", "MISE_*", "__MISE_*", "HOMEBREW_*", "HC_*", "HERDR_*",
+      "CLAUDE_WORKTREE_SETUP_*", "OPENCODE_DISABLE_CLAUDE_CODE_SKILLS"]
+  },
+  "open_urls": { "allow_origins": ["https://api.membrane.agency"] }
+}

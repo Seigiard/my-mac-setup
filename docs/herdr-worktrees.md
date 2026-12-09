@@ -252,37 +252,6 @@ only a placeholder. The agent may listen on local port 3118 and open links to
 `https://api.membrane.agency`. Claude uses its file credentials;
 the GitHub configuration is readable.
 
-### A profile per repository
-
-The launcher uses `herdr-claude-<repo>` when its profile exists, and otherwise
-uses `herdr-claude`. The repository name is the primary checkout folder name,
-including when starting from a linked worktree. Names outside
-`[A-Za-z0-9._-]`, bare repositories, and spaces outside Git use the default.
-Two repositories with the same folder name share a profile.
-
-To add a repository profile:
-
-1. Add its entry under `nono.repos` in `home/.chezmoidata/nono.yaml`. The
-   optional lists `allow`, `allow_file`, `read`, `read_file`, `allow_domain`,
-   and `allow_vars` append grants to the base profile.
-2. Create `home/private_dot_config/nono/profiles/herdr-claude-<repo>.json.tmpl`.
-   Replace `example` below with the repository folder name:
-
-   ```gotemplate
-   {{- $repo := "example" -}}
-   {{ includeTemplate ".chezmoitemplates/nono-herdr-repository.json"
-      (dict "name" $repo "repos" .nono.repos) }}
-   ```
-
-The profile fails to render when the data entry is missing. Each profile is
-rendered complete rather than extending another user profile: nono 0.83.0
-does not inherit its listen ports, credentials, or open URLs. Profiles live in
-this repository, not the target repository, because an agent that can write its
-own profile could widen access on its next start. The base profile grants read
-access to `~/.bun` and read-write access to `~/.bun/install/cache`.
-
-### Preflight
-
 The launcher checks the sandbox before starting Claude. If that check fails,
 the terminal reports the reason as `Needs you`. Press Enter in that terminal
 to retry, or remove the agent to stop it. Closing the terminal stops nono and
