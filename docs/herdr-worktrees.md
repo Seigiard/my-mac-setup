@@ -260,6 +260,10 @@ including when starting from a linked worktree. Names outside
 `[A-Za-z0-9._-]`, bare repositories, and spaces outside Git use the default.
 Two repositories with the same folder name share a profile.
 
+The launcher exports the chosen name as `HERDR_NONO_PROFILE`. An agent reads
+it there, and `~/.claude/shared/nono-sandbox.md` tells the agent what to do
+when the sandbox refuses a path, a host, or an AWS call.
+
 To add a repository profile:
 
 1. Add its entry under `nono.repos` in `home/.chezmoidata/nono.yaml`. The
