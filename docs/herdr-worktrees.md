@@ -3,9 +3,7 @@
 Herdr is the single owner of interactive Git worktree creation, opening,
 closing, and removal. The `Cmd+Shift+N` keybinding opens the `my-new-agent`
 palette, which can start Claude through the `my-worktree` app mod. Linked
-checkouts are native child spaces. The worktree-identity component renames an
-authorized generated branch from an agent session's first prompt, then labels
-the matching Herdr app space.
+checkouts are native child spaces. Generated branches keep their generated names.
 
 - `Cmd+Shift+N` opens the `New agent` palette. Enter starts Claude in a new
   worktree and runs `herdr-worktree-setup-run`; Shift+Enter starts it in the
@@ -166,16 +164,8 @@ The setup log is visible and has no time cap. The runner stays in the checkout
 folder: the Spaces sidebar reads the terminal's folder, so the space stays
 under its repository while setup runs. The palette or an empty name field generates a
 `worktree/<adjective>-<noun>-<4 hex>` branch and passes that branch to setup, so
-fresh-base and the `herdr-generated-worktree` marker apply. A typed name,
-including an existing branch, passes an empty branch field and receives no
-marker. The worktree-identity component uses the marker only when its first
-line is the generated branch. On the first root agent prompt, it derives a
-task title and slug, renames that branch to the slug once, records the
-attribution in Git, and names the app space whose `folder` exactly matches the
-checkout root with the title. If no root space exists, it can use an exact `--cwd` folder
-match. A branch with an upstream is declined before model work and does not
-label a space. Missing or failed app commands are diagnostic-only and leave the
-Git result intact.
+fresh-base applies. A typed name, including an existing branch, passes an empty
+branch field and skips fresh-base.
 
 ## Claude Code nested worktrees
 
@@ -192,9 +182,8 @@ After Git creates the checkout, the hook invokes `setup.ts` from
 `CLAUDE_WORKTREE_SETUP_PLUGIN_DIR`, exported in `~/.zshenv` and defaulting to
 `~/.local/lib/herdr-worktree-setup`. It no longer queries a Herdr registry.
 The hook passes the checkout path and an empty branch field. The empty field
-tells the plugin to skip fresh-base and the `herdr-generated-worktree` marker,
-so the new branch keeps the parent checkout's unpushed commits and
-stays as generated; the identity hook only handles app-generated markers. Setup is best
+tells the plugin to skip fresh-base, so the new branch keeps the parent
+checkout's unpushed commits and stays as generated. Setup is best
 effort: the hook still
 returns the created path when a setup
 prerequisite is missing (`setup.ts` or `bun`) or when setup fails, and prints

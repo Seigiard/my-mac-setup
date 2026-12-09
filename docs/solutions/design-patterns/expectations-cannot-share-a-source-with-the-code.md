@@ -60,8 +60,7 @@ Concrete instances from this repository, all since fixed:
   policy's own message composition, for 22 corpus cases (#336).
 - `test_post_apply_suite_contract.py` re-derived the expected suite order and eligibility with a
   Python port of the runner's parser, reading the same files (#335).
-- Test-side helpers re-implemented the url-safe-base64 state-key encoder in three spellings across
-  the worktree-identity suite, and once more for the handoff store (#327, and the #339 sweep).
+- Test-side helpers re-implemented the url-safe-base64 state-key encoder in the handoff store (#339).
 
 ## Guidance
 
@@ -76,8 +75,7 @@ falsifiable by construction: nothing the implementation does can move it.
 This is possible far more often than it looks, because test inputs are usually chosen, not
 discovered. The handoff suite derived its store filenames with the hook's own encoder; but the
 session ids it passes are the fixed strings `bare`, `auto`, `injected`, `neighbour`, `startup` and
-`replaced`, so the filenames are six literals. The same held for the two session ids in the
-worktree-identity suite. A derivation was standing in for a lookup table nobody had written down.
+`replaced`, so the filenames are six literals. A derivation was standing in for a lookup table nobody had written down.
 
 When the literal is long, that is information: `tests/agent-hooks-core.test.ts` spells out the
 canonical `EventPayload` record and `herdr-resource-context-pi-extension.test.ts` spells out one
@@ -183,9 +181,7 @@ Fixed across #327–#337 and the #339 sweep:
 - **Frozen fixture with provenance:** the pre-migration `operations` schema in
   `herdr_resource_tree_test.sh` 007 and 011 (#332).
 - **Plumbing plus a literal owner:** `handoff_store_path` became a literal table; `scripts_test.sh`
-  1206 pins the `context_usage_encode_key` encoding. The former
-`herdr-worktree-state.sh` encoder was retired in #617 (#339); the restored
-worktree-identity state library is not a test expectation source.
+  1206 pins the `context_usage_encode_key` encoding (#339).
 
 The 2026-09-25 sweep over `tests/bashunit/*_test.sh`, `tests/helpers/`, `tests/test_*.py` and
 `tests/*.test.ts` found no remaining expectation computed by the code under test. The derivations

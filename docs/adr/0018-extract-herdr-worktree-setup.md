@@ -7,6 +7,8 @@ supersedes: []
 
 # ADR-0018: Extract Herdr Worktree Setup
 
+> 2026-12-09: The worktree-identity component was removed at the owner's request.
+
 ## Context
 
 The worktree setup event handler, manifest, behavior tests, and lifecycle

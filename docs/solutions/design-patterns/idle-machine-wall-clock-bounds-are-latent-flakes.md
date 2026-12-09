@@ -150,15 +150,14 @@ tree and are false:
    production literal survives at `executable_herdr-pane-labels:68`; the alignment assertion does not.
 2. **"The harness and production both use 30 seconds for ordinary engine calls, and a static
    alignment test keeps them together."** `executable_herdr-pane-labels` has no timeout constant at
-   all. The analogous constant moved to a different component — `executable_herdr-worktree-identity:18`,
-   `ENGINE_TIMEOUT="${HERDR_WORKTREE_IDENTITY_TIMEOUT:-30}"` — and no test asserts that alignment.
+   all. The other component that carried an analogous constant has since been removed.
 3. **"This gap remains open: three elapsed-seconds comparisons against a 20-second fail-open
    ceiling."** No such constant and no such comparison exist. Whether the gap was closed deliberately
    or deleted with the harness cannot be determined from the tree, because the issue that tracked it
    (`2026-08-21-014`) was removed in the closed-issue cleanup.
 
-Guidance 3 ("align a true hang guard with production when the test exercises the same mechanism") is
-therefore currently unimplemented: the one place it would apply, `ENGINE_TIMEOUT`, has no guard.
+Guidance 3 ("align a true hang guard with production when the test exercises the same mechanism")
+does not apply to the current engine.
 
 ## Related
 
