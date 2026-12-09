@@ -1205,6 +1205,57 @@ TMPL
   assert_output --partial 'nono repository "missing-project" not configured'
 }
 
+function test_templates_4815_platform_profile_includes_aws_and_base() {
+  _bats_test_init 4815 'platform profile adds AWS settings to the base profile'
+  # #given
+  local profile="$SOURCE_ROOT/private_dot_config/nono/profiles/herdr-claude-platform.json.tmpl"
+  # #when
+  run render_template "$profile"
+  # #then
+  assert_success
+  run jq -c '[
+    [.filesystem.allow[] | select(. == "$HOME/.claude")],
+    [.filesystem.allow_file[] | select(. == "$HOME/.claude.json")],
+    [.filesystem.read[] | select(. == "$HOME/.bun" or . == "$HOME/.local/state/herdr-aws-keys")],
+    [.filesystem.read_file[] | select(. == "$HOME/.gitignore")],
+    [.network.allow_domain[] | select(. == "api.membrane.agency" or . == "*.amazonaws.com")],
+    [.environment.allow_vars[] | select(. == "HOME" or . == "AWS_PROFILE" or . == "AWS_REGION" or . == "AWS_DEFAULT_REGION" or . == "AWS_PAGER")],
+    .environment.set_vars
+  ]' <<< "$output"
+  assert_success
+  assert_output '[["$HOME/.claude"],["$HOME/.claude.json"],["$HOME/.bun","$HOME/.local/state/herdr-aws-keys"],["$HOME/.gitignore"],["api.membrane.agency","*.amazonaws.com"],["HOME","AWS_PROFILE","AWS_REGION","AWS_DEFAULT_REGION","AWS_PAGER"],{"AWS_CONFIG_FILE":"$HOME/.local/state/herdr-aws-keys/config","AWS_SHARED_CREDENTIALS_FILE":"$HOME/.local/state/herdr-aws-keys/credentials"}]'
+}
+
+function test_templates_4816_aws_launch_agent() {
+  _bats_test_init 4816 'launch agent renders the refresher watch and interval'
+  # #given
+  local plist="$SOURCE_ROOT/private_Library/LaunchAgents/local.herdr-aws-keys.plist.tmpl"
+  # #when
+  if [[ "$(uname -s)" == Darwin ]]; then
+    run render_template "$plist"
+    assert_success
+    printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/aws.plist"
+    run plutil -lint "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    run plutil -extract ProgramArguments.0 raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output "$HOME/.local/bin/herdr-aws-keys"
+    run plutil -extract WatchPaths.0 raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output "$HOME/.aws/sso/cache"
+    run plutil -extract StartInterval raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output '600'
+    run plutil -extract StandardErrorPath raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output "$HOME/Library/Logs/herdr-aws-keys.log"
+  else
+    run render_template "$SOURCE_ROOT/.chezmoiignore"
+    assert_success
+    assert_output --partial 'Library/**'
+  fi
+}
+
 # opencode.json.tmpl has zero template directives, so asserting its other
 # literals would only mirror the source. The external-directory grant is
 # consumed verbatim as a security contract.

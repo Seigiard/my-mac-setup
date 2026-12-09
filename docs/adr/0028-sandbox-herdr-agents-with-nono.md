@@ -40,6 +40,9 @@ The owner chose the following on 2026-12-09:
 - Since 2026-12-09 repository profiles render from the same complete base as
   the default profile. The base grants read access to `~/.bun` and write
   access to `~/.bun/install/cache`.
+- Since 2026-12-09 the `platform` profile can read short-lived AWS role keys
+  for profiles selected outside the sandbox. The SSO portal token and
+  `~/.aws` remain closed: the token can request roles beyond those selected.
 
 The `herdr-claude` profile uses an environment allowlist and extends nono's
 `mise-dev` profile. The launcher grants the active Git common directory and

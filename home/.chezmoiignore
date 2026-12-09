@@ -67,6 +67,7 @@ Library/**
 .config/nono
 .config/nono/**
 .local/bin/herdr-nono-run
+.local/bin/herdr-aws-keys
 .chezmoiscripts/darwin
 .chezmoiscripts/darwin/**
 # Tailscale CLI wrapper requires the macOS app.
