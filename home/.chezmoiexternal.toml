@@ -8,7 +8,7 @@
 # parent would delete their managed children out from under them.
 [".oh-my-zsh"]
     type = "archive"
-    url = "https://github.com/ohmyzsh/ohmyzsh/archive/2dee1cb94f5221de0bc13f4f3fa3680d58207f9e.tar.gz"
+    url = "https://github.com/ohmyzsh/ohmyzsh/archive/ee24ce51c7b898718ec5a250ce48f5a88ed01568.tar.gz"
     exact = false
     stripComponents = 1
 
