@@ -87,3 +87,10 @@ export function setupFailed(marker) {
 
   return Boolean(match && Number(match[1]) !== 0);
 }
+
+export function sandboxTag(argv) {
+  // Herdr starts a program through a login shell: [shell, "-lic", script, shell, program, ...].
+  const program = argv?.[1] === "-lic" && argv.length > 4 ? argv[4] : argv?.[0];
+
+  return program?.replace(/\\/g, "/").split("/").pop() === "herdr-nono-run" ? "nono" : "host";
+}

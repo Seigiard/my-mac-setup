@@ -1,0 +1,38 @@
+---
+title: Sandbox Herdr agents with nono
+status: accepted
+date: 2026-12-09
+supersedes: []
+---
+
+# ADR-0028: Sandbox Herdr agents with nono
+
+## Context
+
+Herdr starts agents with the user's host access. Worktree agents need Git,
+Claude login, network access, and Herdr communication while limiting mistakes.
+The probes in `docs/research/2026-12-08-claude-code-under-nono.md` tested
+these requirements with nono 0.83.0 on macOS.
+
+## Considered options
+
+- Grant the Herdr socket or remove agent access to Herdr workflows.
+- Grant the macOS keychain or use Claude's file credentials.
+- Give GitHub access through its config file or a credential proxy.
+- Keep the network filter with explicit MCP hosts or open all network access.
+- Deliver secrets through Infisical or defer delivery.
+
+## Decision
+
+The owner chose the following on 2026-12-09:
+
+- Grant the Herdr socket. It also lets a process start an unsandboxed terminal,
+  so this protects against mistakes, not a hostile agent.
+- Do not grant the macOS keychain. Claude uses `~/.claude/.credentials.json`.
+- Grant read access to `~/.config/gh`.
+- Keep the network filter and allow configured HTTPS MCP hosts.
+- Do not inject secrets for now. Infisical delivery is deferred.
+
+The `herdr-claude` profile uses an environment allowlist and extends nono's
+`mise-dev` profile. The launcher grants the active Git common directory and
+preflights the sandbox before starting Claude.

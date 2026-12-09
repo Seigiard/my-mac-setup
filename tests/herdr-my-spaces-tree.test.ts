@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildSidebar, needsYou, workingFirst } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
+import { buildSidebar, needsYou, sandboxTag, workingFirst } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
 import { setupFailed } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
 
 const repoSpace = (id: string, linked: boolean, name = id) => ({
@@ -7,6 +7,20 @@ const repoSpace = (id: string, linked: boolean, name = id) => ({
   name,
   machine: "laptop",
   origin: { repo: "laptop:project", main: "/code/project", linked },
+});
+
+test("sandbox tag identifies only the launcher's filename", () => {
+  // #given
+  const argvs = [undefined, [], ["claude"], ["/home/user/.local/bin/herdr-nono-run", "claude"],
+    ["herdr-nono-run", "claude"], ["/bin/not-herdr-nono-run", "claude"], ["claude", "herdr-nono-run"],
+    ["/bin/zsh", "-lic", '"$@"; exec "$0" -li', "/bin/zsh", "/home/user/.local/bin/herdr-nono-run", "claude"],
+    ["/bin/zsh", "-lic", '"$@"; exec "$0" -li', "/bin/zsh", "claude"]];
+
+  // #when
+  const tags = argvs.map(sandboxTag);
+
+  // #then
+  expect(tags).toEqual(["host", "host", "host", "nono", "nono", "host", "host", "nono", "host"]);
 });
 
 test("a linked space with one agent joins its primary checkout as one agent row", () => {

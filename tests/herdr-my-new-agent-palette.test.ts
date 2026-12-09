@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { paletteRows, startPlan } from "../home/private_dot_config/herdr-app/mods/my-new-agent/palette.js";
+import { nextSandbox, paletteRows, sandboxFor, startPlan } from "../home/private_dot_config/herdr-app/mods/my-new-agent/palette.js";
 
 const spaces = [
   { id: "zeta", name: "Remote Z", machine: "zeta", folder: "/z/scratch" },
@@ -112,5 +112,81 @@ test("start plans choose worktree, primary checkout, or standalone tab for each 
     { kind: "worktree", props: { space: "scratch", argv: ["claude", "--continue"] } },
     { kind: "run", command: "tab.new", args: { space: "scratch", folder: "/home/scratch", argv: ["claude", "--continue"] } },
     { kind: "run", command: "tab.new", args: { space: "scratch", argv: ["claude", "--continue"] } },
+  ]);
+});
+
+test("sandbox choices cycle in Tab order", () => {
+  // #given
+  const choices = ["auto", "nono", "host"];
+
+  // #when
+  const result = choices.map(nextSandbox);
+
+  // #then
+  expect(result).toEqual(["nono", "host", "auto"]);
+});
+
+test("sandbox selection respects mode, explicit choices, and remote machines", () => {
+  // #given
+  const local = { kind: "repo", machine: null };
+  const remote = { ...local, machine: "server" };
+
+  // #when
+  const result = [local, remote].map((row) =>
+    ["worktree", "main"].map((mode) =>
+      ["auto", "nono", "host"].map((choice) => sandboxFor(row, mode, choice))),
+  );
+
+  // #then
+  expect(result).toEqual([
+    [["nono", "nono", "host"], ["host", "nono", "host"]],
+    [["host", "host", "host"], ["host", "host", "host"]],
+  ]);
+});
+
+test("sandboxed start plans preserve the full agent argv in every plan kind", () => {
+  // #given
+  const repo = { kind: "repo", machine: null, folder: "/code/project", main: "primary" };
+  const standalone = { kind: "space", machine: null, folder: "/notes", space: "scratch" };
+  const claude = ["claude", "--continue"];
+  const launcher = "/home/user/.local/bin/herdr-nono-run";
+
+  // #when
+  const plans = [
+    startPlan(repo, "worktree", claude, "nono", launcher),
+    startPlan(repo, "main", claude, "nono", launcher),
+    startPlan({ ...repo, main: null }, "main", claude, "nono", launcher),
+    startPlan(standalone, "worktree", claude, "nono", launcher),
+    startPlan(standalone, "main", claude, "nono", launcher),
+  ];
+
+  // #then
+  expect(plans).toEqual([
+    { kind: "worktree", props: { folder: "/code/project", machine: null, argv: [launcher, "claude", "--continue"] } },
+    { kind: "run", command: "tab.new", args: { space: "primary", folder: "/code/project", argv: [launcher, "claude", "--continue"] } },
+    { kind: "run", command: "space.new", args: { folder: "/code/project", machine: "", argv: [launcher, "claude", "--continue"] } },
+    { kind: "worktree", props: { space: "scratch", argv: [launcher, "claude", "--continue"] } },
+    { kind: "run", command: "tab.new", args: { space: "scratch", folder: "/notes", argv: [launcher, "claude", "--continue"] } },
+  ]);
+});
+
+test("explicit host start plans retain the original argv for every plan kind", () => {
+  // #given
+  const repo = { kind: "repo", machine: null, folder: "/code/project", main: "primary" };
+  const claude = ["claude", "--continue"];
+  const launcher = "/home/user/.local/bin/herdr-nono-run";
+
+  // #when
+  const plans = [
+    startPlan(repo, "worktree", claude, "host", launcher),
+    startPlan(repo, "main", claude, "host", launcher),
+    startPlan({ ...repo, main: null }, "main", claude, "host", launcher),
+  ];
+
+  // #then
+  expect(plans).toEqual([
+    { kind: "worktree", props: { folder: "/code/project", machine: null, argv: ["claude", "--continue"] } },
+    { kind: "run", command: "tab.new", args: { space: "primary", folder: "/code/project", argv: ["claude", "--continue"] } },
+    { kind: "run", command: "space.new", args: { folder: "/code/project", machine: "", argv: ["claude", "--continue"] } },
   ]);
 });
