@@ -236,3 +236,23 @@ a plugin event, or a `herdr` PATH wrapper for provenance.
 - Chezmoi changes are not live from this checkout. They become active only
   after this repository is committed, synced into chezmoi's source clone, and
   applied by the user.
+
+## Sandboxed agents
+
+The New agent palette's Sandbox switch cycles through `auto`, `nono`, and
+`host` with Tab. Auto uses nono for a new worktree and host for the primary
+checkout. Remote machines always use host. Each start button shows its result.
+
+On macOS, `herdr-nono-run` runs Claude with the `herdr-claude` nono profile,
+the worktree, the Git common directory, and the Herdr socket. The profile keeps
+network filtering and passes an environment allowlist. It does not grant the
+macOS keychain or inject Infisical secrets. Claude uses its file credentials;
+the GitHub configuration is readable.
+
+The launcher checks the sandbox before starting Claude. If that check fails,
+the terminal reports the reason as `Needs you`. Press Enter in that terminal
+to retry, or remove the agent to stop it. Closing the terminal stops nono and
+its child.
+
+This sandbox guards against mistakes, not a hostile agent. The granted Herdr
+socket lets a process start another terminal outside the sandbox.

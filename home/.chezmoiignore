@@ -64,6 +64,8 @@ Library/**
 .config/zed/**
 .config/herdr-app
 .config/herdr-app/**
+.config/nono/profiles/herdr-claude.json
+.local/bin/herdr-nono-run
 .chezmoiscripts/darwin
 .chezmoiscripts/darwin/**
 # Tailscale CLI wrapper requires the macOS app.

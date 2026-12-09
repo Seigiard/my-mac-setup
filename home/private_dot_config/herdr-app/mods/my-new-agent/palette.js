@@ -37,7 +37,9 @@ export function paletteRows(spaces, origins, query, current) {
   return { rows: filtered, selected: filtered.length ? Math.max(0, selected) : -1 };
 }
 
-export function startPlan(row, mode, claude) {
+export function startPlan(row, mode, claude, sandbox = "host", launcher) {
+  if (sandbox === "nono") claude = [launcher, ...claude];
+
   if (row.kind === "space") {
     if (mode === "worktree") return { kind: "worktree", props: { space: row.space, argv: claude } };
 
@@ -53,4 +55,14 @@ export function startPlan(row, mode, claude) {
   if (row.main !== null) return { kind: "run", command: "tab.new", args: { space: row.main, folder: row.folder, argv: claude } };
 
   return { kind: "run", command: "space.new", args: { folder: row.folder, machine: row.machine ?? "", argv: claude } };
+}
+
+export function nextSandbox(choice) {
+  return { auto: "nono", nono: "host", host: "auto" }[choice];
+}
+
+export function sandboxFor(row, mode, choice) {
+  if (row?.machine) return "host";
+
+  return choice === "auto" ? (mode === "worktree" ? "nono" : "host") : choice;
 }
