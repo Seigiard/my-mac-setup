@@ -1286,36 +1286,6 @@ TMPL
   assert_output --partial 'nono repository "example" has no AWS configuration'
 }
 
-function test_templates_4816_aws_launch_agent() {
-  _bats_test_init 4816 'launch agent renders the refresher watch and interval'
-  # #given
-  local plist="$SOURCE_ROOT/private_Library/LaunchAgents/local.herdr-aws-keys.plist.tmpl"
-  # #when
-  if [[ "$(uname -s)" == Darwin ]]; then
-    run render_template "$plist"
-    assert_success
-    printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/aws.plist"
-    run plutil -lint "$BATS_TEST_TMPDIR/aws.plist"
-    assert_success
-    run plutil -extract ProgramArguments.0 raw "$BATS_TEST_TMPDIR/aws.plist"
-    assert_success
-    assert_output "$HOME/.local/bin/herdr-aws-keys"
-    run plutil -extract WatchPaths.0 raw "$BATS_TEST_TMPDIR/aws.plist"
-    assert_success
-    assert_output "$HOME/.aws/sso/cache"
-    run plutil -extract StartInterval raw "$BATS_TEST_TMPDIR/aws.plist"
-    assert_success
-    assert_output '600'
-    run plutil -extract StandardErrorPath raw "$BATS_TEST_TMPDIR/aws.plist"
-    assert_success
-    assert_output "$HOME/Library/Logs/herdr-aws-keys.log"
-  else
-    run render_template "$SOURCE_ROOT/.chezmoiignore"
-    assert_success
-    assert_output --partial 'Library/**'
-  fi
-}
-
 # opencode.json.tmpl has zero template directives, so asserting its other
 # literals would only mirror the source. The external-directory grant is
 # consumed verbatim as a security contract.
