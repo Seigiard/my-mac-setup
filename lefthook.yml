@@ -19,3 +19,5 @@ pre-push:
       run: npm run lint:yaml
     - name: anti-slop
       run: npm run lint:anti-slop
+    - name: dead-code
+      run: npm run lint:dead-code

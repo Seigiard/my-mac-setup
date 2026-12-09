@@ -49,7 +49,7 @@ This is a single-context repository: domain vocabulary lives at the root and arc
 | `make test-suite`                                      | Post-apply suite against the already-applied `~/`; excludes `tests/bashunit/idempotent_test.sh` |
 | `make test-templates`                                  | Focused source-render tests in Docker; included in `make test-ubuntu`                           |
 | `make test-local`                                      | Diff this checkout's `home/` against the current home (dry-run, no changes)                     |
-| `make lint`                                            | `lint-anti-slop`, `lint-yaml` and `lint-shell` (shellcheck plus the bats assertion check)        |
+| `make lint`                                            | `lint-anti-slop`, `lint-dead-code` (fallow, config in `.fallowrc.json`), `lint-yaml` and `lint-shell` (shellcheck plus the bats assertion check) |
 | `make shell-ubuntu`                                    | Interactive shell in Ubuntu container                                                           |
 | `make build-docker`                                    | Build Docker image only                                                                         |
 | `make clean`                                           | Remove Docker resources                                                                         |

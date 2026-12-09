@@ -163,7 +163,7 @@ install-git-hooks:
 
 # tests/bashunit/*_test.sh: converted test bodies; shellcheck them when the
 # vocabulary is nativized.
-lint: lint-anti-slop lint-yaml lint-shell
+lint: lint-anti-slop lint-dead-code lint-yaml lint-shell
 
 lint-shell:
 	@echo "=== Running shellcheck ==="
@@ -176,6 +176,10 @@ lint-shell:
 .PHONY: lint-anti-slop
 lint-anti-slop:
 	npm run lint:anti-slop
+
+.PHONY: lint-dead-code
+lint-dead-code:
+	npm run lint:dead-code
 
 clean:
 	docker compose -f docker/docker-compose.yml down --rmi local --volumes --remove-orphans 2>/dev/null || true
