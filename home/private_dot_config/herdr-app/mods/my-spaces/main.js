@@ -11,7 +11,7 @@ import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration
 import { SAMPLE, readSample } from "./metrics.js";
 import { nextOrigins } from "./origins.js";
 import { createAttention } from "./attention.js";
-import { buildSidebar, needsYou, sandboxTag, setupFailed, workingFirst } from "./tree.js";
+import { buildSidebar, needsYou, setupFailed, workingFirst } from "./tree.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
 const NAME_X = 40;
@@ -671,8 +671,7 @@ export default class Spaces extends View {
 
         return this.agentRow(t, { address, status: a.status, program: a.program, focused: a.focused,
           name: `${address} · ${byId.get(a.space)?.w.name ?? a.space_name ?? ""}`,
-          doing: (a.status === "blocked" && terminal?.report?.msg) || agentTask({ ...a, ...terminal }) || a.program?.name || address,
-          sandbox: sandboxTag(terminal?.argv),
+          doing: agentTask({ ...a, ...terminal }) || a.program?.name || address,
           since: crew.meta[address]?.since, indent: BADGE_X, now: crew.now, attention: true,
           open: () => run("pane.focus", { pane: a.pane }) });
       }),
@@ -1006,8 +1005,7 @@ export default class Spaces extends View {
         program: a.program,
         focused: a.focused,
         name: a.address,
-        doing: (a.status === "blocked" && terminal?.report?.msg) || agentTask({ ...a, ...terminal }) || a.program?.name || a.address,
-        sandbox: sandboxTag(terminal?.argv),
+        doing: agentTask({ ...a, ...terminal }) || a.program?.name || a.address,
         since: meta[a.address]?.since,
         indent,
         now,
@@ -1043,7 +1041,7 @@ export default class Spaces extends View {
 
   // An agent: what it is doing, how long, and its state; its name under that.
   // sub: a sub-agent, one quiet line.
-  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false, pr = null, counts = null, setupFailed = false, subs = 0, attention = false, sandbox = "host" }) {
+  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false, pr = null, counts = null, setupFailed = false, subs = 0, attention = false }) {
     const row = h_flex()
       .id(`${attention ? "attention-agent" : "space-agent"}-${address}`)
       .py(sub ? 3 : 4)
@@ -1082,7 +1080,6 @@ export default class Spaces extends View {
         .child(h_flex().h(16).min_w(0).overflow_hidden().items_center().justify_between().gap(12).text_size(12).text_color(t.dim)
           .child(h_flex().flex_none().items_center().gap(5).children(dotted([
             name ? div().flex_none().child(name) : null,
-            div().flex_none().child(sandbox),
             setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
           ], t)))
           .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(5).children(dotted([

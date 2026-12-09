@@ -1,13 +1,12 @@
 import { View, div } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input, Scrollbar, ScrollHandle } from "gpui-base";
-import { spaces, panes, focused, shared, run, openOverlay, closeOverlay, props, theme, home } from "herdr";
-import { nextSandbox, paletteRows, sandboxFor, startPlan } from "./palette.js";
+import { spaces, panes, focused, shared, run, openOverlay, closeOverlay, props, theme } from "herdr";
+import { paletteRows, startPlan } from "./palette.js";
 
 export default class NewAgent extends View {
   init(_props, cx) {
     this.current = focused()?.space ?? null;
     this.text = "";
-    this.sandbox = "auto";
     this.handle = cx.focus_handle();
     this.input = InputState.new({ value: "", placeholder: "Search repositories and spaces" });
     this.inputFocused = true;
@@ -43,7 +42,7 @@ export default class NewAgent extends View {
     if (!row) return;
     const agents = shared("new-menu.agents")?.[row.machine ?? ""] ?? [];
     const claude = agents.find(agent => agent.key === "claude" && agent.installed)?.run ?? ["claude"];
-    const plan = startPlan(row, mode, claude, sandboxFor(row, mode, this.sandbox), `${home()}/.local/bin/herdr-nono-run`);
+    const plan = startPlan(row, mode, claude);
     closeOverlay(props().overlay);
 
     if (plan.kind === "worktree") openOverlay({ mod: "my-worktree", kind: "dialog", width: 460, height: 280, props: plan.props });
@@ -60,8 +59,7 @@ export default class NewAgent extends View {
 
     const { rows, selected } = this.list();
 
-    if (e.key === "tab") this.sandbox = nextSandbox(this.sandbox);
-    else if (e.key === "enter") this.start(rows[selected], e.modifiers.shift ? "main" : "worktree");
+    if (e.key === "enter") this.start(rows[selected], e.modifiers.shift ? "main" : "worktree");
     else if ((e.key === "down" || e.key === "up") && rows.length) this.selectedKey = rows[(selected + (e.key === "down" ? 1 : rows.length - 1)) % rows.length].key;
     else return;
     cx.stop_propagation();
@@ -110,11 +108,8 @@ export default class NewAgent extends View {
         .child(v_flex().id("agent-list").size_full().overflow_y_scroll().track_scroll(this.scroll).children(items)
           .when(rows.length === 0, el => el.child(div().p(10).text_color(t.dim).child("No matching spaces."))))
         .child(Scrollbar.vertical("agent-list").absolute().inset_0()))
-      .child(h_flex().items_center().gap(8)
-        .child(div().id("sandbox-choice").flex_1().text_color(t.dim).cursor_pointer()
-          .on_click((_e, cx) => { this.sandbox = nextSandbox(this.sandbox); cx.notify(); })
-          .child(`Sandbox: ${this.sandbox} · Tab`))
-        .child(button("start-main", `Start in main ⇧↵ · ${sandboxFor(rows[selected], "main", this.sandbox)}`, "main"))
-        .child(button("start-worktree", `Start in worktree ↵ · ${sandboxFor(rows[selected], "worktree", this.sandbox)}`, "worktree")));
+      .child(h_flex().justify_end().gap(8)
+        .child(button("start-main", "Start in main ⇧↵", "main"))
+        .child(button("start-worktree", "Start in worktree ↵", "worktree")));
   }
 }
