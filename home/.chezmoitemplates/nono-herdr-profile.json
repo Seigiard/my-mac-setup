@@ -28,8 +28,7 @@
     }
   },
   "environment": {
-    "allow_vars": {{ concat (list "PATH" "HOME" "USER" "LOGNAME" "SHELL" "PWD" "TMPDIR" "TERM" "TERM_PROGRAM" "TERM_PROGRAM_VERSION" "COLORTERM" "TERMINFO" "LANG" "LC_*" "TZ" "EDITOR" "VISUAL" "PAGER" "XDG_*" "MISE_*" "__MISE_*" "HOMEBREW_*" "HC_*" "HERDR_*" "CLAUDE_WORKTREE_SETUP_*" "OPENCODE_DISABLE_CLAUDE_CODE_SKILLS") (get $extra "allow_vars" | default list) | toJson }}{{ with get $extra "set_vars" }},
-    "set_vars": {{ . | toJson }}{{ end }}
+    "allow_vars": {{ concat (list "PATH" "HOME" "USER" "LOGNAME" "SHELL" "PWD" "TMPDIR" "TERM" "TERM_PROGRAM" "TERM_PROGRAM_VERSION" "COLORTERM" "TERMINFO" "LANG" "LC_*" "TZ" "EDITOR" "VISUAL" "PAGER" "XDG_*" "MISE_*" "__MISE_*" "HOMEBREW_*" "HC_*" "HERDR_*" "CLAUDE_WORKTREE_SETUP_*" "OPENCODE_DISABLE_CLAUDE_CODE_SKILLS") (get $extra "allow_vars" | default list) | toJson }}
   },
   "open_urls": { "allow_origins": ["https://api.membrane.agency"] }
 }

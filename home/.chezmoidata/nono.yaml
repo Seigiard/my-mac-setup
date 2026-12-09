@@ -1,9 +1,3 @@
 nono:
-  repos:
-    platform:
-      read: ["$HOME/.local/state/herdr-aws-keys"]
-      allow_domain: ["*.amazonaws.com"]
-      allow_vars: ["AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PAGER"]
-      set_vars:
-        AWS_CONFIG_FILE: "$HOME/.local/state/herdr-aws-keys/config"
-        AWS_SHARED_CREDENTIALS_FILE: "$HOME/.local/state/herdr-aws-keys/credentials"
+  # Example: project: {allow: ["$HOME/project-data"], allow_domain: ["example.org"]}
+  repos: {}
