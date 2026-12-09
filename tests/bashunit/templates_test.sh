@@ -1138,6 +1138,19 @@ PROBE
 # opencode.json.tmpl
 # ===========================================
 
+function test_templates_4805_herdr_nono_profile_allows_the_executor_host() {
+  _bats_test_init 4805 'Herdr nono profile renders JSON with the executor host'
+  # #given
+  local profile="$SOURCE_ROOT/private_dot_config/nono/profiles/herdr-claude.json.tmpl"
+  # #when
+  run render_template "$profile"
+  # #then
+  assert_success
+  run jq -r '.network.allow_domain[0]' <<< "$output"
+  assert_success
+  assert_output 'home.tailc9825c.ts.net'
+}
+
 # opencode.json.tmpl has zero template directives, so asserting its other
 # literals would only mirror the source. The external-directory grant is
 # consumed verbatim as a security contract.
