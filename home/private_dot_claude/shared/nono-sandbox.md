@@ -18,6 +18,8 @@ Every profile is rendered complete. A profile that `extends` another user profil
 2. Tell the user what was denied, which list of which entry would grant it (`read`, `allow`, `allow_domain`, an AWS service), and that the grant takes effect when the agent starts again: a running sandbox keeps the profile it started with.
 3. Continue with the work that does not need the grant. An agent that must have the access now is started by the user with the sandbox `host`.
 
+A setuid program cannot start in the sandbox on macOS, under any profile: `ps`, `top`, and `sudo` fail with `Operation not permitted` (`EPERM` from `posix_spawn`). No grant fixes it. A tool that needs one, such as a script that reads the process list with `ps`, runs outside the sandbox: report it and ask the user to start the agent with the sandbox `host`.
+
 ## AWS
 
 Only a repository whose data entry has `aws` reaches AWS, and only its listed profiles and services. nono signs the requests outside the sandbox; the keys in `$AWS_CONFIG_FILE` are placeholders.
