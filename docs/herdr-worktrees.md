@@ -264,7 +264,8 @@ To add a repository profile:
 
 1. Add its entry under `nono.repos` in `home/.chezmoidata/nono.yaml`. The
    optional lists `allow`, `allow_file`, `read`, `read_file`, `allow_domain`,
-   and `allow_vars` append grants to the base profile.
+   and `allow_vars` append grants to the base profile. The optional `set_vars`
+   map injects environment values.
 2. Create `home/private_dot_config/nono/profiles/herdr-claude-<repo>.json.tmpl`.
    Replace `example` below with the repository folder name:
 
@@ -280,6 +281,32 @@ does not inherit its listen ports, credentials, or open URLs. Profiles live in
 this repository, not the target repository, because an agent that can write its
 own profile could widen access on its next start. The base profile grants read
 access to `~/.bun` and read-write access to `~/.bun/install/cache`.
+
+### AWS keys for a repository
+
+The `platform` profile can read short-lived role keys in
+`~/.local/state/herdr-aws-keys`, not the AWS SSO token. The sandbox cannot read
+`~/.aws` or credentials for profiles not named in the profiles file. The SSO
+portal token stays outside because it can request roles for every account on
+the portal, not just the selected profiles.
+
+On macOS, create `~/.config/herdr-aws-keys/profiles` with one AWS profile name
+per line. Empty lines and lines beginning with `#` are ignored. Names can use
+letters, digits, `.`, `_`, and `-`. The file is private to the machine and is
+not managed by this repository. Removing a profile from the list removes its
+keys at the next run. Removing the list removes all the keys at the next run.
+
+After applying the configuration, load the job once:
+
+```sh
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.herdr-aws-keys.plist
+```
+
+The job refreshes the selected keys at load, after a change to the SSO cache,
+and every ten minutes. If a sign-in expires, that profile is omitted and AWS
+reports missing credentials or a missing profile. Sign in as usual; the job
+refreshes the files. A running agent needs no restart: AWS reads the files on
+each call. The job writes diagnostics to `~/Library/Logs/herdr-aws-keys.log`.
 
 ### Preflight
 
