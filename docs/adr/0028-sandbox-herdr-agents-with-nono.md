@@ -1,11 +1,36 @@
 ---
 title: Sandbox Herdr agents with nono
-status: accepted
+status: withdrawn
 date: 2026-12-09
 supersedes: []
 ---
 
 # ADR-0028: Sandbox Herdr agents with nono
+
+> **Withdrawn 2026-12-10.** The launcher, the profiles, the sandbox switch in
+> the new-agent palette, and the sandbox tag in the sidebar are removed. The
+> sandbox could not run the daily development loop of the `platform`
+> repository, so it did not give the control it was built for:
+>
+> - A setuid program does not start in the sandbox on macOS: `ps`, `top`,
+>   `sudo` fail with `Operation not permitted`, under every value of nono's
+>   `security.process_info_mode`. That repository's type check and its dev
+>   server both read the process list with `ps`.
+> - A connection to a local service, such as Postgres or Redis on the host,
+>   is refused.
+> - Docker is unreachable, and granting its socket would let a container
+>   mount any host path, the AWS configuration included.
+> - A value the AWS CLI signs locally, such as an RDS IAM token or a presigned
+>   URL, carries the placeholder keys: nono re-signs only requests that pass
+>   through its proxy.
+> - A new host needs a profile change and an agent restart. nono's terminal
+>   approval prompt overlays the Claude Code screen.
+>
+> What worked, for a later design: the environment allowlist, the Git common
+> directory grant, the Linear credential proxy, and AWS request signing
+> outside the sandbox for API calls. nono itself, the `nono-sandbox` skill,
+> and the pinned nono of the agents VM (ADR-0027) predate this decision and
+> stay.
 
 ## Context
 

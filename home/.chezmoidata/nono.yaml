@@ -1,9 +1,0 @@
-nono:
-  repos:
-    platform:
-      allow_vars: ["AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PAGER"]
-      aws:
-        profiles:
-          - { name: membrane-dev, region: eu-central-1 }
-          - { name: membrane-prod-db, region: eu-central-1 }
-        services: [sts, secretsmanager, rds, eks, monitoring, logs, s3, ecr]
