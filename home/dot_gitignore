@@ -6,7 +6,7 @@
 .LSOverride
 # The macOS folder-icon file is named "Icon" plus a carriage return. Git strips one
 # trailing CR, so the pattern ends in two. "Icon?" also matched folders like "Icons".
-Icon
+Icon
 
 # JetBrains
 .idea/
@@ -24,7 +24,7 @@ Icon
 .scratchpad/
 
 # Claude Code local state
-.claude/settings.local.json
+**/.claude/settings.local.json
 CLAUDE.local.md
 
 #pi
