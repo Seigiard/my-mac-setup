@@ -246,7 +246,10 @@ checkout. Remote machines always use host. Each start button shows its result.
 On macOS, `herdr-nono-run` runs Claude with the `herdr-claude` nono profile,
 the worktree, the Git common directory, and the Herdr socket. The profile keeps
 network filtering and passes an environment allowlist. It does not grant the
-macOS keychain or inject Infisical secrets. Claude uses its file credentials;
+macOS keychain or inject Infisical secrets. The one credential is Linear:
+nono's proxy adds the key to requests for `api.linear.app`, and the agent sees
+only a placeholder. The agent may listen on local port 3118 and open links to
+`https://api.membrane.agency`. Claude uses its file credentials;
 the GitHub configuration is readable.
 
 The launcher checks the sandbox before starting Claude. If that check fails,
