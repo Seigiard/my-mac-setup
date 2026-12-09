@@ -45,6 +45,32 @@ test("a focused finished agent stays in Done after the core marks it idle", () =
   expect(attention.statusOf(viewed)).toBe("done");
 });
 
+test("a finished agent stays in Done when focus and the core's idle arrive together", () => {
+  // #given
+  const attention = createAttention();
+  attention.observe([agent("finished", "done", false), agent("other", "idle", true)]);
+
+  // #when
+  const opened = agent("finished", "idle", true);
+  attention.observe([opened, agent("other", "idle", false)]);
+
+  // #then
+  expect(attention.statusOf(opened)).toBe("done");
+});
+
+test("an idle agent that was never finished stays idle when it is opened", () => {
+  // #given
+  const attention = createAttention();
+  attention.observe([agent("quiet", "idle", false), agent("other", "idle", true)]);
+
+  // #when
+  const opened = agent("quiet", "idle", true);
+  attention.observe([opened, agent("other", "idle", false)]);
+
+  // #then
+  expect(attention.statusOf(opened)).toBe("idle");
+});
+
 test("an unanswered question stays blocked when focus moves away", () => {
   // #given
   const attention = createAttention();
