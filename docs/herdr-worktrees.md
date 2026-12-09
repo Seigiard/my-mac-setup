@@ -246,7 +246,7 @@ checkout. Remote machines always use host. Each start button shows its result.
 On macOS, `herdr-nono-run` runs Claude with the `herdr-claude` nono profile,
 the worktree, the Git common directory, and the Herdr socket. The profile keeps
 network filtering and passes an environment allowlist. It does not grant the
-macOS keychain or inject Infisical secrets. For Linear,
+macOS keychain or inject Infisical secrets. The one credential is Linear:
 nono's proxy adds the key to requests for `api.linear.app`, and the agent sees
 only a placeholder. The agent may listen on local port 3118 and open links to
 `https://api.membrane.agency`. Claude uses its file credentials;
@@ -282,21 +282,31 @@ this repository, not the target repository, because an agent that can write its
 own profile could widen access on its next start. The base profile grants read
 access to `~/.bun` and read-write access to `~/.bun/install/cache`.
 
-### AWS for a repository
+### AWS keys for a repository
 
-The `platform` profile routes selected AWS services through nono's proxy.
-The agent signs with placeholder keys from its managed AWS config. Nono
-re-signs each request outside the sandbox using the selected host AWS profile.
-No real key enters the sandbox, and `~/.aws` stays closed.
+The `platform` profile can read short-lived role keys in
+`~/.local/state/herdr-aws-keys`, not the AWS SSO token. The sandbox cannot read
+`~/.aws` or credentials for profiles not named in the profiles file. The SSO
+portal token stays outside because it can request roles for every account on
+the portal, not just the selected profiles.
 
-The `aws` entry under `nono.repos.platform` in `home/.chezmoidata/nono.yaml`
-lists profiles as `name` and `region` pairs and names the allowed `services`.
-An unlisted service is refused. To allow it, add its service name to that list
-and apply the configuration. The S3 bucket and ECR API endpoints have special
-routes; other services use their standard regional endpoint.
+On macOS, create `~/.config/herdr-aws-keys/profiles` with one AWS profile name
+per line. Empty lines and lines beginning with `#` are ignored. Names can use
+letters, digits, `.`, `_`, and `-`. The file is private to the machine and is
+not managed by this repository. Removing a profile from the list removes its
+keys at the next run. Removing the list removes all the keys at the next run.
 
-When sign-in expires, the agent's AWS call returns `Bad Gateway`. The owner
-signs in as usual. The running agent does not need a restart.
+After applying the configuration, load the job once:
+
+```sh
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/local.herdr-aws-keys.plist
+```
+
+The job refreshes the selected keys at load, after a change to the SSO cache,
+and every ten minutes. If a sign-in expires, that profile is omitted and AWS
+reports missing credentials or a missing profile. Sign in as usual; the job
+refreshes the files. A running agent needs no restart: AWS reads the files on
+each call. The job writes diagnostics to `~/Library/Logs/herdr-aws-keys.log`.
 
 ### Preflight
 

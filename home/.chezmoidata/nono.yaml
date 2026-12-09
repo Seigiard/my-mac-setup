@@ -1,9 +1,9 @@
 nono:
   repos:
     platform:
+      read: ["$HOME/.local/state/herdr-aws-keys"]
+      allow_domain: ["*.amazonaws.com"]
       allow_vars: ["AWS_PROFILE", "AWS_REGION", "AWS_DEFAULT_REGION", "AWS_PAGER"]
-      aws:
-        profiles:
-          - { name: membrane-dev, region: eu-central-1 }
-          - { name: membrane-prod-db, region: eu-central-1 }
-        services: [sts, secretsmanager, rds, eks, monitoring, logs, s3, ecr]
+      set_vars:
+        AWS_CONFIG_FILE: "$HOME/.local/state/herdr-aws-keys/config"
+        AWS_SHARED_CREDENTIALS_FILE: "$HOME/.local/state/herdr-aws-keys/credentials"

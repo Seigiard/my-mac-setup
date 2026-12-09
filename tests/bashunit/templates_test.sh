@@ -1216,74 +1216,44 @@ function test_templates_4815_platform_profile_includes_aws_and_base() {
   run jq -c '[
     [.filesystem.allow[] | select(. == "$HOME/.claude")],
     [.filesystem.allow_file[] | select(. == "$HOME/.claude.json")],
-    [.filesystem.read[] | select(. == "$HOME/.bun" or . == "$HOME/.config/nono/aws")],
+    [.filesystem.read[] | select(. == "$HOME/.bun" or . == "$HOME/.local/state/herdr-aws-keys")],
     [.filesystem.read_file[] | select(. == "$HOME/.gitignore")],
-    [.network.allow_domain[] | select(. == "api.membrane.agency" or contains("amazonaws.com"))],
+    [.network.allow_domain[] | select(. == "api.membrane.agency" or . == "*.amazonaws.com")],
     [.environment.allow_vars[] | select(. == "HOME" or . == "AWS_PROFILE" or . == "AWS_REGION" or . == "AWS_DEFAULT_REGION" or . == "AWS_PAGER")],
-    .environment.set_vars,
-    .network.credentials,
-    [.network.credentials[1:][] as $name | .network.custom_credentials[$name] |
-      [$name, .upstream, .aws_auth.service,
-       (.aws_auth.profiles | {"AKIADF5F396D102CFF85": .AKIADF5F396D102CFF85, "AKIA6FB817D48EF48A21": .AKIA6FB817D48EF48A21})]],
-    .network.custom_credentials.linear.env_var
+    .environment.set_vars
   ]' <<< "$output"
   assert_success
-  assert_output '[["$HOME/.claude"],["$HOME/.claude.json"],["$HOME/.bun","$HOME/.config/nono/aws"],["$HOME/.gitignore"],["api.membrane.agency"],["HOME","AWS_PROFILE","AWS_REGION","AWS_DEFAULT_REGION","AWS_PAGER"],{"AWS_CONFIG_FILE":"$HOME/.config/nono/aws/platform.config","AWS_SHARED_CREDENTIALS_FILE":"$HOME/.config/nono/aws/none"},["linear","aws-sts","aws-secretsmanager","aws-rds","aws-eks","aws-monitoring","aws-logs","aws-s3","aws-s3-bucket","aws-ecr"],[["aws-sts","https://sts.*.amazonaws.com","sts",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-secretsmanager","https://secretsmanager.*.amazonaws.com","secretsmanager",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-rds","https://rds.*.amazonaws.com","rds",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-eks","https://eks.*.amazonaws.com","eks",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-monitoring","https://monitoring.*.amazonaws.com","monitoring",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-logs","https://logs.*.amazonaws.com","logs",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-s3","https://s3.*.amazonaws.com","s3",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-s3-bucket","https://*.s3.*.amazonaws.com","s3",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}],["aws-ecr","https://api.ecr.*.amazonaws.com","ecr",{"AKIADF5F396D102CFF85":"membrane-dev","AKIA6FB817D48EF48A21":"membrane-prod-db"}]],"LINEAR_API_KEY"]'
+  assert_output '[["$HOME/.claude"],["$HOME/.claude.json"],["$HOME/.bun","$HOME/.local/state/herdr-aws-keys"],["$HOME/.gitignore"],["api.membrane.agency","*.amazonaws.com"],["HOME","AWS_PROFILE","AWS_REGION","AWS_DEFAULT_REGION","AWS_PAGER"],{"AWS_CONFIG_FILE":"$HOME/.local/state/herdr-aws-keys/config","AWS_SHARED_CREDENTIALS_FILE":"$HOME/.local/state/herdr-aws-keys/credentials"}]'
 }
 
-function test_templates_4820_aws_config_matches_signer_profiles() {
-  _bats_test_init 4820 'AWS config profile ids match the signer profile'
+function test_templates_4816_aws_launch_agent() {
+  _bats_test_init 4816 'launch agent renders the refresher watch and interval'
   # #given
-  local profile="$SOURCE_ROOT/private_dot_config/nono/profiles/herdr-claude-platform.json.tmpl"
-  local config="$SOURCE_ROOT/private_dot_config/nono/aws/platform.config.tmpl"
+  local plist="$SOURCE_ROOT/private_Library/LaunchAgents/local.herdr-aws-keys.plist.tmpl"
   # #when
-  assert_file_exists "$config"
-  run render_template "$profile"
-  assert_success
-  printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/profile.json"
-  run render_template "$config"
-  assert_success
-  printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/aws.config"
-  run python3 - "$BATS_TEST_TMPDIR/profile.json" "$BATS_TEST_TMPDIR/aws.config" <<'PY'
-import configparser
-import json
-import re
-import sys
-
-with open(sys.argv[1]) as f:
-    profile = json.load(f)
-config = configparser.ConfigParser()
-config.read(sys.argv[2])
-expected = {"membrane-dev", "membrane-prod-db"}
-assert set(config.sections()) == {"profile " + name for name in expected}
-mapping = profile["network"]["custom_credentials"]["aws-sts"]["aws_auth"]["profiles"]
-assert set(mapping.values()) == expected
-for name in expected:
-    section = config["profile " + name]
-    key = section["aws_access_key_id"]
-    assert re.fullmatch(r"AKIA[A-Z0-9]{16}", key), key
-    assert mapping[key] == name
-    assert section["region"] == "eu-central-1"
-    assert section["aws_secret_access_key"] == "placeholder"
-print("matched")
-PY
-  # #then
-  assert_success
-  assert_output 'matched'
-}
-
-function test_templates_4821_aws_config_rejects_repository_without_aws() {
-  _bats_test_init 4821 'AWS config rejects a repository without AWS settings'
-  # #given
-  local fixture="$BATS_TEST_TMPDIR/aws-config.tmpl"
-  cat > "$fixture" <<'TMPL'
-{{ includeTemplate ".chezmoitemplates/nono-herdr-aws-config" (dict "name" "example" "repos" (dict "example" (dict))) }}
-TMPL
-  # #when
-  run render_template "$fixture"
-  # #then
-  assert_failure
-  assert_output --partial 'nono repository "example" has no AWS configuration'
+  if [[ "$(uname -s)" == Darwin ]]; then
+    run render_template "$plist"
+    assert_success
+    printf '%s\n' "$output" > "$BATS_TEST_TMPDIR/aws.plist"
+    run plutil -lint "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    run plutil -extract ProgramArguments.0 raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output "$HOME/.local/bin/herdr-aws-keys"
+    run plutil -extract WatchPaths.0 raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output "$HOME/.aws/sso/cache"
+    run plutil -extract StartInterval raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output '600'
+    run plutil -extract StandardErrorPath raw "$BATS_TEST_TMPDIR/aws.plist"
+    assert_success
+    assert_output "$HOME/Library/Logs/herdr-aws-keys.log"
+  else
+    run render_template "$SOURCE_ROOT/.chezmoiignore"
+    assert_success
+    assert_output --partial 'Library/**'
+  fi
 }
 
 # opencode.json.tmpl has zero template directives, so asserting its other

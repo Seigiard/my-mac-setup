@@ -1,1 +1,0 @@
-{{- printf "AKIA%s" (. | sha256sum | upper | trunc 16) -}}
