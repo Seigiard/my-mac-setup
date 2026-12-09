@@ -24,6 +24,7 @@ Only a repository whose data entry has `aws` reaches AWS, and only its listed pr
 
 - `Bad Gateway` from an `aws` command means the user's AWS sign-in has expired. Ask the user to run `aws sso login --profile <profile>`, then repeat the command; the sandbox needs no restart.
 - `Failed to connect to proxy URL` from an `aws` command means the service is outside the profile's `aws.services`.
+- A command that signs on the spot, with no request to AWS, returns a value signed by the placeholder keys, which AWS rejects: `aws rds generate-db-auth-token`, a presigned S3 URL. Work that needs one, such as a query against a database behind IAM authentication, runs outside the sandbox: ask the user to start the agent with the sandbox `host`.
 
 ## Other credentials
 
