@@ -175,20 +175,3 @@ function test_herdr_nono_4808_unsafe_repository_name_uses_default_profile() {
     CALL run -s --profile herdr-claude --allow-cwd --allow "$common" --allow-unix-socket "$NONO_HOME/.local/state/herdr-core/default/default.sock" -- /usr/bin/true \
     CALL run -s --profile herdr-claude --allow-cwd --allow "$common" --allow-unix-socket "$NONO_HOME/.local/state/herdr-core/default/default.sock" -- claude --continue)"
 }
-
-function test_herdr_nono_4809_started_program_sees_its_profile_name() {
-  _bats_test_init 4809 'the started program sees the name of its sandbox profile'
-  # #given
-  prepare_profile_repo
-  mkdir -p "$BATS_TEST_TMPDIR/plain"
-  # #when
-  run launch_nono "$BATS_TEST_TMPDIR/project" /usr/bin/printenv HERDR_NONO_PROFILE
-  # #then
-  assert_success
-  assert_output 'herdr-claude-project'
-  # #when
-  run launch_nono "$BATS_TEST_TMPDIR/plain" /usr/bin/printenv HERDR_NONO_PROFILE
-  # #then
-  assert_success
-  assert_output 'herdr-claude'
-}

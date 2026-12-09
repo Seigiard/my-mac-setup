@@ -15,7 +15,6 @@ if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); 
     esac
   fi
 fi
-export HERDR_NONO_PROFILE="$profile"
 args=(run -s --profile "$profile" --allow-cwd)
 if [ -n "${common:-}" ]; then args+=(--allow "$common"); fi
 args+=(--allow-unix-socket "$HOME/.local/state/herdr-core/default/default.sock" --)
