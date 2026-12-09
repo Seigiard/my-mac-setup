@@ -7,6 +7,8 @@ supersedes: []
 
 # ADR-0008: Make Herdr the owner of interactive worktrees
 
+> 2026-12-09: The worktree-identity component was removed at the owner's request.
+
 ## Context
 
 Interactive worktree lifecycle crosses Git, Herdr, shell tooling, plugins, and

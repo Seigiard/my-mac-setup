@@ -144,10 +144,8 @@ close_inherited_descriptors() {
 ```
 
 **2. Close the descriptors in the process that becomes the worker, never in the
-launcher.** The launcher subshell still needs its own descriptors to reach `exec`. In
-`home/dot_local/bin/executable_herdr-worktree-identity` the closure runs at line 1010,
-inside validated `--worker` mode after argument parsing — not in `detach_worker`
-(lines 971–988), which only sets up the session and redirects stdio. `executable_herdr-pane-labels`
+launcher.** The launcher subshell still needs its own descriptors to reach `exec`.
+`executable_herdr-pane-labels`
 (lines 271–280) and the shared `home/dot_local/lib/herdr-process.sh` (lines 7–16, sourced
 by `herdr-child-watcher.sh:117`) carry the identical helper for the same reason.
 
@@ -309,7 +307,7 @@ original CI failure flaky in the first place. A negative control under `trap '' 
 - `docs/solutions/architecture-patterns/child-initiated-callback-over-in-turn-supervision.md` —
   why `herdr-child` runs detached watchers at all.
 - Source anchors in the current tree: `home/dot_local/lib/herdr-child-watcher.sh`,
-  `home/dot_local/lib/herdr-child-supervision.sh`, `home/dot_local/bin/executable_herdr-worktree-identity`,
+  `home/dot_local/lib/herdr-child-supervision.sh`,
   `home/dot_local/bin/executable_herdr-pane-labels`, `home/dot_local/bin/executable_herdr-peer-alias`,
   `tests/run-post-apply.sh`, `tests/bashunit/test-dsl.bash`,
   `tests/bashunit/herdr_child_descriptor_probe_test.sh`,
