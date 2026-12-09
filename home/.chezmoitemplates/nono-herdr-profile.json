@@ -1,0 +1,34 @@
+{{- $source := include "modify_dot_claude.json" -}}
+{{- $url := regexFind `"homelab-executor": \{ "type": "http", "url": "https://[^/"]+` $source -}}
+{{- if not $url }}{{ fail "homelab-executor HTTPS URL not found" }}{{ end -}}
+{{- $host := regexReplaceAll `^.*https://([^/:]+)(:[0-9]+)?$` $url `${1}` -}}
+{{- $extra := .extra | default dict -}}
+{
+  "meta": { "name": {{ .name | toJson }}, "description": {{ .description | toJson }} },
+  "extends": "mise-dev",
+  "groups": { "include": ["git_config"] },
+  "workdir": { "access": "readwrite" },
+  "filesystem": {
+    "allow": {{ concat (list "$HOME/.claude" "$HOME/.bun/install/cache") (get $extra "allow" | default list) | toJson }},
+    "allow_file": {{ concat (list "$HOME/.claude.json") (get $extra "allow_file" | default list) | toJson }},
+    "read": {{ concat (list "$HOME/.local/bin" "$HOME/.local/lib" "$HOME/.local/share/herdr-core" "$HOME/.agents" "$HOME/.config/herdr-worktree-setup" "$HOME/Applications/Herdr.app" "$HOME/.config/gh" "$HOME/.bun") (get $extra "read" | default list) | toJson }},
+    "read_file": {{ concat (list "$HOME/.gitconfig-macos" "$HOME/.gitignore") (get $extra "read_file" | default list) | toJson }}
+  },
+  "network": {
+    "allow_domain": {{ concat (list $host "api.membrane.agency") (get $extra "allow_domain" | default list) | toJson }},
+    "listen_port": [3118],
+    "credentials": ["linear"],
+    "custom_credentials": {
+      "linear": {
+        "upstream": "https://api.linear.app",
+        "credential_key": "env://LINEAR_API_KEY",
+        "env_var": "LINEAR_API_KEY",
+        "credential_format": "{}"
+      }
+    }
+  },
+  "environment": {
+    "allow_vars": {{ concat (list "PATH" "HOME" "USER" "LOGNAME" "SHELL" "PWD" "TMPDIR" "TERM" "TERM_PROGRAM" "TERM_PROGRAM_VERSION" "COLORTERM" "TERMINFO" "LANG" "LC_*" "TZ" "EDITOR" "VISUAL" "PAGER" "XDG_*" "MISE_*" "__MISE_*" "HOMEBREW_*" "HC_*" "HERDR_*" "CLAUDE_WORKTREE_SETUP_*" "OPENCODE_DISABLE_CLAUDE_CODE_SKILLS") (get $extra "allow_vars" | default list) | toJson }}
+  },
+  "open_urls": { "allow_origins": ["https://api.membrane.agency"] }
+}

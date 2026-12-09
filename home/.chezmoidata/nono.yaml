@@ -1,0 +1,3 @@
+nono:
+  # Example: project: {allow: ["$HOME/project-data"], allow_domain: ["example.org"]}
+  repos: {}

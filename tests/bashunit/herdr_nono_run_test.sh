@@ -119,3 +119,59 @@ assert reason in data[:match.start()] + data[match.end():], repr(data)
   assert_equal "$(cat "$NONO_LOG")" ''
   assert_file_not_exists "$BATS_TEST_TMPDIR/agent.log"
 }
+
+assert_repository_profile_calls() {
+  local directory="$1" common="$2"
+  run launch_nono "$directory" claude --continue
+  assert_success
+  assert_equal "$(cat "$NONO_LOG")" "$(printf '%s\n' \
+    CALL run -s --profile herdr-claude-project --allow-cwd --allow "$common" --allow-unix-socket "$NONO_HOME/.local/state/herdr-core/default/default.sock" -- /usr/bin/true \
+    CALL run -s --profile herdr-claude-project --allow-cwd --allow "$common" --allow-unix-socket "$NONO_HOME/.local/state/herdr-core/default/default.sock" -- claude --continue)"
+}
+
+prepare_profile_repo() {
+  mkdir -p "$BATS_TEST_TMPDIR/project" "$NONO_HOME/.config/nono/profiles"
+  git -C "$BATS_TEST_TMPDIR/project" init -q
+  git -C "$BATS_TEST_TMPDIR/project" -c user.name=Test -c user.email=test@example.invalid commit -qm initial --allow-empty
+  : > "$NONO_HOME/.config/nono/profiles/herdr-claude-project.json"
+}
+
+function test_herdr_nono_4806_primary_checkout_selects_repository_profile() {
+  _bats_test_init 4806 'primary checkout selects repository profile for both calls'
+  # #given
+  prepare_profile_repo
+  local common
+  common="$(git -C "$BATS_TEST_TMPDIR/project" rev-parse --path-format=absolute --git-common-dir)"
+  # #when
+  # #then
+  assert_repository_profile_calls "$BATS_TEST_TMPDIR/project" "$common"
+}
+
+function test_herdr_nono_4807_linked_worktree_selects_primary_repository_profile() {
+  _bats_test_init 4807 'linked worktree selects primary repository profile for both calls'
+  # #given
+  prepare_profile_repo
+  git -C "$BATS_TEST_TMPDIR/project" worktree add -q -b linked "$BATS_TEST_TMPDIR/other-name"
+  local common
+  common="$(git -C "$BATS_TEST_TMPDIR/other-name" rev-parse --path-format=absolute --git-common-dir)"
+  # #when
+  # #then
+  assert_repository_profile_calls "$BATS_TEST_TMPDIR/other-name" "$common"
+}
+
+function test_herdr_nono_4808_unsafe_repository_name_uses_default_profile() {
+  _bats_test_init 4808 'unsafe repository name uses default profile even when a matching file exists'
+  # #given
+  local repo="$BATS_TEST_TMPDIR/unsafe name" common
+  mkdir -p "$repo" "$NONO_HOME/.config/nono/profiles"
+  git -C "$repo" init -q
+  : > "$NONO_HOME/.config/nono/profiles/herdr-claude-unsafe name.json"
+  common="$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)"
+  # #when
+  run launch_nono "$repo" claude --continue
+  # #then
+  assert_success
+  assert_equal "$(cat "$NONO_LOG")" "$(printf '%s\n' \
+    CALL run -s --profile herdr-claude --allow-cwd --allow "$common" --allow-unix-socket "$NONO_HOME/.local/state/herdr-core/default/default.sock" -- /usr/bin/true \
+    CALL run -s --profile herdr-claude --allow-cwd --allow "$common" --allow-unix-socket "$NONO_HOME/.local/state/herdr-core/default/default.sock" -- claude --continue)"
+}

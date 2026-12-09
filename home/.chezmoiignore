@@ -64,7 +64,8 @@ Library/**
 .config/zed/**
 .config/herdr-app
 .config/herdr-app/**
-.config/nono/profiles/herdr-claude.json
+.config/nono
+.config/nono/**
 .local/bin/herdr-nono-run
 .chezmoiscripts/darwin
 .chezmoiscripts/darwin/**

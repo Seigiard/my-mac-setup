@@ -1149,6 +1149,60 @@ function test_templates_4805_herdr_nono_profile_allows_the_executor_host() {
   run jq -r '.network.allow_domain[0]' <<< "$output"
   assert_success
   assert_output 'home.tailc9825c.ts.net'
+  run render_template "$profile"
+  assert_success
+  run jq -c '[(.filesystem.read | any(. == "$HOME/.bun")), (.filesystem.allow | any(. == "$HOME/.bun/install/cache")), .network.listen_port, .network.credentials, .open_urls.allow_origins]' <<< "$output"
+  assert_success
+  assert_output '[true,true,[3118],["linear"],["https://api.membrane.agency"]]'
+}
+
+function test_templates_4806_repository_nono_profile_contains_base_and_extras() {
+  _bats_test_init 4806 'repository nono profile contains base and extras'
+  # #given
+  local fixture="$BATS_TEST_TMPDIR/repository-profile.tmpl"
+  cat > "$fixture" <<'TMPL'
+{{ includeTemplate ".chezmoitemplates/nono-herdr-profile.json" (dict "name" "herdr-claude-example" "description" "Example repository" "extra" (dict "allow" (list "$HOME/extra-write") "allow_file" (list "$HOME/extra-file") "read" (list "$HOME/extra-read") "read_file" (list "$HOME/extra-read-file") "allow_domain" (list "extra.example.org") "allow_vars" (list "EXTRA_VAR"))) }}
+TMPL
+  # #when
+  run render_template "$fixture"
+  # #then
+  assert_success
+  run jq -c '[
+    .meta.name,
+    [.filesystem.allow[] | select(. == "$HOME/.claude" or . == "$HOME/extra-write")],
+    [.filesystem.allow_file[] | select(. == "$HOME/.claude.json" or . == "$HOME/extra-file")],
+    [.filesystem.read[] | select(. == "$HOME/.bun" or . == "$HOME/extra-read")],
+    [.filesystem.read_file[] | select(. == "$HOME/.gitignore" or . == "$HOME/extra-read-file")],
+    [.network.allow_domain[] | select(. == "api.membrane.agency" or . == "extra.example.org")],
+    [.environment.allow_vars[] | select(. == "HOME" or . == "EXTRA_VAR")],
+    .network.listen_port, .network.credentials, .network.custom_credentials.linear.env_var, .open_urls.allow_origins
+  ]' <<< "$output"
+  assert_success
+  assert_output '["herdr-claude-example",["$HOME/.claude","$HOME/extra-write"],["$HOME/.claude.json","$HOME/extra-file"],["$HOME/.bun","$HOME/extra-read"],["$HOME/.gitignore","$HOME/extra-read-file"],["api.membrane.agency","extra.example.org"],["HOME","EXTRA_VAR"],[3118],["linear"],"LINEAR_API_KEY",["https://api.membrane.agency"]]'
+}
+
+function test_templates_4807_unknown_repository_nono_profile_fails_render() {
+  _bats_test_init 4807 'unknown repository nono profile fails render'
+  # #given
+  local fixture="$BATS_TEST_TMPDIR/repository-profile.tmpl"
+  cat > "$fixture" <<'TMPL'
+{{ includeTemplate ".chezmoitemplates/nono-herdr-repository.json" (dict "name" "example" "repos" (dict "example" (dict "read" (list "$HOME/extra-read")))) }}
+TMPL
+  run render_template "$fixture"
+  assert_success
+  run jq -c '[.meta.name, [.filesystem.read[] | select(. == "$HOME/.bun" or . == "$HOME/extra-read")]]' <<< "$output"
+  assert_success
+  assert_output '["herdr-claude-example",["$HOME/.bun","$HOME/extra-read"]]'
+  cat > "$fixture" <<'TMPL'
+{{- $repo := "missing-project" -}}
+{{ includeTemplate ".chezmoitemplates/nono-herdr-repository.json"
+   (dict "name" $repo "repos" .nono.repos) }}
+TMPL
+  # #when
+  run render_template "$fixture"
+  # #then
+  assert_failure
+  assert_output --partial 'nono repository "missing-project" not configured'
 }
 
 # opencode.json.tmpl has zero template directives, so asserting its other

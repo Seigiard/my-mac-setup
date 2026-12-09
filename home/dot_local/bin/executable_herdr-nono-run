@@ -1,9 +1,22 @@
 #!/bin/bash
 
-args=(run -s --profile herdr-claude --allow-cwd)
+profile=herdr-claude
 if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
-  args+=(--allow "$common")
+  if [ "${common##*/}" = .git ] && [ "$(git rev-parse --is-bare-repository 2>/dev/null)" = false ]; then
+    repo=${common%/*}
+    repo=${repo##*/}
+    case "$repo" in
+      ''|*[!A-Za-z0-9._-]*) ;;
+      *)
+        if [ -f "$HOME/.config/nono/profiles/herdr-claude-$repo.json" ]; then
+          profile="herdr-claude-$repo"
+        fi
+        ;;
+    esac
+  fi
 fi
+args=(run -s --profile "$profile" --allow-cwd)
+if [ -n "${common:-}" ]; then args+=(--allow "$common"); fi
 args+=(--allow-unix-socket "$HOME/.local/state/herdr-core/default/default.sock" --)
 
 reported=0
