@@ -1,0 +1,63 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  // Hosts load these files by path (Herdr mods, Claude hooks, Pi and OpenCode
+  // plugins, Finicky), and bun runs the tests by glob.
+  "entry": [
+    "home/dot_finicky.js",
+    "home/dot_local/lib/agent-hooks/claude.ts",
+    "home/dot_pi/private_agent/extensions/*.ts",
+    "home/dot_pi/private_agent/extensions/*/index.ts",
+    "home/private_dot_agents/skills/*/assets/*.js",
+    "home/private_dot_claude/shared/render-kit/*.css",
+    "home/private_dot_config/herdr-app/mods/*/main.js",
+    "home/private_dot_config/opencode/plugins/*.ts",
+    "tests/**/*.test.ts",
+    "tests/fixtures/pi-brew-lock-contender.ts"
+  ],
+  // Pi and OpenCode import these from the deployed ~/.local/lib/agent-hooks
+  // through a computed path that static analysis cannot follow.
+  "dynamicallyLoaded": [
+    "home/dot_local/lib/agent-hooks/index.ts",
+    "home/dot_local/lib/agent-hooks/local-instructions.ts",
+    "home/dot_local/lib/agent-hooks/selfcheck.ts",
+    "home/dot_local/lib/agent-hooks/worktree-setup.ts"
+  ],
+  // browsers/ is not managed by chezmoi; tools/oxlint/anti-slop is vendored
+  // upstream code owned by the install-anti-slop skill. The Herdr mods import
+  // home/.chezmoitemplates/herdr-mod-shared.js as ./shared.js only after
+  // chezmoi renders it, so its exports cannot be traced to their users.
+  "ignorePatterns": [
+    "browsers/**",
+    "home/.chezmoitemplates/**",
+    "tools/oxlint/anti-slop/**"
+  ],
+  // The host apps provide these modules at runtime; @oxlint/plugins is
+  // imported only by the vendored plugin.
+  "ignoreDependencies": [
+    "@earendil-works/pi-coding-agent",
+    "@opencode/ai",
+    "@opencode/plugin",
+    "@oxlint/plugins",
+    "gpui-base",
+    "gpui-kit",
+    "herdr"
+  ],
+  "ignoreBinaries": ["codex"],
+  // shared.js is rendered by chezmoi from shared.js.tmpl at apply time.
+  "ignoreUnresolvedImports": [
+    "./shared.js",
+    "/Applications/Finicky.app/**"
+  ],
+  // The test imports these pure helpers through an overridable path.
+  "ignoreExports": [
+    {
+      "file": "home/private_dot_config/herdr-app/mods/my-spaces/metrics.js",
+      "exports": ["parseLinuxMem", "cpuFromProcStat", "parseDarwinMem", "darwinCpu"]
+    }
+  ],
+  "rules": {
+    // The root package.json holds lint tooling only. Deployed code declares
+    // its runtime dependencies in its own package.json under home/.
+    "dev-dependencies-in-production": "off"
+  }
+}

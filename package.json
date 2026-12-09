@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "lint:anti-slop": "oxlint .",
+    "lint:dead-code": "fallow dead-code --quiet",
     "lint:frontmatter": "remark-lint-frontmatter-validation --frontmatter yaml '**/*.md' '!**/node_modules/**' '!.worktrees/**' '!.claude/worktrees/**' '!.context/**' '!archive/**'",
     "lint:yaml-files": "eslint '**/*.{yaml,yml}'",
     "lint:yaml": "npm run lint:frontmatter && npm run lint:yaml-files",
@@ -14,9 +15,10 @@
     "@oxlint/plugins": "1.87.0",
     "eslint": "10.12.0",
     "eslint-plugin-yml": "3.8.1",
+    "fallow": "3.56.0",
     "lefthook": "2.2.1",
-    "remark-lint-frontmatter-validation": "1.0.4",
     "oxlint": "1.87.0",
+    "remark-lint-frontmatter-validation": "1.0.4",
     "zod": "4.3.6"
   }
 }

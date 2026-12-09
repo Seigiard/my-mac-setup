@@ -8,7 +8,7 @@
 
 import type { ClientId, EventPayload, ToolKind, ToolEventValue } from "../../../home/dot_local/lib/agent-hooks/types.ts";
 
-export type DialectFixture = {
+type DialectFixture = {
   name: string;
   tool: ToolKind;
   payload: Partial<EventPayload>;
@@ -146,7 +146,7 @@ export function fixture(name: string): DialectFixture {
 // one client from silently diverging. The rest of each text is prose for a
 // human reader; only the prefix is machine-load-bearing.
 
-export type PolicyFixture = {
+type PolicyFixture = {
   name: string;
   policy: string;
   tool: ToolKind;
@@ -203,10 +203,10 @@ function zshFixture(
 
 const FFF_BARE_QUERY = "KnowledgeContextField console";
 
-export const WEBFETCH_HINT_TEXT =
+const WEBFETCH_HINT_TEXT =
   "Reminder: /markdown-new returns cleaner markdown for this URL, needs no API key, and handles JS-heavy pages that WebFetch renders as an empty shell. Keep WebFetch only if the skill already failed on this page or the content is plain HTML.";
 
-export const AGENT_DOC_HINT_TEXT =
+const AGENT_DOC_HINT_TEXT =
   "Reminder: this file is a document an agent reads, so the `writing-for-agents` skill governs its prose. Read the skill before writing or rewriting prose here. Skip it for an edit that touches no prose: a rename, a path fix, a frontmatter field.";
 
 // The first four allow fixtures are quoted-data false blocks from the recovered
