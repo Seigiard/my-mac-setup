@@ -136,19 +136,20 @@ function prLabel(state) {
   return { merged: "MERGED", closed: "CLOSED", draft: "DRAFT" }[state] ?? null;
 }
 
-// An approved pull request shows a heavy check mark instead of a word of its own:
-// it replaces the light ✓ of passing checks, and follows the mark of pending
-// or failing ones ("…✔ 21/25", "✗✔ 3/25").
+// Approval never shows as a word. An approved pull request whose checks pass,
+// or that has none, gets the heavy check in place of the light ✓; while checks
+// run or after they fail, their own mark stands alone ("… 21/25", "✗ 3/25").
 const APPROVED_MARK = "✔";
 
-// The checks' parts: their state's mark, whether the heavy check follows it,
-// and the count. Null when there is nothing to show.
+// The checks' parts: their state's mark, or the heavy check in its place, and
+// the count. Null when there is nothing to show.
 function checksLabel(checks, approved) {
-  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? { mark: "", approved, count: "" } : null;
-  const mark = { fail: "✗", pending: "…", pass: approved ? "" : "✓" }[checks.state] ?? "";
+  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? { mark: "", approved: true, count: "" } : null;
+  const heavy = approved && checks.state === "pass";
+  const mark = heavy ? "" : { fail: "✗", pending: "…", pass: "✓" }[checks.state] ?? "";
   const numerator = checks.state === "fail" ? checks.fail : checks.pass;
 
-  return { mark, approved, count: `${numerator}/${checks.relevant}` };
+  return { mark, approved: heavy, count: `${numerator}/${checks.relevant}` };
 }
 
 function reviewLabel(review) {
