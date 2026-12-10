@@ -14,9 +14,22 @@ import { createAttention } from "./attention.js";
 import { buildSidebar, needsYou, setupFailed, workingFirst } from "./tree.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
-const NAME_X = 40;
+// EDGE: a row's padding on both sides.
+const EDGE = 6;
 
-const BADGE_X = 12;
+const BADGE_X = EDGE;
+
+const BADGE_W = 20;
+
+// One gutter everywhere: the edge, the gap after a badge, and the space
+// between the last visible mark and the right edge.
+const NAME_X = BADGE_X + BADGE_W + EDGE;
+
+// A 22 px icon button holds a 14 px icon; a row ending in one pulls its
+// padding in by the difference, so the icon, not the button, sits on EDGE.
+const BUTTON = 22;
+
+const BUTTON_PR = EDGE - (BUTTON - 14) / 2;
 
 // Agents and worktrees start under the middle of their space's badge.
 const CHILD_X = BADGE_X + 10;
@@ -27,6 +40,24 @@ const ICON = 13;
 const ICON_GAP = NAME_X - CHILD_X - ICON;
 
 const STEP = 14;
+
+// A machine header's fold arrow and icon, before its name on the name column.
+const FOLD_W = 11;
+
+const MACHINE_ICON = 14;
+
+// A row's state glyph sits at the right of a slot this wide, its mark on the edge.
+const GLYPH = 14;
+
+// The type scale: every text size and weight the sidebar draws.
+const TEXT = { body: 13, meta: 12, small: 11, tiny: 10 };
+
+const WEIGHT = { semibold: 600, bold: 700 };
+
+// The spacing scale: every padding, margin and gap that is not on the grid above.
+const SPACE = { hair: 1, xs: 2, sm: 4, md: 6, lg: 8, xl: 12 };
+
+const RADIUS = { sm: 4, md: 6, lg: 8 };
 
 // A machine header's icon, a file in this mod's folder. A name listed here wins;
 // other names match the rule my-agents uses: a Mac is a laptop, the rest are servers.
@@ -663,7 +694,7 @@ export default class Spaces extends View {
     const attention = needsYou(order.map((address) => byAgent.get(address)).filter(Boolean));
 
     const attentionRows = !collapsed && attention.length ? [
-      div().h(28).pl(NAME_X).flex_none().font_weight(700).text_color(t.blocked).child("Needs you"),
+      div().h(28).pl(NAME_X).flex_none().font_weight(WEIGHT.bold).text_color(t.blocked).child("Needs you"),
       ...attention.map((address) => {
         const a = byAgent.get(address);
         const terminal = crew.byAddress.get(address);
@@ -697,11 +728,11 @@ export default class Spaces extends View {
       const representative = byId.get(group.main ?? group.rows[0].space);
       const badge = { ...representative.w, name: group.name };
 
-      const bar = h_flex().id(`repo-${group.repo}`).h(30).pl(BADGE_X).pr(12).flex_none().items_center()
-        .child(this.badge(badge, t).mr(8))
-        .child(div().flex_1().min_w(0).truncate().font_weight(700).text_color(t.foreground).child(group.name))
+      const bar = h_flex().id(`repo-${group.repo}`).h(30).pl(BADGE_X).pr(BUTTON_PR).flex_none().items_center()
+        .child(this.badge(badge, t).mr(EDGE))
+        .child(div().flex_1().min_w(0).truncate().font_weight(WEIGHT.bold).text_color(t.foreground).child(group.name))
         .on_mouse_down("right", () => { if (group.main) this.menu(byId.get(group.main).w); })
-        .child(div().id(`repo-home-${group.repo}`).size(22).flex_none().flex().items_center().justify_center().rounded(5).text_color(t.dim)
+        .child(div().id(`repo-home-${group.repo}`).size(BUTTON).flex_none().flex().items_center().justify_center().rounded(RADIUS.md).text_color(t.dim)
           .hover((el) => el.bg(t.hover).text_color(t.foreground)).tooltip("Open primary checkout")
           .on_click(() => group.main ? run("space.select", { id: group.main }) : run("space.new", { folder: group.folder, machine: group.machine ?? "" }))
           .child(svg("mods/workspace-chrome/terminal.svg").size(14)));
@@ -746,7 +777,7 @@ export default class Spaces extends View {
         || spaces().some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
 
-    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.text_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
+    const loadingRow = m => div().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.text_center()).text_size(TEXT.meta).text_color(t.dim).child(collapsed ? "…" : "Loading…");
 
     if (!remote.length) return loading(null) && !rows.length ? [loadingRow(null)] : drawMine(rows);
     const machineNames = [null, ...remote];
@@ -769,42 +800,42 @@ export default class Spaces extends View {
 
       const tag = m ?? "local";
       const newSpace = () => run("space.new", { machine: m ?? "" });
-      const icon = svg(machineIcon(m)).size(14).flex_none().text_color(t.dim);
-      const dot = div().size(8).rounded(4).flex_none().bg(m && connected ? t.ansi2 : t.dim);
+      const icon = svg(machineIcon(m)).size(MACHINE_ICON).flex_none().text_color(t.dim);
+      const dot = div().size(8).rounded_full().flex_none().bg(m && connected ? t.ansi2 : t.dim);
       const meters = connected ? this.meters(m, t) : null;
 
       const bar = h_flex().id(`machine-${tag}`).flex_none().items_center()
         .cursor_pointer().hover(s => s.bg(t.chrome)).on_click(toggle);
 
       const line = collapsed
-        ? bar.h(28).gap(5).justify_center().child(icon).child(dot)
-        : bar.h(30).pl(2).pr(12)
-          .child(div().w(11).flex_none().text_size(10).text_center().text_color(t.dim).child(folded ? "▸" : "▾"))
-          .child(icon.ml(2).mr(11))
-          .child(div().flex_1().min_w(0).truncate().font_weight(700).text_color(t.muted ?? t.dim).child(m ?? "This computer"))
+        ? bar.h(28).gap(SPACE.sm).justify_center().child(icon).child(dot)
+        : bar.h(30).pl(SPACE.xs).pr(EDGE)
+          .child(div().w(FOLD_W).flex_none().text_size(TEXT.tiny).text_center().text_color(t.dim).child(folded ? "▸" : "▾"))
+          .child(icon.ml(SPACE.xs).mr(NAME_X - SPACE.xs - FOLD_W - SPACE.xs - MACHINE_ICON))
+          .child(div().flex_1().min_w(0).truncate().font_weight(WEIGHT.bold).text_color(t.muted ?? t.dim).child(m ?? "This computer"))
           .when(Boolean(meters), el => el.child(meters))
-          .when(!connected && !rebuilt, el => el.child(div().flex_none().ml(8).text_size(12).text_color(t.dim).child((machine?.state ?? "asleep").replace(/_/g, " "))))
-          .when(rebuilt, el => el.child(h_flex().flex_none().ml(8).gap(3).items_center().text_size(12).text_color(t.dim)
+          .when(!connected && !rebuilt, el => el.child(div().flex_none().ml(SPACE.lg).text_size(TEXT.meta).text_color(t.dim).child((machine?.state ?? "asleep").replace(/_/g, " "))))
+          .when(rebuilt, el => el.child(h_flex().flex_none().ml(SPACE.lg).gap(SPACE.sm).items_center().text_size(TEXT.meta).text_color(t.dim)
             .child(div().max_w(140).truncate().when(Boolean(repair?.error), d => d.text_color(t.blocked)).child(repair?.error || "rebuilt ·"))
             .child(div().id(`machine-connect-${m}`).text_color(repair?.error ? t.blocked : t.accent)
               .hover(s => s.text_color(t.foreground))
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${tag}`).size(22).flex_none().ml(6).flex().items_center().justify_center()
-            .rounded(5).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+          .when(connected, el => el.child(div().id(`machine-add-${tag}`).size(BUTTON).flex_none().ml(SPACE.md).flex().items_center().justify_center()
+            .rounded(RADIUS.md).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
             .tooltip(`New space on ${m ?? "this computer"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); newSpace(); })
             .child(svg("mods/workspace-chrome/plus.svg").size(14))))
-          .child(dot.ml(8));
+          .child(dot.ml(SPACE.lg));
 
       // Machines after the first sit under a thin line, with room above it.
       const head = v_flex().flex_none()
-        .when(m !== null, el => el.mt(10).pt(6).border_t(1).border_color(faint(t.border)))
+        .when(m !== null, el => el.mt(SPACE.xl).pt(SPACE.md).border_t(1).border_color(faint(t.border)))
         .child(line);
 
-      const empty = h_flex().id(`machine-new-${tag}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.justify_center()).gap(7).items_center()
-        .text_size(12).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
+      const empty = h_flex().id(`machine-new-${tag}`).h(28).flex_none().pl(collapsed ? 0 : NAME_X).when(collapsed, el => el.justify_center()).gap(SPACE.md).items_center()
+        .text_size(TEXT.meta).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
         .on_click(newSpace)
         .child(svg("mods/workspace-chrome/plus.svg").size(12)).when(!collapsed, el => el.child("New space there"));
 
@@ -853,7 +884,7 @@ export default class Spaces extends View {
 
     if (!parts.length) return null;
 
-    return h_flex().flex_none().gap(5).items_center().text_color(t.dim)
+    return h_flex().flex_none().gap(SPACE.sm).items_center().text_color(t.dim)
       .children(parts.map(([, text, color]) => div().flex_none().text_color(color).child(text)));
   }
 
@@ -871,7 +902,7 @@ export default class Spaces extends View {
     // Last on its line, it gives way first: its text ends in "…" when the line is too narrow.
     const text = [`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`, ...details].join(" · ");
 
-    return h_flex().h(16).flex_1().min_w(0).items_center().gap(5).text_size(11.5).text_color(t.dim)
+    return h_flex().h(16).flex_1().min_w(0).items_center().gap(SPACE.sm).text_size(TEXT.meta).text_color(t.dim)
       .child(div().flex_none().text_color(color).child(prGlyph(pr.state)))
       .child(div().min_w(0).truncate().child(text));
   }
@@ -882,11 +913,11 @@ export default class Spaces extends View {
 
     if (!data || (data.mem === null && data.cpu === null)) return null;
 
-    const pair = (label, v) => h_flex().flex_none().gap(4)
+    const pair = (label, v) => h_flex().flex_none().gap(SPACE.sm)
       .child(div().text_color(t.dim).child(label))
       .child(div().text_color(v >= 85 ? t.working : (t.muted ?? t.dim)).child(v === null ? "—" : `${Math.round(v)}%`));
 
-    return h_flex().flex_none().ml(8).gap(8).items_center().text_size(11.5)
+    return h_flex().flex_none().ml(SPACE.lg).gap(SPACE.lg).items_center().text_size(TEXT.meta)
       .child(pair("cpu", data.cpu))
       .child(pair("mem", data.mem));
   }
@@ -895,8 +926,8 @@ export default class Spaces extends View {
   badge(w, t) {
     const tint = t[(shared("space.colors") ?? {})[w.id]] ?? t.dim;
 
-    return div().w(20).h(18).flex_none().rounded(4).flex().items_center().justify_center()
-      .bg(tint + "26").text_color(tint).text_size(9.5).font_weight(600).child(initials(w.name));
+    return div().w(BADGE_W).h(18).flex_none().rounded(RADIUS.sm).flex().items_center().justify_center()
+      .bg(tint + "26").text_color(tint).text_size(TEXT.tiny).font_weight(WEIGHT.semibold).child(initials(w.name));
   }
 
   // A space: badge and name, then Git counts and its pull request.
@@ -907,7 +938,7 @@ export default class Spaces extends View {
 
     const lead = tree
       ? svg("mods/workspace-chrome/git-branch.svg").size(ICON).flex_none().mr(ICON_GAP).text_color(t.dim)
-      : g ? this.badge(w, t).mr(8) : div().w(20).flex_none().mr(8);
+      : g ? this.badge(w, t).mr(EDGE) : div().w(BADGE_W).flex_none().mr(EDGE);
 
     const counts = g ? this.gitCounts(g, t) : null;
 
@@ -915,8 +946,8 @@ export default class Spaces extends View {
       .relative()
       .id(`space-${w.id}`)
       .pl(tree ? CHILD_X : BADGE_X)
-      .pr(12)
-      .py(4)
+      .pr(EDGE)
+      .py(SPACE.sm)
       .flex_none()
       .items_start()
       .when(on, (el) => el.bg(t.hover))
@@ -952,9 +983,9 @@ export default class Spaces extends View {
       })
       .on_mouse_down("right", () => this.menu(w))
       .child(h_flex().h(20).flex_none().items_center().child(lead))
-      .child(h_flex().flex_1().min_w(0).h(20).items_center().justify_between().gap(12)
-        .child(div().min_w(0).truncate().font_weight(600).text_color(t.foreground).child(w.name))
-        .child(h_flex().min_w(0).items_center().gap(6).children(dotted([counts?.text_size(12), pr ? this.prRow(pr, t) : null], t))));
+      .child(h_flex().flex_1().min_w(0).h(20).items_center().justify_between().gap(SPACE.xl)
+        .child(div().min_w(0).truncate().font_weight(WEIGHT.semibold).text_color(t.foreground).child(w.name))
+        .child(h_flex().min_w(0).items_center().gap(SPACE.md).children(dotted([counts?.text_size(TEXT.meta), pr ? this.prRow(pr, t) : null], t))));
   }
 
   select(w) {
@@ -962,13 +993,13 @@ export default class Spaces extends View {
   }
 
   agentState(t, status) {
-    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx(1).flex_none().text_color(t.working).spin(900);
+    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).ml(GLYPH - 12).flex_none().text_color(t.working).spin(900);
 
-    if (status === "blocked") return div().flex_none().px(6).h(16).rounded(5).bg(t.blocked + "26").text_size(10.5).font_semibold().text_color(t.blocked).flex().items_center().child("Needs you");
+    if (status === "blocked") return div().flex_none().px(SPACE.md).h(16).rounded(RADIUS.sm).bg(t.blocked + "26").text_size(TEXT.small).font_weight(WEIGHT.semibold).text_color(t.blocked).flex().items_center().child("Needs you");
 
-    if (status === "done") return div().w(14).flex_none().text_size(13).font_semibold().text_color(t.done ?? t.unknown).text_center().child("✓");
+    if (status === "done") return div().w(GLYPH).flex_none().text_size(TEXT.body).font_weight(WEIGHT.semibold).text_color(t.done ?? t.unknown).text_right().child("✓");
 
-    return div().size(7).mx(3).flex_none().rounded(4).border(1.5).border_color(t.idle ?? t.dim);
+    return div().size(7).ml(GLYPH - 7).flex_none().rounded_full().border(1.5).border_color(t.idle ?? t.dim);
   }
 
   // Live sub-agents of `address`, depth first, each with how deep under it.
@@ -985,19 +1016,16 @@ export default class Spaces extends View {
     return list.filter((a) => a.space === w.id && !listed.has(byAddress.get(a.address)?.parent));
   }
 
-  // The live sub-agents of `address` as its shelf draws them: one group per
-  // direct sub-agent, that sub-agent first and its own sub-agents after it.
-  shelf(all, listed, meta, address) {
-    const groups = [];
-
-    for (const { k, depth } of this.kids(all, address)) {
+  // The live sub-agents of `address`, depth first, with their state and words.
+  subAgents(all, listed, meta, address) {
+    return this.kids(all, address).map(({ k, depth }) => {
       // Error counts as blocked; done is the parent's news, not the sub-agent's.
       const raw = listed.get(k.address) ?? k.status;
       const status = raw === "error" ? "blocked" : raw === "done" ? "idle" : raw;
       const task = [agentTask(k), k.name, k.template, k.program?.name].find(Boolean) ?? "";
       const kind = [k.template, k.program?.name].find(Boolean);
 
-      const sub = {
+      return {
         address: k.address,
         parent: k.parent,
         depth,
@@ -1007,15 +1035,10 @@ export default class Spaces extends View {
         kind: kind && kind !== task ? kind : null,
         step: status === "working" ? agentStep(k) : null,
       };
-
-      if (depth === 1) groups.push([sub]);
-      else groups.at(-1)?.push(sub);
-    }
-
-    return groups;
+    });
   }
 
-  // A space's agents under the middle of its badge (a worktree's one step further), each with its sub-agents' shelf.
+  // A space's agents under the middle of its badge (a worktree's one step further), each with a count of its sub-agents.
   agentRows({ w, tree, key, g }, t, crew, only = null, merged = false) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
@@ -1042,7 +1065,7 @@ export default class Spaces extends View {
         pr: merged ? this.pr[key] : null,
         counts: merged && g ? this.gitCounts(g, t) : null,
         setupFailed: merged && g ? g.setupFailed : false,
-        shelf: this.shelf(all, listed, meta, a.address),
+        subs: this.subAgents(all, listed, meta, a.address),
       });
     });
   }
@@ -1051,116 +1074,94 @@ export default class Spaces extends View {
   subGlyph(t, status, size = 9) {
     if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(size).flex_none().text_color(t.working).spin(900);
 
-    if (status === "blocked") return div().size(6).flex_none().rounded(3).bg(t.blocked);
+    if (status === "blocked") return div().size(6).flex_none().rounded_full().bg(t.blocked);
 
-    return div().size(6).flex_none().rounded(3).border(1.3).border_color(t.idle ?? t.dim);
+    return div().size(6).flex_none().rounded_full().border(1.3).border_color(t.idle ?? t.dim);
   }
 
-  // A sub-agent on its parent's shelf: its state and address; a hover shows
-  // what it is doing, a click peeks at its terminal. `place`: "solo" on the
-  // shelf, "head" or "child" inside a group.
-  subPill(t, sub, place, kids, now) {
-    const blocked = sub.status === "blocked";
+  // An agent's sub-agents, counted by state: needs you, working, idle. A hover
+  // lists every one of them; a click on one in the list peeks at its terminal.
+  subTally(t, address, subs, now) {
+    const counts = ["blocked", "working", "idle"].flatMap((status) => {
+      const n = subs.filter((sub) => sub.status === status).length;
 
-    const pill = h_flex()
-      .id(`space-sub-${sub.address}`)
-      .h(place === "solo" ? 16 : 14)
-      .pl(4)
-      .pr(5)
-      .gap(4)
+      return n > 0 ? [[status, n]] : [];
+    });
+
+    const trigger = h_flex()
+      .id(`space-sub-tally-${address}`)
+      .h(16)
+      .px(SPACE.xs)
+      .gap(SPACE.md)
       .flex_none()
       .items_center()
-      .rounded(5)
-      .text_size(11)
-      .text_color(blocked ? t.blocked : t.dim)
+      .rounded(RADIUS.sm)
+      .text_size(TEXT.small)
+      .text_color(t.dim)
+      .hover((s) => s.bg(t.hover).text_color(t.foreground))
+      .on_click((_e, cx) => cx.stop_propagation())
+      .children(counts.map(([status, n]) => h_flex().gap(SPACE.xs).items_center()
+        .when(status === "blocked", (el) => el.font_weight(WEIGHT.semibold).text_color(t.blocked))
+        .child(this.subGlyph(t, status))
+        .child(String(n))));
+
+    return HoverCard.new(`space-sub-list-${address}`)
+      .open_delay(250)
+      .close_delay(150)
+      .trigger(trigger)
+      .content(this.subList(t, subs, now));
+  }
+
+  // Every sub-agent of an agent: address and task, its state, and the step a
+  // working one is on. Its own sub-agents are indented under it.
+  subList(t, subs, now) {
+    const font = monoFont();
+
+    const row = (sub) => v_flex()
+      .id(`space-sub-${sub.address}`)
+      .py(SPACE.xs)
+      .pl(SPACE.xl + STEP * (sub.depth - 1))
+      .pr(SPACE.xl)
       .cursor_pointer()
-      .when(blocked, (el) => el.font_semibold().bg(t.blocked + "18"))
-      .when(!blocked && place !== "child", (el) => el.bg(t.chrome))
-      .when(place === "solo", (el) => el.border(1).border_color(blocked ? t.blocked + "40" : t.border))
-      .hover((s) => (blocked ? s.bg(t.blocked + "2e") : s.bg(t.hover).text_color(t.foreground)))
+      .hover((s) => s.bg(t.hover))
       .on_click((_e, cx) => {
         cx.stop_propagation();
         run("terminal.peek", { terminal: sub.address });
       })
-      .child(this.subGlyph(t, sub.status))
-      .child(sub.address);
-
-    return HoverCard.new(`space-sub-card-${sub.address}`)
-      .open_delay(250)
-      .close_delay(150)
-      .trigger(pill)
-      .content(this.subCard(t, sub, kids, now));
-  }
-
-  // What a hover on a sub-agent's pill shows: its state, its task, the step
-  // it is on and its own sub-agents.
-  subCard(t, sub, kids, now) {
-    const font = monoFont();
-
-    const state = sub.status === "blocked"
-      ? this.agentState(t, "blocked")
-      : h_flex().gap(5).items_center()
-        .child(this.subGlyph(t, sub.status, 12))
-        .child([sub.status, sub.since ? duration(now - sub.since) : null].filter(Boolean).join(" · "));
+      .child(h_flex().h(18).gap(SPACE.md).items_center()
+        .child(div().flex_1().min_w(0).truncate().child([sub.address, sub.task].filter(Boolean).join(" · ")))
+        .when(Boolean(sub.since) && sub.status !== "blocked", (el) => el.child(div().flex_none().text_size(TEXT.small).text_color(t.dim).child(duration(now - sub.since))))
+        .child(sub.status === "blocked" ? this.agentState(t, "blocked") : this.subGlyph(t, sub.status, 12)))
+      .when(Boolean(sub.kind || sub.step), (el) => el.child(h_flex().min_w(0).gap(SPACE.sm).text_size(TEXT.small).text_color(t.dim)
+        .children(dotted([
+          sub.kind ? div().flex_none().child(sub.kind) : null,
+          sub.step ? div().min_w(0).truncate().child(sub.step) : null,
+        ], t))));
 
     return v_flex()
-      .w(280)
-      .py(8)
-      .gap(4)
-      .rounded(8)
+      .w(300)
+      .py(SPACE.sm)
+      .rounded(RADIUS.lg)
       .border(1)
       .border_color(t.border)
       .bg(t.popover ?? t.background)
-      .text_size(12)
+      .text_size(TEXT.meta)
       .text_color(t.foreground)
       .when(Boolean(font), (el) => el.font_family(font))
-      .child(h_flex().px(10).gap(8).items_center().justify_between()
-        .child(div().font_weight(700).child(sub.address))
-        .child(h_flex().flex_none().text_size(11.5).text_color(t.dim).child(state)))
-      .when(Boolean(sub.task), (el) => el.child(div().px(10).child(sub.task)))
-      .when(Boolean(sub.kind || sub.step), (el) => el.child(h_flex().px(10).gap(5).text_size(11.5).text_color(t.dim)
-        .children(dotted([
-          sub.kind ? div().flex_none().child(sub.kind) : null,
-          sub.step ? div().min_w(0).truncate().text_color(t.foreground).child(sub.step) : null,
-        ], t))))
-      .when(sub.depth > 1, (el) => el.child(div().px(10).text_size(11.5).text_color(t.dim).child(`under ${sub.parent}`)))
-      .when(kids.length > 0, (el) => el.child(v_flex().pt(2).children(kids.map((k) => h_flex().h(22).px(10).gap(6).items_center().text_color(t.dim)
-        .child(div().flex_1().min_w(0).truncate().child([k.address, k.task].filter(Boolean).join(" · ")))
-        .child(this.subGlyph(t, k.status, 12))))))
-      .child(div().mt(3).pt(5).px(10).border_t(1).border_color(t.border).text_size(11).text_color(t.dim).child("Click to open its terminal"));
+      .child(div().px(SPACE.xl).pb(SPACE.xs).font_weight(WEIGHT.bold).child(`${subs.length} sub-agent${subs.length === 1 ? "" : "s"}`))
+      .children(subs.map(row))
+      .child(div().mt(SPACE.xs).pt(SPACE.sm).px(SPACE.xl).border_t(1).border_color(t.border).text_size(TEXT.small).text_color(t.dim).child("Click a sub-agent to open its terminal"));
   }
 
-  // One group of the shelf: a sub-agent alone, or framed with its own sub-agents after it.
-  subGroup(t, group, now) {
-    const [head, ...rest] = group;
-    const kidsOf = (sub) => group.filter((k) => k.parent === sub.address);
-
-    if (!rest.length) return this.subPill(t, head, "solo", [], now);
-
-    return h_flex()
-      .id(`space-sub-group-${head.address}`)
-      .flex_none()
-      .items_center()
-      .gap(1)
-      .p(1)
-      .rounded(6)
-      .border(1)
-      .border_color(t.border)
-      .child(this.subPill(t, head, "head", kidsOf(head), now))
-      .child(div().text_size(10).text_color(t.dim).child("›"))
-      .children(rest.map((sub) => this.subPill(t, sub, "child", kidsOf(sub), now)));
-  }
-
-  // An agent: what it is doing, how long, and its state; its name under that,
-  // and its sub-agents' pills under that.
-  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, pr = null, counts = null, setupFailed = false, shelf = [], attention = false }) {
-    const row = h_flex()
+  // An agent: its icon, what it is doing, how long, and its state; under
+  // that, from the icon's edge, its name and its sub-agents' count.
+  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, pr = null, counts = null, setupFailed = false, subs = [], attention = false }) {
+    const row = v_flex()
       .id(`${attention ? "attention-agent" : "space-agent"}-${address}`)
-      .py(4)
+      .py(SPACE.sm)
       .flex_none()
       .pl(indent)
-      .pr(12)
-      .items_start()
+      .pr(EDGE)
       .cursor_pointer()
       .when(focused, (el) => el.bg(t.hover))
       .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
@@ -1168,24 +1169,23 @@ export default class Spaces extends View {
       .on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 120, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } }));
 
     return row
-      .child(h_flex().h(20).flex_none().items_center().mr(ICON_GAP).child(programIcon(program, ICON, t.foreground) ?? div().w(ICON)))
-      .child(v_flex().flex_1().min_w(0)
-        .child(h_flex().h(20).gap(6).items_center()
-          .child(div().id(`${attention ? "attention-doing" : "space-agent-doing"}-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
-          .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration(now - since))))
-          .child(this.agentState(t, status)))
-        // The agent on the left, its branch's Git and pull request on the right.
-        .child(h_flex().h(16).min_w(0).overflow_hidden().items_center().justify_between().gap(12).text_size(12).text_color(t.dim)
-          .child(h_flex().flex_none().items_center().gap(5).children(dotted([
-            name ? div().flex_none().child(name) : null,
-            setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
-          ], t)))
-          .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(5).children(dotted([
-            counts,
-            pr ? this.prRow(pr, t) : null,
-          ], t)))))
-        .when(shelf.length > 0, (el) => el.child(h_flex().flex_wrap().gap(4).pt(3).pb(1)
-          .children(shelf.map((group) => this.subGroup(t, group, now))))));
+      .child(h_flex().h(20).items_center()
+        .child(h_flex().flex_none().items_center().mr(ICON_GAP).child(programIcon(program, ICON, t.foreground) ?? div().w(ICON)))
+        .child(h_flex().flex_1().min_w(0).gap(SPACE.md).items_center()
+          .child(div().id(`${attention ? "attention-doing" : "space-agent-doing"}-${address}`).flex_1().min_w(0).truncate().text_size(TEXT.body).text_color(t.foreground).tooltip(doing).child(doing))
+          .when(Boolean(since), (el) => el.child(div().flex_none().text_size(TEXT.meta).text_color(t.dim).child(duration(now - since))))
+          .child(this.agentState(t, status))))
+      // The agent and its sub-agents on the left, its branch's Git and pull request on the right.
+      .child(h_flex().h(16).min_w(0).overflow_hidden().items_center().justify_between().gap(SPACE.xl).text_size(TEXT.meta).text_color(t.dim)
+        .child(h_flex().flex_none().items_center().gap(SPACE.sm).children(dotted([
+          name ? div().flex_none().text_size(TEXT.small).child(name) : null,
+          setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
+          subs.length ? this.subTally(t, address, subs, now) : null,
+        ], t)))
+        .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(SPACE.sm).children(dotted([
+          counts,
+          pr ? this.prRow(pr, t) : null,
+        ], t)))));
   }
 
   compact({ w, i, g }, t) {
@@ -1223,15 +1223,15 @@ export default class Spaces extends View {
 
     const font = monoFont();
 
-    return v_flex().size_full().min_h(0).bg(t.background).text_size(13)
+    return v_flex().size_full().min_h(0).bg(t.background).text_size(TEXT.body)
       .when(Boolean(font), (el) => el.font_family(font))
       .when(collapsed, el => el.child(h_flex().h(31).items_center().justify_center().text_color(t.dim)
-        .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6).hover(s => s.bg(t.hover).text_color(t.foreground))
+        .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(RADIUS.md).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14)))))
       .when(this.attentionRows.length > 0, (el) => el.child(v_flex().id("needs-you").flex_none().max_h(260).min_h(0).overflow_y_scroll()
-        .pt(4).pb(8).mb(8).border_b(1).border_color(t.border)
+        .pt(SPACE.sm).pb(SPACE.lg).mb(SPACE.lg).border_b(1).border_color(t.border)
         .children(this.attentionRows)))
-      .child(v_flex().flex_1().min_h(0).pb(14).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
+      .child(v_flex().flex_1().min_h(0).pb(SPACE.xl).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
         .children(children));
   }
