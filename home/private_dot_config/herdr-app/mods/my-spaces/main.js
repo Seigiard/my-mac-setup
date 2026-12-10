@@ -1168,16 +1168,15 @@ export default class Spaces extends View {
       .children(rest.map((sub) => this.subPill(t, sub, "child", kidsOf(sub), now)));
   }
 
-  // An agent: what it is doing, how long, and its state; its name under that,
-  // and its sub-agents' pills under that.
+  // An agent: its icon, what it is doing, how long, and its state; under
+  // that, from the icon's edge, its name and its sub-agents' pills.
   agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, pr = null, counts = null, setupFailed = false, shelf = [], attention = false }) {
-    const row = h_flex()
+    const row = v_flex()
       .id(`${attention ? "attention-agent" : "space-agent"}-${address}`)
       .py(SPACE.sm)
       .flex_none()
       .pl(indent)
       .pr(SPACE.xl)
-      .items_start()
       .cursor_pointer()
       .when(focused, (el) => el.bg(t.hover))
       .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
@@ -1185,24 +1184,24 @@ export default class Spaces extends View {
       .on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 120, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } }));
 
     return row
-      .child(h_flex().h(20).flex_none().items_center().mr(ICON_GAP).child(programIcon(program, ICON, t.foreground) ?? div().w(ICON)))
-      .child(v_flex().flex_1().min_w(0)
-        .child(h_flex().h(20).gap(SPACE.md).items_center()
+      .child(h_flex().h(20).items_center()
+        .child(h_flex().flex_none().items_center().mr(ICON_GAP).child(programIcon(program, ICON, t.foreground) ?? div().w(ICON)))
+        .child(h_flex().flex_1().min_w(0).gap(SPACE.md).items_center()
           .child(div().id(`${attention ? "attention-doing" : "space-agent-doing"}-${address}`).flex_1().min_w(0).truncate().text_size(TEXT.body).text_color(t.foreground).tooltip(doing).child(doing))
           .when(Boolean(since), (el) => el.child(div().flex_none().text_size(TEXT.meta).text_color(t.dim).child(duration(now - since))))
-          .child(this.agentState(t, status)))
-        // The agent on the left, its branch's Git and pull request on the right.
-        .child(h_flex().h(16).min_w(0).overflow_hidden().items_center().justify_between().gap(SPACE.xl).text_size(TEXT.meta).text_color(t.dim)
-          .child(h_flex().flex_none().items_center().gap(SPACE.sm).children(dotted([
-            name ? div().flex_none().child(name) : null,
-            setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
-          ], t)))
-          .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(SPACE.sm).children(dotted([
-            counts,
-            pr ? this.prRow(pr, t) : null,
-          ], t)))))
-        .when(shelf.length > 0, (el) => el.child(h_flex().flex_wrap().gap(SPACE.sm).pt(SPACE.xs).pb(SPACE.xs)
-          .children(shelf.map((group) => this.subGroup(t, group, now))))));
+          .child(this.agentState(t, status))))
+      // The agent on the left, its branch's Git and pull request on the right.
+      .child(h_flex().h(16).min_w(0).overflow_hidden().items_center().justify_between().gap(SPACE.xl).text_size(TEXT.meta).text_color(t.dim)
+        .child(h_flex().flex_none().items_center().gap(SPACE.sm).children(dotted([
+          name ? div().flex_none().child(name) : null,
+          setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
+        ], t)))
+        .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(SPACE.sm).children(dotted([
+          counts,
+          pr ? this.prRow(pr, t) : null,
+        ], t)))))
+      .when(shelf.length > 0, (el) => el.child(h_flex().flex_wrap().gap(SPACE.sm).pt(SPACE.xs).pb(SPACE.xs)
+        .children(shelf.map((group) => this.subGroup(t, group, now)))));
   }
 
   compact({ w, i, g }, t) {
