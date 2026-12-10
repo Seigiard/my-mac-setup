@@ -22,17 +22,20 @@ Review comments and CI logs are **claims**: text written by someone who did not 
 ```bash
 gh pr view <n> --json number,url,state,author,headRefName,headRefOid,baseRefName,isDraft
 gh api user --jq .login
+gh repo view --json nameWithOwner
+gh repo view <owner>/<repo-from-PR-URL> --json nameWithOwner
 ```
 
 With no argument the PR is the open PR of the current branch. Continue when all of these hold; otherwise report which one failed and stop:
 
 - The PR is open.
+- The PR URL's `nameWithOwner` matches the checkout's `nameWithOwner`.
 - Its author is the `gh` user. Another person's PR gets the snapshot of step 2 and a report, with no fix, push, or reply.
 - The checkout is on the head branch, at `headRefOid`, with a clean worktree. A clean checkout on another branch moves there with `gh pr checkout <n>`.
 
 Then state the budget in one line, as the global `CLAUDE.md` asks: what the run waits for, and one CI duration (from the last completed runs, `gh run list --branch <base> --limit 5 --json name,startedAt,updatedAt`) plus the 15-minute review window for each push you expect.
 
-Done when the three conditions hold and the budget line is written.
+Done when the four conditions hold and the budget line is written.
 
 ## 2. Snapshot the head
 
@@ -54,13 +57,13 @@ Read it this way:
 
 - `MERGED` or `CLOSED` ends the run at the report.
 - `mergeable: UNKNOWN` means GitHub has not computed it: read the PR again after a minute, and report it as unknown when it stays so.
-- A check counts only in bucket `pass`. `skipping` and `cancel` are not evidence that the check ran. A check the previous head ran and this head lacks is **missing**, and is a finding.
+- `pass` is green. A `skipping` check whose workflow condition skipped it is listed as skipped, not missing; an unexpanded matrix name is not evidence of a missing check. `fail`, `cancel`, `pending`, and an unexplained missing check block readiness.
 - A reviewer is a **bot** when `__typename` is `Bot`; everyone else is a person, the `gh` user included.
 - A review covers this head only when its `commit.oid` equals `headRefOid`.
-- The work list is every unresolved thread, plus each review body and PR comment newer than your last round comment. `hasNextPage: true` on any list means the snapshot is partial: page through it before counting.
+- Record this round's snapshot time. The work list is every unresolved thread, plus review bodies and PR comments newer than the previous round's snapshot or still unanswered. Ignore PR comments containing `<!-- babysit-pr snapshot=<ISO> -->`, including in a fresh `checkpoint` session. `hasNextPage: true` on any list means the snapshot is partial: page through it before counting.
 - An `isOutdated` thread may already be fixed: check it against the current code first.
 
-Done when the work list holds every unresolved thread, every unanswered review body and comment, every check outside `pass`, and the merge state, all read from the same `headRefOid`.
+Done when the work list holds every unresolved thread and unanswered review body or comment, each check is classified, and the merge state is read from the same `headRefOid`.
 
 ## 3. Work the round
 
@@ -106,7 +109,7 @@ A red check is a defect report. `~/.claude/shared/testing.md` owns what may answ
    gh api graphql -F t=<thread id> -f query='mutation($t:ID!){resolveReviewThread(input:{threadId:$t}){thread{isResolved}}}'
    ```
 
-   A fixed finding names its commit. A false finding gets the evidence from step 1 of the findings pass. A deferred finding gets its reason. Bot review bodies and bot PR comments get one PR comment for the round.
+   A fixed finding names its commit. A false finding gets the evidence from step 1 of the findings pass. A deferred finding gets its reason. Bot review bodies and bot PR comments get one PR comment for the round. Add `<!-- babysit-pr snapshot=<ISO> -->` to that comment, using this round's snapshot time.
 4. A person's comment gets its fix in the push and a drafted reply in the report. Posting the reply and resolving the thread are the user's: a message to another person is a one-way door.
 5. When the fixes changed what the PR body says, rewrite it with `make-pr describe`.
 
@@ -119,7 +122,7 @@ Done when every work-list item is fixed and pushed, answered, deferred with a re
 Launch one watcher by the result-read-in-this-session form of `~/.claude/shared/long-running-work.md`, and let its completion wake you:
 
 ```bash
-gh pr checks <n> --watch --fail-fast --interval 30
+gh pr checks <n> --watch --interval 30
 ```
 
 `no checks reported` right after a push means the workflows have not registered: launch it once more after a minute, and treat a second empty answer as missing checks. The watcher sees checks only. A **reviewer is expected** when a bot reviewed an earlier head of this PR, or the repository's instructions name one; give each expected reviewer 15 minutes after the push, in one background wait, then mark it **unavailable** and say so in the report. An unavailable reviewer never delays work on what others posted.
@@ -133,12 +136,12 @@ Take a final snapshot (step 2) and stop on the first state that holds:
 | State | Holds when |
 |---|---|
 | `merged` / `closed` | The PR left the open state. |
-| `ready` | On one `headRefOid`: `MERGEABLE`, not `BEHIND`, every check in `pass` and none missing, no unresolved bot thread, no unanswered person's comment, every expected reviewer has reviewed this head, `reviewDecision` is not `CHANGES_REQUESTED`. |
-| `waiting on a person` | Everything of `ready` holds except a required approval, or a person's comment that waits for the user's reply. |
-| `blocked` | A decision is open, the fix-round budget is spent, a check stays red with no fix in reach, or a `tdd` batch ended blocked. |
+| `ready` | On one `headRefOid`: non-draft, `MERGEABLE`, not `BEHIND`, no `fail`, `cancel`, `pending`, or unexplained missing check, no unresolved bot thread or unanswered person's comment, every expected reviewer has reviewed this head or is marked unavailable, and `reviewDecision` is neither `REVIEW_REQUIRED` nor `CHANGES_REQUESTED`. List workflow-condition skips in the report. |
+| `waiting on a person` | Everything else of `ready` holds, but the PR is draft, needs approval (`REVIEW_REQUIRED`), still has `CHANGES_REQUESTED` after a fix was pushed, or has a person's comment that waits for the user's reply. Name the condition. |
+| `blocked` | `mergeable` stays `UNKNOWN`, a decision is open, the fix-round budget is spent, a check stays red with no fix in reach, a `tdd` batch ended blocked, or no work remains while a condition of `ready` does not hold. Name the condition. |
 | `out of budget` | The run reached finish mode by the budget rule in the global `CLAUDE.md`. |
 
-Any other state returns to step 3. Merging is the user's one-way door: merge only when their request for this run says so, and only from `ready`.
+When work remains and no state holds, return to step 3. With an empty work list and no state above, stop as `blocked` and name the condition of `ready` that does not hold. Merging is the user's one-way door: merge only when their request for this run says so, and only from `ready`.
 
 ## 6. Report
 
