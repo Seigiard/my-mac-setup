@@ -1,4 +1,3 @@
-EveryInc/compound-engineering-plugin ce-commit ce-babysit-pr ce-resolve-pr-feedback ce-debug ce-noslop
 mattpocock/skills * !*/in-progress/* !*/code-review/* !*/implement/* !*/implement-spec/* !*/migrate-to-shoehorn/* !*/scaffold-exercises/* !*/setup-pre-commit/* !*/git-guardrails-claude-code/* !*/tdd/* !*/grill-me/* !*/pr/* !*/research/*
 anthropics/skills skill-creator
 humanlayer/skills show-me improve-claude-md
