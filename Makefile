@@ -96,6 +96,9 @@ test-my-new-agent-palette:
 test-my-agent-remove:
 	bun test tests/herdr-my-agent-remove.test.ts
 
+test-my-worktree-setup:
+	bun test tests/herdr-my-worktree-setup.test.ts
+
 test-keep-awake-mod:
 	bun test tests/herdr-keep-awake-mod.test.ts
 

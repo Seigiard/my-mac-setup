@@ -4972,6 +4972,12 @@ function test_scripts_639_my_agent_remove_focused_tests_pass() {
   assert_success
 }
 
+function test_scripts_my_worktree_setup_focused_tests_pass() {
+  _bats_test_init 762 'my-worktree setup focused tests pass'
+  run bun test "$BATS_TEST_DIRNAME/herdr-my-worktree-setup.test.ts"
+  assert_success
+}
+
 function test_scripts_27209_codex_limits_live_reply_matches_the_fake() {
   _bats_test_init 27209 'codex limits live reply matches the fake'
   [[ "${MMS_LIVE_CODEX_TEST:-}" = 1 ]] || skip 'set MMS_LIVE_CODEX_TEST=1 to run the live Codex app-server oracle'
