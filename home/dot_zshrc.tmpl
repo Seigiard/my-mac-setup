@@ -113,7 +113,10 @@ cached_init() {
 # Tools initialization (cached → no per-shell forks)
 # -------------------------------------------
 
-has rgrc && cached_init rgrc rgrc rgrc --aliases
+# Skipped in Claude Code: its shell snapshot captures these aliases, so
+# `which docker` answers "aliased to rgrc docker" and a command run with a
+# reduced PATH fails on the missing rgrc instead of running the real binary.
+[[ -z "$CLAUDECODE" ]] && has rgrc && cached_init rgrc rgrc rgrc --aliases
 [[ -z "$CLAUDECODE" ]] && has zoxide && cached_init zoxide zoxide zoxide init zsh --cmd cd
 has starship && cached_init starship starship starship init zsh
 try_source ~/.aliases
