@@ -5,7 +5,7 @@
 // switch, right-click for its menu, drag to reorder.
 
 import { View, div, image, svg } from "gpui-kit";
-import { v_flex, h_flex, ScrollHandle } from "gpui-base";
+import { v_flex, h_flex, ScrollHandle, HoverCard } from "gpui-base";
 import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, setAgentOrder } from "herdr";
 import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration, faint } from "./shared.js";
 import { SAMPLE, readSample } from "./metrics.js";
@@ -150,7 +150,6 @@ export default class Spaces extends View {
     this.savedAttention = JSON.stringify(savedAttention);
     this.attentionToggleStartedAt = Date.now();
     this.lastAttentionToggle = null;
-    this.foldedAgents = new Set();
     this.git = {}; // where() -> Git metadata, null: not a repo
     this.attentionRows = []; // the Needs you block, drawn above the scrolling list
     this.checked = {}; // where() -> when it was last looked at
@@ -986,7 +985,37 @@ export default class Spaces extends View {
     return list.filter((a) => a.space === w.id && !listed.has(byAddress.get(a.address)?.parent));
   }
 
-  // A space's agents under the middle of its badge (a worktree's one step further); their sub-agents a step further still.
+  // The live sub-agents of `address` as its shelf draws them: one group per
+  // direct sub-agent, that sub-agent first and its own sub-agents after it.
+  shelf(all, listed, meta, address) {
+    const groups = [];
+
+    for (const { k, depth } of this.kids(all, address)) {
+      // Error counts as blocked; done is the parent's news, not the sub-agent's.
+      const raw = listed.get(k.address) ?? k.status;
+      const status = raw === "error" ? "blocked" : raw === "done" ? "idle" : raw;
+      const task = [agentTask(k), k.name, k.template, k.program?.name].find(Boolean) ?? "";
+      const kind = [k.template, k.program?.name].find(Boolean);
+
+      const sub = {
+        address: k.address,
+        parent: k.parent,
+        depth,
+        status,
+        since: meta[k.address]?.since,
+        task,
+        kind: kind && kind !== task ? kind : null,
+        step: status === "working" ? agentStep(k) : null,
+      };
+
+      if (depth === 1) groups.push([sub]);
+      else groups.at(-1)?.push(sub);
+    }
+
+    return groups;
+  }
+
+  // A space's agents under the middle of its badge (a worktree's one step further), each with its sub-agents' shelf.
   agentRows({ w, tree, key, g }, t, crew, only = null, merged = false) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
@@ -996,10 +1025,10 @@ export default class Spaces extends View {
     // A worktree drawn as its one agent stands where the worktree row would.
     const indent = tree && !merged ? CHILD_X + STEP : CHILD_X;
 
-    return mine.flatMap((a) => {
+    return mine.map((a) => {
       const terminal = byAddress.get(a.address);
 
-      const top = this.agentRow(t, {
+      return this.agentRow(t, {
         address: a.address,
         status: a.status,
         program: a.program,
@@ -1013,38 +1042,121 @@ export default class Spaces extends View {
         pr: merged ? this.pr[key] : null,
         counts: merged && g ? this.gitCounts(g, t) : null,
         setupFailed: merged && g ? g.setupFailed : false,
-        subs: this.kids(all, a.address).length,
+        shelf: this.shelf(all, listed, meta, a.address),
       });
-
-      const subs = this.kids(all, a.address).map(({ k, depth }) => {
-        // Error counts as blocked; done is the parent's news, not the sub-agent's.
-        const raw = listed.get(k.address) ?? k.status;
-        const status = raw === "error" ? "blocked" : raw === "done" ? "idle" : raw;
-        const label = [agentTask(k), k.name, k.template, k.program?.name].find(Boolean);
-        const working = status === "working" ? agentStep(k) : null;
-
-        return this.agentRow(t, {
-          address: k.address,
-          status,
-          focused: false,
-          name: k.address,
-          doing: working || label || "",
-          indent: indent + STEP * depth,
-          sub: true,
-          open: () => run("terminal.peek", { terminal: k.address }),
-        });
-      });
-
-      return [top, ...(this.foldedAgents.has(a.address) ? [] : subs)];
     });
   }
 
-  // An agent: what it is doing, how long, and its state; its name under that.
-  // sub: a sub-agent, one quiet line.
-  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, sub = false, pr = null, counts = null, setupFailed = false, subs = 0, attention = false }) {
+  // A sub-agent's state, small enough for a pill.
+  subGlyph(t, status, size = 9) {
+    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(size).flex_none().text_color(t.working).spin(900);
+
+    if (status === "blocked") return div().size(6).flex_none().rounded(3).bg(t.blocked);
+
+    return div().size(6).flex_none().rounded(3).border(1.3).border_color(t.idle ?? t.dim);
+  }
+
+  // A sub-agent on its parent's shelf: its state and address; a hover shows
+  // what it is doing, a click peeks at its terminal. `place`: "solo" on the
+  // shelf, "head" or "child" inside a group.
+  subPill(t, sub, place, kids, now) {
+    const blocked = sub.status === "blocked";
+
+    const pill = h_flex()
+      .id(`space-sub-${sub.address}`)
+      .h(place === "solo" ? 16 : 14)
+      .pl(4)
+      .pr(5)
+      .gap(4)
+      .flex_none()
+      .items_center()
+      .rounded(5)
+      .text_size(11)
+      .text_color(blocked ? t.blocked : t.dim)
+      .cursor_pointer()
+      .when(blocked, (el) => el.font_semibold().bg(t.blocked + "18"))
+      .when(!blocked && place !== "child", (el) => el.bg(t.chrome))
+      .when(place === "solo", (el) => el.border(1).border_color(blocked ? t.blocked + "40" : t.border))
+      .hover((s) => (blocked ? s.bg(t.blocked + "2e") : s.bg(t.hover).text_color(t.foreground)))
+      .on_click((_e, cx) => {
+        cx.stop_propagation();
+        run("terminal.peek", { terminal: sub.address });
+      })
+      .child(this.subGlyph(t, sub.status))
+      .child(sub.address);
+
+    return HoverCard.new(`space-sub-card-${sub.address}`)
+      .open_delay(250)
+      .close_delay(150)
+      .trigger(pill)
+      .content(this.subCard(t, sub, kids, now));
+  }
+
+  // What a hover on a sub-agent's pill shows: its state, its task, the step
+  // it is on and its own sub-agents.
+  subCard(t, sub, kids, now) {
+    const font = monoFont();
+
+    const state = sub.status === "blocked"
+      ? this.agentState(t, "blocked")
+      : h_flex().gap(5).items_center()
+        .child(this.subGlyph(t, sub.status, 12))
+        .child([sub.status, sub.since ? duration(now - sub.since) : null].filter(Boolean).join(" · "));
+
+    return v_flex()
+      .w(280)
+      .py(8)
+      .gap(4)
+      .rounded(8)
+      .border(1)
+      .border_color(t.border)
+      .bg(t.popover ?? t.background)
+      .text_size(12)
+      .text_color(t.foreground)
+      .when(Boolean(font), (el) => el.font_family(font))
+      .child(h_flex().px(10).gap(8).items_center().justify_between()
+        .child(div().font_weight(700).child(sub.address))
+        .child(h_flex().flex_none().text_size(11.5).text_color(t.dim).child(state)))
+      .when(Boolean(sub.task), (el) => el.child(div().px(10).child(sub.task)))
+      .when(Boolean(sub.kind || sub.step), (el) => el.child(h_flex().px(10).gap(5).text_size(11.5).text_color(t.dim)
+        .children(dotted([
+          sub.kind ? div().flex_none().child(sub.kind) : null,
+          sub.step ? div().min_w(0).truncate().text_color(t.foreground).child(sub.step) : null,
+        ], t))))
+      .when(sub.depth > 1, (el) => el.child(div().px(10).text_size(11.5).text_color(t.dim).child(`under ${sub.parent}`)))
+      .when(kids.length > 0, (el) => el.child(v_flex().pt(2).children(kids.map((k) => h_flex().h(22).px(10).gap(6).items_center().text_color(t.dim)
+        .child(div().flex_1().min_w(0).truncate().child([k.address, k.task].filter(Boolean).join(" · ")))
+        .child(this.subGlyph(t, k.status, 12))))))
+      .child(div().mt(3).pt(5).px(10).border_t(1).border_color(t.border).text_size(11).text_color(t.dim).child("Click to open its terminal"));
+  }
+
+  // One group of the shelf: a sub-agent alone, or framed with its own sub-agents after it.
+  subGroup(t, group, now) {
+    const [head, ...rest] = group;
+    const kidsOf = (sub) => group.filter((k) => k.parent === sub.address);
+
+    if (!rest.length) return this.subPill(t, head, "solo", [], now);
+
+    return h_flex()
+      .id(`space-sub-group-${head.address}`)
+      .flex_none()
+      .items_center()
+      .gap(1)
+      .p(1)
+      .rounded(6)
+      .border(1)
+      .border_color(t.border)
+      .child(this.subPill(t, head, "head", kidsOf(head), now))
+      .child(div().text_size(10).text_color(t.dim).child("›"))
+      .children(rest.map((sub) => this.subPill(t, sub, "child", kidsOf(sub), now)));
+  }
+
+  // An agent: what it is doing, how long, and its state; its name under that,
+  // and its sub-agents' pills under that.
+  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, pr = null, counts = null, setupFailed = false, shelf = [], attention = false }) {
     const row = h_flex()
       .id(`${attention ? "attention-agent" : "space-agent"}-${address}`)
-      .py(sub ? 3 : 4)
+      .py(4)
       .flex_none()
       .pl(indent)
       .pr(12)
@@ -1053,27 +1165,13 @@ export default class Spaces extends View {
       .when(focused, (el) => el.bg(t.hover))
       .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
       .on_click(open)
-      .when(!sub, (el) => el.on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 120, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } })));
-
-    if (sub) {
-      return row.child(h_flex().flex_1().min_w(0).h(18).gap(6).items_center().text_size(12).text_color(t.dim)
-        .child(div().id(`space-agent-doing-${address}`).flex_1().min_w(0).truncate().tooltip(doing).child([name, doing].filter(Boolean).join(" · ")))
-        .child(this.agentState(t, status)));
-    }
+      .on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 120, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } }));
 
     return row
       .child(h_flex().h(20).flex_none().items_center().mr(ICON_GAP).child(programIcon(program, ICON, t.foreground) ?? div().w(ICON)))
       .child(v_flex().flex_1().min_w(0)
         .child(h_flex().h(20).gap(6).items_center()
           .child(div().id(`${attention ? "attention-doing" : "space-agent-doing"}-${address}`).flex_1().min_w(0).truncate().text_size(13).text_color(t.foreground).tooltip(doing).child(doing))
-          .when(subs > 0, (el) => el.child(div().id(`${attention ? "attention-fold" : "space-agent-fold"}-${address}`).px(3).text_size(11).text_color(t.dim)
-            .on_click((_e, cx) => {
-              cx.stop_propagation();
-
-              if (this.foldedAgents.has(address)) this.foldedAgents.delete(address);
-              else this.foldedAgents.add(address);
-              cx.notify();
-            }).child(this.foldedAgents.has(address) ? `▸ ${subs}` : "▾")))
           .when(Boolean(since), (el) => el.child(div().flex_none().text_size(11.5).text_color(t.dim).child(duration(now - since))))
           .child(this.agentState(t, status)))
         // The agent on the left, its branch's Git and pull request on the right.
@@ -1085,7 +1183,9 @@ export default class Spaces extends View {
           .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(5).children(dotted([
             counts,
             pr ? this.prRow(pr, t) : null,
-          ], t))))));
+          ], t)))))
+        .when(shelf.length > 0, (el) => el.child(h_flex().flex_wrap().gap(4).pt(3).pb(1)
+          .children(shelf.map((group) => this.subGroup(t, group, now))))));
   }
 
   compact({ w, i, g }, t) {
