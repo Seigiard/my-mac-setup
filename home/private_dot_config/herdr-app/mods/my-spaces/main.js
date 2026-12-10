@@ -6,7 +6,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, ScrollHandle, HoverCard } from "gpui-base";
-import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, setAgentOrder } from "herdr";
+import { spaces, machines, panes, agents, terminals, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, setAgentOrder, props } from "herdr";
 import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration, faint } from "./shared.js";
 import { SAMPLE, readSample } from "./metrics.js";
 import { nextOrigins } from "./origins.js";
@@ -177,6 +177,10 @@ const ATTENTION_TOGGLE_KEY = "my-agents.attention.toggle";
 // space -> { repo, main, linked }: its remembered repository role.
 const ORIGINS_KEY = "my-spaces.origins";
 
+// The Needs you rows, published by the sidebar's list for its own copy in the
+// block below it (layout props { section: "needs-you" }).
+const NEEDS_YOU_KEY = "my-spaces.needs-you";
+
 function programIcon(p, size, color) {
   if (!p?.icon) return null;
 
@@ -185,13 +189,22 @@ function programIcon(p, size, color) {
 
 export default class Spaces extends View {
   init(_props, cx) {
+    // The Needs you block only draws what the list publishes: no Git, no
+    // pull requests, no attention state of its own.
+    this.section = props()?.section ?? null;
+
+    if (this.section === "needs-you") {
+      cx.timer.every(30000, (cx) => cx.notify());
+
+      return;
+    }
+
     const savedAttention = JSON.parse(localStorage.getItem(ATTENTION_KEY) ?? "null");
     this.attention = createAttention(savedAttention);
     this.savedAttention = JSON.stringify(savedAttention);
     this.attentionToggleStartedAt = Date.now();
     this.lastAttentionToggle = null;
     this.git = {}; // where() -> Git metadata, null: not a repo
-    this.attentionRows = []; // the Needs you block, drawn below the scrolling list
     this.checked = {}; // where() -> when it was last looked at
     this.unsure = new Set(); // where()s git couldn't answer for (a machine away)
     this.pending = new Set(); // where()s to look at next
@@ -702,22 +715,16 @@ export default class Spaces extends View {
     setAgentOrder(order);
     const attention = needsYou(order.map((address) => byAgent.get(address)).filter(Boolean));
 
-    const attentionRows = !collapsed && attention.length ? [
-      div().h(28).pl(NAME_X).flex_none().font_weight(WEIGHT.bold).text_color(t.blocked).child("Needs you"),
-      ...attention.map((address) => {
-        const a = byAgent.get(address);
-        const terminal = crew.byAddress.get(address);
+    const needsYouRows = attention.map((address) => {
+      const a = byAgent.get(address);
 
-        return this.agentRow(t, { address, status: a.status, program: a.program, focused: a.focused,
-          name: `${address} · ${byId.get(a.space)?.w.name ?? a.space_name ?? ""}`,
-          doing: agentTask({ ...a, ...terminal }) || a.program?.name || address,
-          since: crew.meta[address]?.since, indent: BADGE_X, now: crew.now, attention: true,
-          open: () => run("pane.focus", { pane: a.pane }) });
-      }),
-    ] : [];
+      return { address, status: a.status, program: a.program, focused: a.focused, pane: a.pane,
+        name: `${address} · ${byId.get(a.space)?.w.name ?? a.space_name ?? ""}`,
+        doing: agentTask({ ...a, ...crew.byAddress.get(address) }) || a.program?.name || address,
+        since: crew.meta[address]?.since ?? null, unread: this.attention.isUnread(address) };
+    });
 
-    // Drawn below the scrolling list by render(), so it stays in view.
-    this.attentionRows = attentionRows;
+    if (JSON.stringify(needsYouRows) !== JSON.stringify(shared(NEEDS_YOU_KEY) ?? [])) setShared(NEEDS_YOU_KEY, needsYouRows);
 
     const draw = (r, items) => {
       this.spaceScrollIndex.set(r.w.id, this.spaceScrollCount);
@@ -1174,7 +1181,7 @@ export default class Spaces extends View {
 
   // An agent: its icon, what it is doing, how long, and its state; under
   // that, from the icon's edge, its name and its sub-agents' count.
-  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, pr = null, counts = null, setupFailed = false, subs = [], attention = false }) {
+  agentRow(t, { address, status, program, focused, name, doing, since, indent, now, open, pr = null, counts = null, setupFailed = false, subs = [], attention = false, unread = null }) {
     const row = v_flex()
       .id(`${attention ? "attention-agent" : "space-agent"}-${address}`)
       .py(SPACE.sm)
@@ -1185,7 +1192,7 @@ export default class Spaces extends View {
       .when(focused, (el) => el.bg(t.hover))
       .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
       .on_click(open)
-      .on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 120, props: { tab: "agent", target: { address, unread: this.attention.isUnread(address) } } }));
+      .on_mouse_down("right", () => openOverlay({ mod: "my-menu", kind: "popup", width: 200, height: 120, props: { tab: "agent", target: { address, unread: unread ?? this.attention.isUnread(address) } } }));
 
     return row
       .child(h_flex().h(20).items_center()
@@ -1220,7 +1227,27 @@ export default class Spaces extends View {
       .child(g ? this.badge(w, t) : div().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)));
   }
 
+  // The block below the list: its own height, set by dragging the boundary,
+  // so nothing moves when an agent starts or stops needing you.
+  needsYou() {
+    const t = theme();
+    const font = monoFont();
+    const rows = shared(NEEDS_YOU_KEY) ?? [];
+    const now = Date.now();
+
+    return v_flex().size_full().min_h(0).bg(t.background).text_size(TEXT.body)
+      .when(Boolean(font), (el) => el.font_family(font))
+      .when(!narrow(), (el) => el
+        .child(h_flex().h(28).flex_none().pl(NAME_X).items_center().font_weight(WEIGHT.bold).text_color(rows.length ? t.blocked : t.dim).child("Needs you"))
+        .child(v_flex().id("needs-you").flex_1().min_h(0).pb(SPACE.lg).overflow_y_scroll()
+          .when(rows.length === 0, (el) => el.child(div().pl(NAME_X).text_size(TEXT.meta).text_color(t.dim).child("No agent is waiting for you")))
+          .children(rows.map((r) => this.agentRow(t, { ...r, indent: BADGE_X, now, attention: true,
+            open: () => run("pane.focus", { pane: r.pane }) })))));
+  }
+
   render() {
+    if (this.section === "needs-you") return this.needsYou();
+
     const t = theme();
     const collapsed = narrow();
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
@@ -1249,10 +1276,6 @@ export default class Spaces extends View {
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14)))))
       .child(v_flex().flex_1().min_h(0).pb(SPACE.xl).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
-        .children(children))
-      // Below the list, so the list never moves when an agent starts or stops needing you.
-      .when(this.attentionRows.length > 0, (el) => el.child(v_flex().id("needs-you").flex_none().max_h(260).min_h(0).overflow_y_scroll()
-        .pt(SPACE.sm).pb(SPACE.lg).border_t(1).border_color(t.border)
-        .children(this.attentionRows)));
+        .children(children));
   }
 }
