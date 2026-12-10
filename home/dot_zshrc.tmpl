@@ -75,15 +75,6 @@ bindkey '^[[A' history-substring-search-up
 bindkey '^[[B' history-substring-search-down
 
 # -------------------------------------------
-# fzf configuration (use fd for speed)
-# -------------------------------------------
-
-export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
-export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
-export FZF_ALT_C_COMMAND='fd --type d --hidden --follow --exclude .git'
-export FZF_CTRL_T_OPTS="--preview 'bat -n --color=always --line-range :500 {}'"
-
-# -------------------------------------------
 # Cached init helper: skips subshell fork on each shell start by sourcing
 # a cached file. Cache is regenerated when the source binary is newer.
 # -------------------------------------------
