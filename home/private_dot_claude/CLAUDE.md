@@ -38,7 +38,7 @@ Work that no skill chain owns (a merge conflict, a red check with a plain cause,
 - **Mechanical**: the result is known before you start. The evidence is in hand and one resolution is sensible: the union of two lists, the later of two dates, the import a lint names. Do it yourself in this session and verify it by reading the result. Run the checks whose coverage includes a changed path; a project's full pre-commit list covers the commits that touch what it tests, and PR CI is the backstop for the rest.
 - **Judgment**: the result takes reading, choosing, or running to find. The skill's path applies, delegation included.
 
-The label carries its cost: once you have called work mechanical, your own hands and a read of the diff are the whole process. This is what `ce-babysit-pr` means by a mechanical repair and by validating proportionally. A chain (`implement`, `implement-spec`, `tdd`, `code-review`, `make-pr`) decides its own delegation; this rule governs the work between chains.
+The label carries its cost: once you have called work mechanical, your own hands and a read of the diff are the whole process. A chain (`implement`, `implement-spec`, `tdd`, `code-review`, `make-pr`) decides its own delegation; this rule governs the work between chains.
 
 <important if="you are reviewing code or running a pre-PR review">
 

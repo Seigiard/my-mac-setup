@@ -99,4 +99,4 @@ Report in the chat language, in this order, then continue to step 10; in `descri
 
 ### 10. Babysit the PR
 
-Invoke the `ce-babysit-pr` skill with the PR number and stay in its default watch mode until it reaches a stop condition; its own final report ends the run. Pass `checkpoint` when the user asked for a single tick or said this session must stay free.
+Invoke the `babysit-pr` skill with the PR number and let it run until it reaches a stop state; its report ends the run. Pass `checkpoint` when the user asked for a single round or said this session must stay free.
