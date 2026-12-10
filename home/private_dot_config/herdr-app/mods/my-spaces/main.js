@@ -136,19 +136,22 @@ function prLabel(state) {
   return { merged: "MERGED", closed: "CLOSED", draft: "DRAFT" }[state] ?? null;
 }
 
-// An approved pull request shows a heavy check mark instead of a word of its own.
+// An approved pull request shows a heavy check mark instead of a word of its own:
+// it replaces the light ✓ of passing checks, and follows the mark of pending
+// or failing ones ("…✔ 21/25", "✗✔ 3/25").
 const APPROVED_MARK = "✔";
 
 function checksLabel(checks, approved) {
   if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? APPROVED_MARK : null;
-  const mark = { fail: "✗", pending: "…", pass: approved ? APPROVED_MARK : "✓" }[checks.state];
+  const state = { fail: "✗", pending: "…", pass: "" }[checks.state] ?? "";
+  const mark = approved ? state + APPROVED_MARK : state || "✓";
   const numerator = checks.state === "fail" ? checks.fail : checks.pass;
 
   return `${mark} ${numerator}/${checks.relevant}`;
 }
 
-function reviewLabel(review, checks) {
-  if (review === "APPROVED") return checks?.state === "pass" || !checks || checks.state === "none" || checks.relevant === 0 ? null : "approved";
+function reviewLabel(review) {
+  if (review === "APPROVED") return null;
 
   return { CHANGES_REQUESTED: "changes req", REVIEW_REQUIRED: "review req" }[review] ?? null;
 }
@@ -890,7 +893,7 @@ export default class Spaces extends View {
 
   prRow(pr, t) {
     const checks = pr.state === "merged" || pr.state === "closed" ? null : checksLabel(pr.checks, pr.review === "APPROVED");
-    const review = pr.state === "merged" || pr.state === "closed" ? null : reviewLabel(pr.review, pr.checks);
+    const review = pr.state === "merged" || pr.state === "closed" ? null : reviewLabel(pr.review);
     const details = [checks, review].filter(Boolean);
 
     const color = pr.state === "merged" ? t.ansi5
