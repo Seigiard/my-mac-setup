@@ -24,6 +24,9 @@ for _hb in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
     fpath=("$_hb/share/zsh/site-functions" $fpath)
     export PATH="$_hb/bin:$_hb/sbin:$PATH"
     export INFOPATH="$_hb/share/info${INFOPATH:+:$INFOPATH}"
+    # libpq is keg-only: Homebrew links none of psql, pg_dump, pg_isready
+    # into bin. Appended, so it shadows nothing.
+    [[ -d "$_hb/opt/libpq/bin" ]] && export PATH="$PATH:$_hb/opt/libpq/bin"
     break
   fi
 done
