@@ -138,7 +138,7 @@ outer_tty=$(/bin/ps -eo tty,comm | awk '$2=="herdr" && $1!="??" {print "/dev/"$1
 printf '\033]104\007\033]110\007\033]111\007' >> "$outer_tty"
 ```
 
-Use `/bin/ps` explicitly — in this environment `ps` is aliased to `procs`, which rejects `-eo` and leaves the tty lookup silently empty. A new terminal window is the fallback proof: it always starts from config alone.
+Use `/bin/ps` explicitly — a `ps` alias to a replacement such as `procs`, which this machine once had, rejects `-eo` and leaves the tty lookup silently empty. A new terminal window is the fallback proof: it always starts from config alone.
 
 ## Verification
 
