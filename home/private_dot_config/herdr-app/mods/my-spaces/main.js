@@ -141,13 +141,14 @@ function prLabel(state) {
 // or failing ones ("…✔ 21/25", "✗✔ 3/25").
 const APPROVED_MARK = "✔";
 
+// The checks' parts: their state's mark, whether the heavy check follows it,
+// and the count. Null when there is nothing to show.
 function checksLabel(checks, approved) {
-  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? APPROVED_MARK : null;
-  const state = { fail: "✗", pending: "…", pass: "" }[checks.state] ?? "";
-  const mark = approved ? state + APPROVED_MARK : state || "✓";
+  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? { mark: "", approved, count: "" } : null;
+  const mark = { fail: "✗", pending: "…", pass: approved ? "" : "✓" }[checks.state] ?? "";
   const numerator = checks.state === "fail" ? checks.fail : checks.pass;
 
-  return `${mark} ${numerator}/${checks.relevant}`;
+  return { mark, approved, count: `${numerator}/${checks.relevant}` };
 }
 
 function reviewLabel(review) {
@@ -894,7 +895,6 @@ export default class Spaces extends View {
   prRow(pr, t) {
     const checks = pr.state === "merged" || pr.state === "closed" ? null : checksLabel(pr.checks, pr.review === "APPROVED");
     const review = pr.state === "merged" || pr.state === "closed" ? null : reviewLabel(pr.review);
-    const details = [checks, review].filter(Boolean);
 
     const color = pr.state === "merged" ? t.ansi5
       : pr.state === "closed" || pr.state === "draft" ? t.dim
@@ -902,12 +902,22 @@ export default class Spaces extends View {
           : pr.state === "checks_pending" ? t.working
             : t.ansi2;
 
-    // Last on its line, it gives way first: its text ends in "…" when the line is too narrow.
-    const text = [`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`, ...details].join(" · ");
+    // The heavy check is its own element: the sidebar's font draws ✔ barely
+    // heavier than ✓, so it takes the bold weight and the foreground colour.
+    const checksEl = checks ? h_flex().flex_none().items_center().gap(SPACE.sm)
+      .child(h_flex().flex_none().items_center()
+        .when(Boolean(checks.mark), (el) => el.child(checks.mark))
+        .when(checks.approved, (el) => el.child(div().font_weight(WEIGHT.bold).text_color(t.foreground).child(APPROVED_MARK))))
+      .when(Boolean(checks.count), (el) => el.child(checks.count)) : null;
 
+    // Last on its line, it gives way first: the number and the review end in "…" when the line is too narrow.
     return h_flex().h(16).flex_1().min_w(0).items_center().gap(SPACE.sm).text_size(TEXT.meta).text_color(t.dim)
       .child(div().flex_none().text_color(color).child(prGlyph(pr.state)))
-      .child(div().min_w(0).truncate().child(text));
+      .children(dotted([
+        div().min_w(0).truncate().child(`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`),
+        checksEl,
+        review ? div().min_w(0).truncate().child(review) : null,
+      ], t));
   }
 
   // "cpu 12% mem 64%" for one machine (null here), on its header line.
