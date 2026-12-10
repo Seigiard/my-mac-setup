@@ -220,7 +220,7 @@ export default class Worktree extends View {
     this.error = "";
     cx.notify();
 
-    try { this.error = props().action === "remove" ? await this.remove() : await this.create(); }
+    try { this.error = props().action === "remove" ? await this.remove() : await this.create(cx); }
     catch (error) { this.error = String(error); }
 
     this.busy = false;
@@ -229,7 +229,7 @@ export default class Worktree extends View {
     cx.notify();
   }
 
-  async create() {
+  async create(cx) {
     const generatedBranch = this.text.trim() === "";
     const branch = generatedBranch ? await this.unused() : this.text.trim();
 
@@ -245,7 +245,14 @@ export default class Worktree extends View {
     run("space.new", { folder: path, machine: this.on, tab: p.tab, argv: p.argv ?? setup });
 
     if (p.argv == null) return "";
-    const space = spaces().find((s) => s.folder === path && (s.machine ?? null) === (this.on ?? null));
+    let space = spaces().find((s) => s.folder === path && (s.machine ?? null) === (this.on ?? null));
+
+    if (this.on) {
+      for (let waited = 0; !space && waited < 10000; waited += 250) {
+        await cx.sleep(250);
+        space = spaces().find((s) => s.folder === path && (s.machine ?? null) === (this.on ?? null));
+      }
+    }
 
     if (this.on && !space) {
       notify({
