@@ -182,7 +182,7 @@ export default class Spaces extends View {
     this.attentionToggleStartedAt = Date.now();
     this.lastAttentionToggle = null;
     this.git = {}; // where() -> Git metadata, null: not a repo
-    this.attentionRows = []; // the Needs you block, drawn above the scrolling list
+    this.attentionRows = []; // the Needs you block, drawn below the scrolling list
     this.checked = {}; // where() -> when it was last looked at
     this.unsure = new Set(); // where()s git couldn't answer for (a machine away)
     this.pending = new Set(); // where()s to look at next
@@ -707,7 +707,7 @@ export default class Spaces extends View {
       }),
     ] : [];
 
-    // Drawn above the scrolling list by render(), so it stays in view.
+    // Drawn below the scrolling list by render(), so it stays in view.
     this.attentionRows = attentionRows;
 
     const draw = (r, items) => {
@@ -1228,11 +1228,12 @@ export default class Spaces extends View {
       .when(collapsed, el => el.child(h_flex().h(31).items_center().justify_center().text_color(t.dim)
         .child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(RADIUS.md).hover(s => s.bg(t.hover).text_color(t.foreground))
           .on_click(() => run("space.new")).child(svg("mods/workspace-chrome/plus.svg").size(14)))))
-      .when(this.attentionRows.length > 0, (el) => el.child(v_flex().id("needs-you").flex_none().max_h(260).min_h(0).overflow_y_scroll()
-        .pt(SPACE.sm).pb(SPACE.lg).mb(SPACE.lg).border_b(1).border_color(t.border)
-        .children(this.attentionRows)))
       .child(v_flex().flex_1().min_h(0).pb(SPACE.xl).overflow_y_scrollbar().mode("always").track_scroll(this.scroll)
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; cx.notify(); })
-        .children(children));
+        .children(children))
+      // Below the list, so the list never moves when an agent starts or stops needing you.
+      .when(this.attentionRows.length > 0, (el) => el.child(v_flex().id("needs-you").flex_none().max_h(260).min_h(0).overflow_y_scroll()
+        .pt(SPACE.sm).pb(SPACE.lg).border_t(1).border_color(t.border)
+        .children(this.attentionRows)));
   }
 }
