@@ -19,8 +19,17 @@ const EDGE = 6;
 
 const BADGE_X = EDGE;
 
-// A space's badge is 20 wide, then 8 to its name.
-const NAME_X = BADGE_X + 28;
+const BADGE_W = 20;
+
+// One gutter everywhere: the edge, the gap after a badge, and the space
+// between the last visible mark and the right edge.
+const NAME_X = BADGE_X + BADGE_W + EDGE;
+
+// A 22 px icon button holds a 14 px icon; a row ending in one pulls its
+// padding in by the difference, so the icon, not the button, sits on EDGE.
+const BUTTON = 22;
+
+const BUTTON_PR = EDGE - (BUTTON - 14) / 2;
 
 // Agents and worktrees start under the middle of their space's badge.
 const CHILD_X = BADGE_X + 10;
@@ -37,7 +46,7 @@ const FOLD_W = 11;
 
 const MACHINE_ICON = 14;
 
-// A row's state glyph sits centered in a slot this wide.
+// A row's state glyph sits at the right of a slot this wide, its mark on the edge.
 const GLYPH = 14;
 
 // The type scale: every text size and weight the sidebar draws.
@@ -719,11 +728,11 @@ export default class Spaces extends View {
       const representative = byId.get(group.main ?? group.rows[0].space);
       const badge = { ...representative.w, name: group.name };
 
-      const bar = h_flex().id(`repo-${group.repo}`).h(30).pl(BADGE_X).pr(EDGE).flex_none().items_center()
-        .child(this.badge(badge, t).mr(SPACE.lg))
+      const bar = h_flex().id(`repo-${group.repo}`).h(30).pl(BADGE_X).pr(BUTTON_PR).flex_none().items_center()
+        .child(this.badge(badge, t).mr(EDGE))
         .child(div().flex_1().min_w(0).truncate().font_weight(WEIGHT.bold).text_color(t.foreground).child(group.name))
         .on_mouse_down("right", () => { if (group.main) this.menu(byId.get(group.main).w); })
-        .child(div().id(`repo-home-${group.repo}`).size(22).flex_none().flex().items_center().justify_center().rounded(RADIUS.md).text_color(t.dim)
+        .child(div().id(`repo-home-${group.repo}`).size(BUTTON).flex_none().flex().items_center().justify_center().rounded(RADIUS.md).text_color(t.dim)
           .hover((el) => el.bg(t.hover).text_color(t.foreground)).tooltip("Open primary checkout")
           .on_click(() => group.main ? run("space.select", { id: group.main }) : run("space.new", { folder: group.folder, machine: group.machine ?? "" }))
           .child(svg("mods/workspace-chrome/terminal.svg").size(14)));
@@ -813,7 +822,7 @@ export default class Spaces extends View {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(connected, el => el.child(div().id(`machine-add-${tag}`).size(22).flex_none().ml(SPACE.md).flex().items_center().justify_center()
+          .when(connected, el => el.child(div().id(`machine-add-${tag}`).size(BUTTON).flex_none().ml(SPACE.md).flex().items_center().justify_center()
             .rounded(RADIUS.md).text_color(t.dim).hover(s => s.bg(t.hover).text_color(t.foreground))
             .tooltip(`New space on ${m ?? "this computer"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); newSpace(); })
@@ -917,7 +926,7 @@ export default class Spaces extends View {
   badge(w, t) {
     const tint = t[(shared("space.colors") ?? {})[w.id]] ?? t.dim;
 
-    return div().w(20).h(18).flex_none().rounded(RADIUS.sm).flex().items_center().justify_center()
+    return div().w(BADGE_W).h(18).flex_none().rounded(RADIUS.sm).flex().items_center().justify_center()
       .bg(tint + "26").text_color(tint).text_size(TEXT.tiny).font_weight(WEIGHT.semibold).child(initials(w.name));
   }
 
@@ -929,7 +938,7 @@ export default class Spaces extends View {
 
     const lead = tree
       ? svg("mods/workspace-chrome/git-branch.svg").size(ICON).flex_none().mr(ICON_GAP).text_color(t.dim)
-      : g ? this.badge(w, t).mr(SPACE.lg) : div().w(20).flex_none().mr(SPACE.lg);
+      : g ? this.badge(w, t).mr(EDGE) : div().w(BADGE_W).flex_none().mr(EDGE);
 
     const counts = g ? this.gitCounts(g, t) : null;
 
@@ -984,13 +993,13 @@ export default class Spaces extends View {
   }
 
   agentState(t, status) {
-    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).mx((GLYPH - 12) / 2).flex_none().text_color(t.working).spin(900);
+    if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(12).ml(GLYPH - 12).flex_none().text_color(t.working).spin(900);
 
     if (status === "blocked") return div().flex_none().px(SPACE.md).h(16).rounded(RADIUS.sm).bg(t.blocked + "26").text_size(TEXT.small).font_weight(WEIGHT.semibold).text_color(t.blocked).flex().items_center().child("Needs you");
 
-    if (status === "done") return div().w(GLYPH).flex_none().text_size(TEXT.body).font_weight(WEIGHT.semibold).text_color(t.done ?? t.unknown).text_center().child("✓");
+    if (status === "done") return div().w(GLYPH).flex_none().text_size(TEXT.body).font_weight(WEIGHT.semibold).text_color(t.done ?? t.unknown).text_right().child("✓");
 
-    return div().size(7).mx((GLYPH - 7) / 2).flex_none().rounded_full().border(1.5).border_color(t.idle ?? t.dim);
+    return div().size(7).ml(GLYPH - 7).flex_none().rounded_full().border(1.5).border_color(t.idle ?? t.dim);
   }
 
   // Live sub-agents of `address`, depth first, each with how deep under it.
