@@ -136,30 +136,31 @@ function prLabel(state) {
   return { merged: "MERGED", closed: "CLOSED", draft: "DRAFT" }[state] ?? null;
 }
 
-// Approval never shows as a word. A light ✓ means one of two: the pull request
-// is approved, or its checks pass; a heavy ✔ means both. Pending or failing
-// checks keep their own mark before it ("…✓ 21/25", "✗✓ 3/25"). With no
-// checks there is nothing left to pass, so an approval alone is heavy.
+// A review never shows as a word. A light ✓ means one of two: the pull request
+// is approved, or its checks pass; a heavy ✔ means both. Requested changes
+// show a red ! instead of either check. Pending or failing checks keep their
+// own mark before it ("…✓ 21/25", "✗! 3/25"). With no checks there is nothing
+// left to pass, so an approval alone is heavy. A review not given yet is the
+// usual state of an open pull request and shows nothing.
 const LIGHT_CHECK = "✓";
 
 const HEAVY_CHECK = "✔";
 
-// The checks' parts: their state's mark, the check after it ("light",
-// "heavy" or null), and the count. Null when there is nothing to show.
-function checksLabel(checks, approved) {
-  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? { mark: "", check: "heavy", count: "" } : null;
+const CHANGES_MARK = "!";
+
+// The checks' parts: their state's mark, the review mark after it ("light",
+// "heavy", "changes" or null), and the count. Null when there is nothing to show.
+function checksLabel(checks, review) {
+  const approved = review === "APPROVED";
+  const changes = review === "CHANGES_REQUESTED";
+
+  if (!checks || checks.state === "none" || checks.relevant === 0) return changes ? { mark: "", check: "changes", count: "" } : approved ? { mark: "", check: "heavy", count: "" } : null;
   const passed = checks.state === "pass";
   const mark = { fail: "✗", pending: "…" }[checks.state] ?? "";
-  const check = passed && approved ? "heavy" : passed || approved ? "light" : null;
+  const check = changes ? "changes" : passed && approved ? "heavy" : passed || approved ? "light" : null;
   const numerator = checks.state === "fail" ? checks.fail : checks.pass;
 
   return { mark, check, count: `${numerator}/${checks.relevant}` };
-}
-
-function reviewLabel(review) {
-  if (review === "APPROVED") return null;
-
-  return { CHANGES_REQUESTED: "changes req", REVIEW_REQUIRED: "review req" }[review] ?? null;
 }
 
 // One meta line: the parts that are present, with a dot only between two of them.
@@ -908,8 +909,7 @@ export default class Spaces extends View {
   }
 
   prRow(pr, t) {
-    const checks = pr.state === "merged" || pr.state === "closed" ? null : checksLabel(pr.checks, pr.review === "APPROVED");
-    const review = pr.state === "merged" || pr.state === "closed" ? null : reviewLabel(pr.review);
+    const checks = pr.state === "merged" || pr.state === "closed" ? null : checksLabel(pr.checks, pr.review);
 
     const color = pr.state === "merged" ? t.ansi5
       : pr.state === "closed" || pr.state === "draft" ? t.dim
@@ -923,16 +923,16 @@ export default class Spaces extends View {
       .child(h_flex().flex_none().items_center()
         .when(Boolean(checks.mark), (el) => el.child(checks.mark))
         .when(checks.check === "light", (el) => el.child(LIGHT_CHECK))
-        .when(checks.check === "heavy", (el) => el.child(div().font_weight(WEIGHT.bold).text_color(t.foreground).child(HEAVY_CHECK))))
+        .when(checks.check === "heavy", (el) => el.child(div().font_weight(WEIGHT.bold).text_color(t.foreground).child(HEAVY_CHECK)))
+        .when(checks.check === "changes", (el) => el.child(div().font_weight(WEIGHT.bold).text_color(t.blocked).child(CHANGES_MARK))))
       .when(Boolean(checks.count), (el) => el.child(checks.count)) : null;
 
-    // Last on its line, it gives way first: the number and the review end in "…" when the line is too narrow.
+    // Last on its line, it gives way first: the number ends in "…" when the line is too narrow.
     return h_flex().h(16).flex_1().min_w(0).items_center().gap(SPACE.sm).text_size(TEXT.meta).text_color(t.dim)
       .child(div().flex_none().text_color(color).child(prGlyph(pr.state)))
       .children(dotted([
         div().min_w(0).truncate().child(`#${pr.number}${prLabel(pr.state) ? ` ${prLabel(pr.state)}` : ""}`),
         checksEl,
-        review ? div().min_w(0).truncate().child(review) : null,
       ], t));
   }
 
