@@ -753,8 +753,9 @@ export default class Spaces extends View {
           .on_click(() => group.main ? run("space.select", { id: group.main }) : run("space.new", { folder: group.folder, machine: group.machine ?? "" }))
           .child(svg("mods/workspace-chrome/terminal.svg").size(14)));
 
-      // The group stands where its primary checkout stands: only that space moves it.
-      const header = group.main ? this.dragSpace(bar, byId.get(group.main)) : bar;
+      // The group stands where its primary checkout stands: only that space moves
+      // it, and a click on the header opens it, as a click on its row does.
+      const header = group.main ? this.dragSpace(bar.cursor_pointer().hover((s) => s.bg(t.chrome)), byId.get(group.main), true) : bar;
 
       if (group.main) this.spaceScrollIndex.set(group.main, this.spaceScrollCount);
       this.spaceScrollCount += 1;
@@ -865,7 +866,8 @@ export default class Spaces extends View {
     });
   }
 
-  dragSpace(element, { w, i }) {
+  // select: a click without a drag opens the space; off where the element opens something of its own.
+  dragSpace(element, { w, i }, select = false) {
     return element.on_mouse_down("left", () => {
       this.pressed = i;
       this.over = i;
@@ -884,6 +886,7 @@ export default class Spaces extends View {
       this.over = null;
 
       if (from !== null && over === i && from !== i) run("space.move", { id: spaces()[from].id, index: i + 1 });
+      else if (select && from === i) this.select(w);
       cx.notify();
     });
   }
