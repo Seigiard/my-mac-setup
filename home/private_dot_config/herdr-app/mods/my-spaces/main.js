@@ -1195,14 +1195,14 @@ export default class Spaces extends View {
           .when(Boolean(since), (el) => el.child(div().flex_none().text_size(TEXT.meta).text_color(t.dim).child(duration(now - since))))
           .child(this.agentState(t, status))))
       // The agent and its sub-agents' pills on the left, wrapping; its branch's
-      // Git and pull request on the right, in what is left of the last line.
+      // Git and pull request pushed to the right end of the last line.
       .child(h_flex().min_h(16).flex_wrap().items_center().gap(SPACE.sm).text_size(TEXT.meta).text_color(t.dim)
         .children(dotted([
           name ? div().flex_none().text_size(TEXT.small).child(name) : null,
           setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
         ], t))
         .children(shelf.map((group) => this.subGroup(t, group, now)))
-        .when(Boolean(counts || pr), (el) => el.child(h_flex().flex_1().min_w(48).justify_end().items_center().gap(SPACE.sm).children(dotted([
+        .when(Boolean(counts || pr), (el) => el.child(h_flex().ml_auto().min_w(0).items_center().gap(SPACE.sm).children(dotted([
           counts,
           pr ? this.prRow(pr, t) : null,
         ], t)))));
