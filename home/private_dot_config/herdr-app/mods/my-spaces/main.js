@@ -14,9 +14,13 @@ import { createAttention } from "./attention.js";
 import { buildSidebar, needsYou, setupFailed, workingFirst } from "./tree.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
-const NAME_X = 40;
+// EDGE: a row's padding on both sides.
+const EDGE = 6;
 
-const BADGE_X = 12;
+const BADGE_X = EDGE;
+
+// A space's badge is 20 wide, then 8 to its name.
+const NAME_X = BADGE_X + 28;
 
 // Agents and worktrees start under the middle of their space's badge.
 const CHILD_X = BADGE_X + 10;
@@ -715,7 +719,7 @@ export default class Spaces extends View {
       const representative = byId.get(group.main ?? group.rows[0].space);
       const badge = { ...representative.w, name: group.name };
 
-      const bar = h_flex().id(`repo-${group.repo}`).h(30).pl(BADGE_X).pr(SPACE.xl).flex_none().items_center()
+      const bar = h_flex().id(`repo-${group.repo}`).h(30).pl(BADGE_X).pr(EDGE).flex_none().items_center()
         .child(this.badge(badge, t).mr(SPACE.lg))
         .child(div().flex_1().min_w(0).truncate().font_weight(WEIGHT.bold).text_color(t.foreground).child(group.name))
         .on_mouse_down("right", () => { if (group.main) this.menu(byId.get(group.main).w); })
@@ -796,7 +800,7 @@ export default class Spaces extends View {
 
       const line = collapsed
         ? bar.h(28).gap(SPACE.sm).justify_center().child(icon).child(dot)
-        : bar.h(30).pl(SPACE.xs).pr(SPACE.xl)
+        : bar.h(30).pl(SPACE.xs).pr(EDGE)
           .child(div().w(FOLD_W).flex_none().text_size(TEXT.tiny).text_center().text_color(t.dim).child(folded ? "▸" : "▾"))
           .child(icon.ml(SPACE.xs).mr(NAME_X - SPACE.xs - FOLD_W - SPACE.xs - MACHINE_ICON))
           .child(div().flex_1().min_w(0).truncate().font_weight(WEIGHT.bold).text_color(t.muted ?? t.dim).child(m ?? "This computer"))
@@ -933,7 +937,7 @@ export default class Spaces extends View {
       .relative()
       .id(`space-${w.id}`)
       .pl(tree ? CHILD_X : BADGE_X)
-      .pr(SPACE.xl)
+      .pr(EDGE)
       .py(SPACE.sm)
       .flex_none()
       .items_start()
@@ -1176,7 +1180,7 @@ export default class Spaces extends View {
       .py(SPACE.sm)
       .flex_none()
       .pl(indent)
-      .pr(SPACE.xl)
+      .pr(EDGE)
       .cursor_pointer()
       .when(focused, (el) => el.bg(t.hover))
       .when(!focused, (el) => el.hover((s) => s.bg(t.chrome)))
@@ -1190,18 +1194,18 @@ export default class Spaces extends View {
           .child(div().id(`${attention ? "attention-doing" : "space-agent-doing"}-${address}`).flex_1().min_w(0).truncate().text_size(TEXT.body).text_color(t.foreground).tooltip(doing).child(doing))
           .when(Boolean(since), (el) => el.child(div().flex_none().text_size(TEXT.meta).text_color(t.dim).child(duration(now - since))))
           .child(this.agentState(t, status))))
-      // The agent on the left, its branch's Git and pull request on the right.
-      .child(h_flex().h(16).min_w(0).overflow_hidden().items_center().justify_between().gap(SPACE.xl).text_size(TEXT.meta).text_color(t.dim)
-        .child(h_flex().flex_none().items_center().gap(SPACE.sm).children(dotted([
-          name ? div().flex_none().child(name) : null,
+      // The agent and its sub-agents' pills on the left, wrapping; its branch's
+      // Git and pull request on the right, in what is left of the last line.
+      .child(h_flex().min_h(16).flex_wrap().items_center().gap(SPACE.sm).text_size(TEXT.meta).text_color(t.dim)
+        .children(dotted([
+          name ? div().flex_none().text_size(TEXT.small).child(name) : null,
           setupFailed ? div().flex_none().text_color(t.blocked).child("setup failed") : null,
-        ], t)))
-        .when(Boolean(counts || pr), (el) => el.child(h_flex().min_w(0).items_center().gap(SPACE.sm).children(dotted([
+        ], t))
+        .children(shelf.map((group) => this.subGroup(t, group, now)))
+        .when(Boolean(counts || pr), (el) => el.child(h_flex().flex_1().min_w(48).justify_end().items_center().gap(SPACE.sm).children(dotted([
           counts,
           pr ? this.prRow(pr, t) : null,
-        ], t)))))
-      .when(shelf.length > 0, (el) => el.child(h_flex().flex_wrap().gap(SPACE.sm).pt(SPACE.xs).pb(SPACE.xs)
-        .children(shelf.map((group) => this.subGroup(t, group, now)))));
+        ], t)))));
   }
 
   compact({ w, i, g }, t) {
