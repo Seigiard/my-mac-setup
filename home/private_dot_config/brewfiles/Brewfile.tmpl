@@ -85,6 +85,7 @@ cask "umputun/apps/revmux"
 # Dev tools
 brew "act"          # run GitHub Actions locally
 brew "uv"           # Python tools and CLIs, such as publish-report from agent-reports
+brew "libpq"        # psql and pg_dump; keg-only, ~/.zshenv adds its bin to PATH
 
 # Typesetting
 brew "typst"
@@ -96,9 +97,6 @@ brew "shellcheck"
 
 # System monitoring
 brew "btop"
-brew "procs"
-brew "dust"
-brew "duf"
 
 # Yazi dependencies
 brew "file-formula"  # file(1) for MIME detection; keg-only on macOS, which ships /usr/bin/file
