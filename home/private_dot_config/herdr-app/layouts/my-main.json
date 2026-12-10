@@ -32,21 +32,40 @@
                 "mod": "my-spaces"
               },
               "size": {
-                "weight": 1
+                "weight": 3
               },
               "min": 90
             },
             {
-              "id": "agents",
+              "id": "needs-you",
               "type": "block",
               "content": {
-                "mod": "my-agents"
+                "mod": "my-spaces",
+                "props": {
+                  "section": "needs-you"
+                }
               },
               "size": {
-                "px": 0
-              }
+                "weight": 1
+              },
+              "min": 28
             }
-          ]
+          ],
+          "divider": {
+            "width": 1,
+            "color": "border",
+            "hover": "accent"
+          }
+        },
+        {
+          "id": "agents",
+          "type": "block",
+          "content": {
+            "mod": "my-agents"
+          },
+          "size": {
+            "px": 0
+          }
         }
       ],
       "size": {
