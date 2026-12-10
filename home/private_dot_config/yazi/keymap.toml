@@ -56,7 +56,6 @@ prepend_keymap = [
 	{ on = [ "а" ], run = "find" },                      # f
 	{ on = [ "А" ], run = "plugin smart-filter", desc = "Smart filter" },  # F
 	{ on = [ "ы" ], run = "search none" },               # s
-	{ on = [ "я" ], run = "jump fzf" },                  # z
 	{ on = [ "Я" ], run = "jump zoxide" },               # Z
 
 	# View and open (o, O, t)

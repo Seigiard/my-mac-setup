@@ -1,9 +1,5 @@
 {{- $machineRole := includeTemplate "machine-role" . | trim -}}
 {
-  "fileSuggestion": {
-    "type": "command",
-    "command": "~/.claude/hooks/file-suggestion.sh"
-  },
   "cleanupPeriodDays": 365,
   "syncClaudeAiSkills": false,
   "syncClaudeAiPlugins": false,
