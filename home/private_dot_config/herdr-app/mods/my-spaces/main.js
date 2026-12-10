@@ -1239,9 +1239,10 @@ export default class Spaces extends View {
       .when(Boolean(font), (el) => el.font_family(font))
       .when(!narrow(), (el) => el
         .child(h_flex().h(28).flex_none().pl(NAME_X).items_center().font_weight(WEIGHT.bold).text_color(rows.length ? t.blocked : t.dim).child("Needs you"))
-        .child(v_flex().id("needs-you").flex_1().min_h(0).pb(SPACE.lg).overflow_y_scroll()
+        // The list's own scroll bar, so its rows end where the list's rows do.
+        .child(v_flex().id("needs-you").flex_1().min_h(0).pb(SPACE.lg).overflow_y_scrollbar().mode("always")
           .when(rows.length === 0, (el) => el.child(div().pl(NAME_X).text_size(TEXT.meta).text_color(t.dim).child("No agent is waiting for you")))
-          .children(rows.map((r) => this.agentRow(t, { ...r, indent: BADGE_X, now, attention: true,
+          .children(rows.map((r) => this.agentRow(t, { ...r, indent: CHILD_X, now, attention: true,
             open: () => run("pane.focus", { pane: r.pane }) })))));
   }
 
