@@ -136,20 +136,24 @@ function prLabel(state) {
   return { merged: "MERGED", closed: "CLOSED", draft: "DRAFT" }[state] ?? null;
 }
 
-// Approval never shows as a word. An approved pull request whose checks pass,
-// or that has none, gets the heavy check in place of the light ✓; while checks
-// run or after they fail, their own mark stands alone ("… 21/25", "✗ 3/25").
-const APPROVED_MARK = "✔";
+// Approval never shows as a word. A light ✓ means one of two: the pull request
+// is approved, or its checks pass; a heavy ✔ means both. Pending or failing
+// checks keep their own mark before it ("…✓ 21/25", "✗✓ 3/25"). With no
+// checks there is nothing left to pass, so an approval alone is heavy.
+const LIGHT_CHECK = "✓";
 
-// The checks' parts: their state's mark, or the heavy check in its place, and
-// the count. Null when there is nothing to show.
+const HEAVY_CHECK = "✔";
+
+// The checks' parts: their state's mark, the check after it ("light",
+// "heavy" or null), and the count. Null when there is nothing to show.
 function checksLabel(checks, approved) {
-  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? { mark: "", approved: true, count: "" } : null;
-  const heavy = approved && checks.state === "pass";
-  const mark = heavy ? "" : { fail: "✗", pending: "…", pass: "✓" }[checks.state] ?? "";
+  if (!checks || checks.state === "none" || checks.relevant === 0) return approved ? { mark: "", check: "heavy", count: "" } : null;
+  const passed = checks.state === "pass";
+  const mark = { fail: "✗", pending: "…" }[checks.state] ?? "";
+  const check = passed && approved ? "heavy" : passed || approved ? "light" : null;
   const numerator = checks.state === "fail" ? checks.fail : checks.pass;
 
-  return { mark, approved: heavy, count: `${numerator}/${checks.relevant}` };
+  return { mark, check, count: `${numerator}/${checks.relevant}` };
 }
 
 function reviewLabel(review) {
@@ -908,7 +912,8 @@ export default class Spaces extends View {
     const checksEl = checks ? h_flex().flex_none().items_center().gap(SPACE.sm)
       .child(h_flex().flex_none().items_center()
         .when(Boolean(checks.mark), (el) => el.child(checks.mark))
-        .when(checks.approved, (el) => el.child(div().font_weight(WEIGHT.bold).text_color(t.foreground).child(APPROVED_MARK))))
+        .when(checks.check === "light", (el) => el.child(LIGHT_CHECK))
+        .when(checks.check === "heavy", (el) => el.child(div().font_weight(WEIGHT.bold).text_color(t.foreground).child(HEAVY_CHECK))))
       .when(Boolean(checks.count), (el) => el.child(checks.count)) : null;
 
     // Last on its line, it gives way first: the number and the review end in "…" when the line is too narrow.
