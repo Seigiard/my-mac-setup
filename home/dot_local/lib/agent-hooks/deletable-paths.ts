@@ -19,6 +19,11 @@ const TEMPORARY = [
   /^(?:\/private)?\/var\/folders\/.+\/T\/./,
 ];
 
+/** Personal files with no Git history behind them, so even one file is moved and never deleted. */
+export function isMoveOnly(path: string): boolean {
+  return path.startsWith("~/Documents/");
+}
+
 export const REMOVABLE_SUMMARY =
   "inside one project in ~/Projects, one folder in ~/Documents, a Herdr worktree, a temporary directory, or agents' own work files";
 

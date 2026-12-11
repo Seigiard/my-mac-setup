@@ -6,7 +6,7 @@
 
 import { posix } from "node:path";
 
-import { REMOVABLE_SUMMARY, removalOf } from "../deletable-paths.ts";
+import { isMoveOnly, REMOVABLE_SUMMARY, removalOf } from "../deletable-paths.ts";
 import { parseShellSegments } from "../setup-commands.ts";
 import { commandOf, wordsOf, type Variables } from "../shell-words.ts";
 import type { Decision, NormalizedEvent, Policy } from "../types.ts";
@@ -19,6 +19,23 @@ const HOME_DIRECTORY = /^\/(?:Users|home)\/[^/]+(?=\/|$)/;
 const ASSIGNMENT = /^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=/;
 
 const LOOP = /^for[ \t]+([A-Za-z_][A-Za-z0-9_]*)/;
+
+const REFUSED_WHOLE = "The whole command was refused, so no part of it ran.";
+
+function protectedReason(path: string): string {
+  return (
+    `${NAME}: ${path} is protected. The user lets agents delete or move files only ${REMOVABLE_SUMMARY}. ` +
+    `${REFUSED_WHOLE} Leave that path in place, run the rest of the command ` +
+    "without it, and give the user the exact command to run for it. Do not look for another way to delete or move it."
+  );
+}
+
+function moveOnlyReason(path: string): string {
+  return (
+    `${NAME}: the user forbids rm in ~/Documents, which ${path} is in. ${REFUSED_WHOLE} ` +
+    "Keep going without asking: move that path with `~/.local/bin/agent-trash <path>...`, then run the rest of the command again."
+  );
+}
 
 /** Undefined when the path is relative to a directory this event does not name. */
 function absolute(path: string, directory: string | undefined): string | undefined {
@@ -47,7 +64,7 @@ function removedPaths(name: string, operands: string[]): string[] {
   return operands.some((operand) => operand.startsWith("--target-directory")) ? paths : paths.slice(0, -1);
 }
 
-function protectedPath(event: NormalizedEvent): string | undefined {
+function refusalOf(event: NormalizedEvent): string | undefined {
   const variables: Variables = new Map([["HOME", "~"]]);
   const start = event.cwd?.startsWith("/") ? event.cwd : undefined;
   let directory = start;
@@ -108,7 +125,11 @@ function protectedPath(event: NormalizedEvent): string | undefined {
       for (const base of uncertain ? [directory, start] : [directory]) {
         const full = absolute(path, base);
 
-        if (full !== undefined && removalOf(full) === "refuse") return full;
+        if (full === undefined) continue;
+
+        if (removalOf(full) === "refuse") return protectedReason(full);
+
+        if (name === "rm" && isMoveOnly(full)) return moveOnlyReason(full);
       }
     }
   }
@@ -117,15 +138,9 @@ function protectedPath(event: NormalizedEvent): string | undefined {
 }
 
 function evaluate(event: NormalizedEvent): Decision {
-  const path = protectedPath(event);
+  const refusal = refusalOf(event);
 
-  if (path === undefined) return ALLOW;
-
-  return block(
-    `${NAME}: ${path} is protected. The user lets agents delete or move files only ${REMOVABLE_SUMMARY}. ` +
-      "The whole command was refused, so no part of it ran. Leave that path in place, run the rest of the command " +
-      "without it, and give the user the exact command to run for it. Do not look for another way to delete or move it.",
-  );
+  return refusal === undefined ? ALLOW : block(refusal);
 }
 
 export const protectedPathsGuard: Policy = {

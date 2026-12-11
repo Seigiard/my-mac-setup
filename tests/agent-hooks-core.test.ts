@@ -1381,6 +1381,8 @@ describe("protected-paths-guard", () => {
     ["rm -f notes.txt > ~/log.txt", "allow"],
     ["(cd /tmp/x && rm -f a.zip); rm -f notes.txt", "allow"],
     ["rm -f ~/Projects/app/notes.txt 2>/dev/null", "allow"],
+    ["rm -f ~/Documents/Notes/a.md", "block"],
+    ["cd ~/Documents/Notes && rm a.md", "block"],
     ["mv ~/Documents/Notes/a.md ~/Documents/Notes/b.md", "allow"],
     ["mv /tmp/tool ~/.local/bin/tool", "allow"],
     ["rm -f /tmp/claude-501/-project/session/scratchpad/x", "allow"],
