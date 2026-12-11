@@ -2,10 +2,10 @@
 // temporary files are deleted, project and personal files move into
 // ~/.scratchpad, and everything else is refused.
 //
-// morning-cleanup empties that directory after two days, and a sync client
-// treats a move as a deletion right away, so a wrong path here is data loss.
+// That directory is emptied after two days, and a sync client treats a move as
+// a deletion right away, so a wrong path here is data loss.
 
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
@@ -103,6 +103,14 @@ function checked(target: string): Removal {
   return { target, path, permanent: removal === "delete" };
 }
 
+/** On macOS morning-cleanup does this, by the same rule. It does not run on Linux. */
+function purgeTrash(): void {
+  // A rename resets ctime, so an entry's age counts from its move.
+  const expired = ["-mindepth", "1", "-maxdepth", "1", "-ctime", "+2"];
+
+  spawn("find", [TRASH, ...expired, "-exec", "rm", ...DELETE, "{}", "+"], { detached: true, stdio: "ignore" }).unref();
+}
+
 const { options, targets } = parse(process.argv.slice(2));
 
 if (targets.length === 0 && !options.has("f")) fail("usage: rm [-rfdv] <path>...");
@@ -135,3 +143,5 @@ removals.forEach(({ target, path, permanent }, index) => {
   if (spawnSync(command, args, { stdio: ["ignore", "ignore", "inherit"] }).status !== 0) process.exitCode = 1;
   else if (options.has("v")) console.log(permanent ? target : `${target} -> ${destination}`);
 });
+
+if (process.platform !== "darwin" && existsSync(TRASH)) purgeTrash();
