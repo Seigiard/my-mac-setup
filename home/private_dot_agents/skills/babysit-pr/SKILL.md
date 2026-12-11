@@ -131,16 +131,7 @@ An exit is not a result while any check is still `pending`: a timeout or `gh` er
 
 ## 5. Stop states
 
-Take a final snapshot (step 2) and stop on the first state that holds:
-
-| State | Holds when |
-|---|---|
-| `merged` / `closed` | The PR left the open state. |
-| `ready` | On one `headRefOid`: non-draft, `MERGEABLE`, not `BEHIND`, no `fail`, `cancel`, `pending`, or unexplained missing check, no unresolved bot thread or unanswered review body or PR comment, every expected reviewer has reviewed this head or is marked unavailable, and `reviewDecision` is neither `REVIEW_REQUIRED` nor `CHANGES_REQUESTED`. List workflow-condition skips in the report. |
-| `waiting on a person` | Everything else of `ready` holds, but the PR is draft, needs approval (`REVIEW_REQUIRED`), still has `CHANGES_REQUESTED` after a fix was pushed, or has a person's comment that waits for the user's reply. Name the condition. |
-| `blocked` | `mergeable` stays `UNKNOWN`, a decision is open, the fix-round budget is spent, a check stays red with no fix in reach, a `tdd` batch ended blocked, or no work remains while a condition of `ready` does not hold. Name the condition. |
-| `in progress` | In `checkpoint` mode, a check is still `pending`. Name the pending checks. |
-| `out of budget` | The run reached finish mode by the budget rule in the global `CLAUDE.md`. |
+Take a final snapshot (step 2), then use this decision order to select a state. The table below defines the states it names:
 
 After every snapshot, take the first matching action:
 
@@ -149,6 +140,15 @@ After every snapshot, take the first matching action:
 3. If work is open — a conflict, a `fail` or `cancel` check, an unexplained missing check, an unresolved bot thread, or an unanswered review body or PR comment — return to step 3 when the fix-round budget and the `tdd` batch allow a fix.
 4. If a check is `pending` or an expected reviewer is still inside its 15-minute window, return to step 4. In `checkpoint` mode, stop as `in progress` and name pending checks.
 5. Otherwise stop as `ready`, `waiting on a person`, or `blocked`. With no pending check, an empty work list and a condition of `ready` that does not hold ends as `blocked`; name that condition.
+
+| State | Holds when |
+|---|---|
+| `merged` / `closed` | The PR left the open state. |
+| `ready` | On one `headRefOid`: non-draft, `MERGEABLE`, not `BEHIND`, no `fail`, `cancel`, `pending`, or unexplained missing check, no unresolved bot thread or unanswered review body or PR comment, every expected reviewer has reviewed this head or is marked unavailable, and `reviewDecision` is neither `REVIEW_REQUIRED` nor `CHANGES_REQUESTED`. List workflow-condition skips in the report. |
+| `waiting on a person` | Everything else of `ready` holds, but the PR is draft, needs approval (`REVIEW_REQUIRED`), still has `CHANGES_REQUESTED` after a fix was pushed, or has a person's comment that waits for the user's reply. Name the condition. |
+| `blocked` | `mergeable` stays `UNKNOWN`, a decision is open, the fix-round budget is spent, a check stays red with no fix in reach, or a `tdd` batch ended blocked. Name the condition. |
+| `in progress` | In `checkpoint` mode, a check is still `pending`. Name the pending checks. |
+| `out of budget` | The run reached finish mode by the budget rule in the global `CLAUDE.md`. |
 
 Merging is the user's one-way door: merge only when their request for this run says so, and only from `ready`.
 
