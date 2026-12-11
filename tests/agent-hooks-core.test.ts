@@ -1339,7 +1339,13 @@ describe("protected-paths-guard", () => {
     ["timeout 5 rm -rf build", "block"],
     ["ls | head | xargs rm -rf; ls", "block"],
     ["ls | xargs -n 1 -I {} rm {}", "block"],
+    ["ls | xargs -I % rm %", "block"],
+    ["sudo -u root nohup rm -rf build", "block"],
     ["find . -name '*.tmp' -exec rm {} +", "block"],
+    ["find . -exec /usr/bin/rm {} +", "block"],
+    ["mkdir -p ~/.scratchpad && mv $D ~/.scratchpad/d-$(date +%s)", "block"],
+    ['mv "$D" "$HOME/.scratchpad/d"', "block"],
+    ["mv out /private/tmp/claude-501/x/scratchpad/out", "allow"],
     ["ls | xargs ~/.local/bin/agent-rm -rf", "allow"],
     ["command -v rm; ls | xargs grep rm x", "allow"],
     ["echo '/bin/rm -rf build'", "allow"],
@@ -1362,6 +1368,17 @@ describe("protected-paths-guard", () => {
       expect(decision.verdict).toBe(verdict);
     });
   }
+
+  test("a client that runs commands in bash gets no proxy, so Documents stays protected", () => {
+    // #given rm in Documents from the client whose zsh runs agent-rm for rm
+    const raw = { tool_name: "Bash", tool_input: { command: "rm -f ~/Documents/Notes/a.md" } };
+
+    // #when it is dispatched from each shell
+    const verdicts = ["/bin/zsh", "/bin/bash"].map((shell) => core.dispatch("claude", raw, { shell, env: {} }).verdict);
+
+    // #then only the shell without the proxy refuses
+    expect(verdicts).toEqual(["allow", "block"]);
+  });
 
   for (const [command, verdict] of [
     ["rm -f ~/Documents/Notes/a.md", "block"],

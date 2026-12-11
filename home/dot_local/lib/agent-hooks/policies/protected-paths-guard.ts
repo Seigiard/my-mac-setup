@@ -20,7 +20,11 @@ const HOME_DIRECTORY = /^\/(?:Users|home)\/[^/]+(?=\/|$)/;
 const ASSIGNMENT = /^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=/;
 
 /** Spellings of rm that a shell function named rm does not intercept. */
-const RAW_RM = /^(?:\/(?:usr\/)?bin\/rm\s|find\s.*\s-exec(?:dir)?\s+(?:\/bin\/)?rm\s)/;
+const RAW_RM = /^(?:\/(?:usr\/)?bin\/rm\s|find\s.*\s-exec(?:dir)?\s+(?:\/(?:usr\/)?bin\/)?rm\s)/;
+
+/** A move whose destination, not its source, is the home trash directory. */
+const MOVE_INTO_TRASH =
+  /^mv[ \t]+(?!(?:-\S+[ \t]+)*\S*\/\.scratchpad\b).*(?:~|HOME\}?|\/(?:Users|home)\/[^/\s]+)"?\/\.scratchpad\b/;
 
 const LOOP = /^for[ \t]+([A-Za-z_][A-Za-z0-9_]*)/;
 
@@ -46,6 +50,13 @@ function rawReason(): string {
     `${NAME}: plain \`rm\` is safe here: it deletes temporary files and moves project files aside. ` +
     `This spelling reaches the real rm instead. ${REFUSED_WHOLE} Keep going without asking: run the command again ` +
     "with plain `rm`, or with `~/.local/bin/agent-rm` behind xargs or find -exec. Leave a command that needs sudo to the user."
+  );
+}
+
+function trashReason(): string {
+  return (
+    `${NAME}: ~/.scratchpad is emptied for good after two days, so only agent-rm moves files into it, after it checks them. ` +
+    `${REFUSED_WHOLE} Keep going without asking: use \`~/.local/bin/agent-rm -rf <path>...\` in place of that move.`
   );
 }
 
@@ -121,6 +132,8 @@ function refusalOf(event: NormalizedEvent): string | undefined {
     }
 
     if (event.proxiesRm && (RAW_RM.test(typed) || (name === "rm" && typed !== command))) return rawReason();
+
+    if (MOVE_INTO_TRASH.test(command)) return trashReason();
 
     if (name !== "rm" && name !== "mv") continue;
 

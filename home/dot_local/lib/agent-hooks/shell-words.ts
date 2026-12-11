@@ -15,7 +15,7 @@ const SYNTAX_PREFIXES = [
 ];
 
 /** Programs that run the command named after them, and so skip shell functions. */
-const LAUNCHER = /^(?!command\s+-[vV])(?:sudo|command|nohup|env|nice|xargs|timeout)(?:\s+(?:-\S+|\d\S*|\{\}|\w+=\S*))*\s+(?=[^\s-])/;
+const LAUNCHER = /^(?!command\s+-[vV])(?:sudo|command|nohup|env|nice|xargs|timeout)(?:\s+(?:-[InPLdsugk]\s+\S+|-\S+|\d\S*|\w+=\S*))*\s+(?=[^\s-])/;
 
 const VARIABLE = /^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/;
 
@@ -34,7 +34,11 @@ export function typedCommandOf(segment: string): string {
 
 /** The command that runs in the end, behind any program that launches it. */
 export function commandOf(segment: string): string {
-  return typedCommandOf(segment).replace(LAUNCHER, "");
+  let command = typedCommandOf(segment);
+
+  while (LAUNCHER.test(command)) command = typedCommandOf(command.replace(LAUNCHER, ""));
+
+  return command;
 }
 
 /** The words without redirections, with quotes removed and known variables filled in. */

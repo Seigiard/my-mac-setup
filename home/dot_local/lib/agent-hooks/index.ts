@@ -105,7 +105,8 @@ export function dispatchTraced(
 
     if (options.cwd !== undefined) event.cwd = options.cwd;
 
-    if (profile.proxiesRm) event.proxiesRm = true;
+    // The proxy is a zsh function.
+    if (profile.proxiesRm && !options.shell?.endsWith("bash")) event.proxiesRm = true;
 
     const disabled = disabledPolicyNames(env);
 
