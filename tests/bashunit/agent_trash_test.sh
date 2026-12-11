@@ -70,7 +70,7 @@ function test_agent_trash_73203_refuses_home_folders() {
 function test_agent_trash_73204_refuses_system_folders() {
   _bats_test_init 73204 'agent-trash refuses system folders and temporary roots'
   local target
-  for target in / /usr /usr/bin /etc /tmp /var /Applications/Any.app ''; do
+  for target in / /usr /usr/bin /etc /tmp /var /usr/share ''; do
     assert_refused "$target"
   done
 }
@@ -78,6 +78,7 @@ function test_agent_trash_73204_refuses_system_folders() {
 function test_agent_trash_73205_refuses_git_data_and_nested_checkouts() {
   _bats_test_init 73205 'agent-trash refuses Git data and a nested checkout'
   assert_refused "$REPO/.git"
+  assert_refused "$REPO/.GIT"
   assert_refused "$REPO/.git/refs"
   assert_refused "$REPO/nested"
 }
@@ -102,6 +103,17 @@ function test_agent_trash_73208_an_absent_path_is_not_an_error() {
   _bats_test_init 73208 'agent-trash accepts an absent path, like rm -rf'
   trash "$REPO/missing" "$REPO/missing/deeper"
   assert_success
+}
+
+function test_agent_trash_73210_runs_no_code_from_the_working_directory() {
+  _bats_test_init 73210 'agent-trash takes a relative path and runs no code from the working directory'
+  printf 'preload = ["./planted.ts"]\n' > "$REPO/bunfig.toml"
+  printf 'await Bun.write("%s", "ran");\n' "$FAKE_HOME/planted-ran" > "$REPO/planted.ts"
+  cd "$REPO" || return 1
+  trash build
+  assert_success
+  [ ! -e "$REPO/build" ] || fail 'the folder is still in the project'
+  [ ! -e "$FAKE_HOME/planted-ran" ] || fail 'the preload ran'
 }
 
 function test_agent_trash_73209_moves_the_content_of_a_documents_folder() {

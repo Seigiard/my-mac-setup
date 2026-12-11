@@ -30,16 +30,19 @@ export function commandOf(segment: string): string {
   }
 }
 
-/** The words before the first redirection, with quotes removed and known variables filled in. */
+/** The words without redirections, with quotes removed and known variables filled in. */
 export function wordsOf(command: string, variables: Variables): Word[] {
   const words: Word[] = [];
   let text = "";
   let known = true;
   let open = false;
   let quote = "";
+  let redirecting = false;
 
   const push = (): void => {
-    if (open) words.push({ text, known });
+    if (open && !redirecting) words.push({ text, known });
+
+    if (open) redirecting = false;
     text = "";
     known = true;
     open = false;
@@ -102,11 +105,22 @@ export function wordsOf(command: string, variables: Variables): Word[] {
       continue;
     }
 
-    if (character === "<" || character === ">" || character === ")" || (character === "#" && !open)) {
-      if (/^\d+$/.test(text)) open = false;
+    if (character === ")" || (character === "#" && !open)) {
       push();
 
       return words;
+    }
+
+    if (character === "<" || character === ">") {
+      // A file descriptor, or the first half of `&>`, belongs to the operator.
+      if (/^(?:\d+|&)$/.test(text)) open = false;
+      push();
+      redirecting = true;
+
+      while (/[<>&|]/.test(command[index + 1] ?? "")) index += 1;
+
+      if (command[index + 1] === "(") return words;
+      continue;
     }
 
     text += character;

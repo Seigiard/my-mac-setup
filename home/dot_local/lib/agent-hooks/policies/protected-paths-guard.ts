@@ -38,12 +38,22 @@ function removedPaths(name: string, operands: string[]): string[] {
     ? operands.filter((operand) => !operand.startsWith("-"))
     : [...operands.slice(0, options).filter((operand) => !operand.startsWith("-")), ...operands.slice(options + 1)];
 
-  return name === "mv" ? paths.slice(0, -1) : paths;
+  if (name !== "mv") return paths;
+
+  const target = operands.indexOf("-t");
+
+  if (target !== -1) return paths.filter((path) => path !== operands[target + 1]);
+
+  return operands.some((operand) => operand.startsWith("--target-directory")) ? paths : paths.slice(0, -1);
 }
 
 function protectedPath(event: NormalizedEvent): string | undefined {
   const variables: Variables = new Map([["HOME", "~"]]);
-  let directory = event.cwd?.startsWith("/") ? event.cwd : undefined;
+  const start = event.cwd?.startsWith("/") ? event.cwd : undefined;
+  let directory = start;
+  let previous: string | undefined;
+  // After a subshell or popd, this reader cannot tell which directory is current.
+  let uncertain = false;
 
   for (const segment of parseShellSegments(event.command) ?? []) {
     const loop = segment.match(LOOP);
@@ -67,9 +77,16 @@ function protectedPath(event: NormalizedEvent): string | undefined {
     const [first, ...operands] = wordsOf(commandOf(segment), variables);
     const name = first?.text.replace(/^\/(?:usr\/)?bin\//, "") ?? "";
 
-    if (name === "cd") {
+    if (name === "popd" || segment.trimStart().startsWith("(")) uncertain = true;
+
+    if (name === "cd" || name === "pushd" || name === "popd") {
       const target = operands.find((operand) => operand.text !== "--");
-      directory = target === undefined ? "~" : target.known ? absolute(target.text, directory) : undefined;
+      const left = directory;
+
+      if (name === "popd" || target?.text === "-") directory = previous;
+      else if (target === undefined) directory = "~";
+      else directory = target.known ? absolute(target.text, directory) : undefined;
+      previous = left;
     }
 
     if (name !== "rm" && name !== "mv") continue;
@@ -86,9 +103,13 @@ function protectedPath(event: NormalizedEvent): string | undefined {
     });
 
     for (const path of removedPaths(name, texts)) {
-      const full = unknown.has(path) || path === "" ? undefined : absolute(path, directory);
+      if (unknown.has(path) || path === "") continue;
 
-      if (full !== undefined && removalOf(full) === "refuse") return full;
+      for (const base of uncertain ? [directory, start] : [directory]) {
+        const full = absolute(path, base);
+
+        if (full !== undefined && removalOf(full) === "refuse") return full;
+      }
     }
   }
 

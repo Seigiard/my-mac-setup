@@ -15,7 +15,7 @@ const KEPT = [
 
 const TEMPORARY = [
   // Other live agents work under claude-<uid>/-<project>/<session>.
-  /^(?:\/private)?\/(?:var\/)?tmp\/(?!claude-\d+(?:$|\/-[^/]+(?:\/[^/]+)?$))./,
+  /^(?:\/private)?\/(?:var\/)?tmp\/(?!claude-\d+(?:$|\/-[^/]+(?:\/[^/]+)?$))./i,
   /^(?:\/private)?\/var\/folders\/.+\/T\/./,
 ];
 

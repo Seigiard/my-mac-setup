@@ -38,7 +38,7 @@ function resolveTarget(target: string): string | undefined {
     refuse(`'${target}'`, "the path is empty, or it names a directory by '.', '..' or '/'");
   }
 
-  const path = resolve(target);
+  const path = resolve(process.env.AGENT_TRASH_CWD ?? "", target);
 
   return existsSync(dirname(path)) ? join(realpathSync(dirname(path)), basename(path)) : undefined;
 }
@@ -53,7 +53,8 @@ function checked(target: string): Removal | undefined {
 
   if (removal === "refuse") refuse(path, `it is not ${REMOVABLE_SUMMARY}`);
 
-  if (path.split("/").includes(".git")) refuse(path, "it is Git's own data");
+  // The default macOS filesystem ignores case.
+  if (path.toLowerCase().split("/").includes(".git")) refuse(path, "it is Git's own data");
 
   if (inHome && lstatSync(path, { throwIfNoEntry: false })?.isDirectory() && existsSync(join(path, ".git"))) {
     refuse(path, "it is a whole Git checkout; a linked worktree goes with 'git worktree remove'");
