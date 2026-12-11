@@ -80,6 +80,17 @@ describe("Claude shell observation", () => {
   });
 });
 
+describe("Claude working directory", () => {
+  test("a relative removal is judged from the directory Claude runs it in", () => {
+    // #given one relative path under a system directory and a temporary one
+    // #when Claude sends the same command from each directory
+    const results = ["/usr", worktree().directory].map((directory) => callClaude(directory, "rm -f x").stdout);
+
+    // #then only the system one is refused
+    expect(results).toEqual([expect.stringContaining("protected-paths-guard: /usr/x is protected"), ""]);
+  });
+});
+
 describe("Claude PreToolUse setup-status transport", () => {
   test("a running marker blocks a build command but not the same worktree without a marker", () => {
     // #given a linked Git worktree whose setup marker names this live test process

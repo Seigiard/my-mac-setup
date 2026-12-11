@@ -260,6 +260,19 @@ describe("OpenCode V2 execute.before translation", () => {
     }
   });
 
+  test("a relative removal is judged from the directory OpenCode runs it in", async () => {
+    // #given one relative path under a system directory and a temporary one
+    const system = await loadV2Plugin(CORE_DIR, PLUGIN_PATH, "/usr");
+    const temporary = await loadV2Plugin(CORE_DIR, PLUGIN_PATH, "/tmp/agent");
+    const raw = { tool: "shell", sessionID: "relative-removal", input: { command: "rm -f x" } };
+
+    // #when OpenCode sends the same command from each session directory
+    const reasons = [await callBeforeV2(system, raw), await callBeforeV2(temporary, raw)];
+
+    // #then only the system one is refused
+    expect(reasons.map((reason) => reason?.split(" is ")[0])).toEqual(["protected-paths-guard: /usr/x", undefined]);
+  });
+
   test("a malformed marker fails open through the registered V2 transport", async () => {
     // #given a real linked worktree with marker content outside the producer contract
     const worktree = createSetupWorktree("agent-hooks-opencode-malformed-setup-");

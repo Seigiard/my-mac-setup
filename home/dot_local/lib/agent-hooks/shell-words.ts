@@ -1,0 +1,119 @@
+// Reads the words of one simple shell command, as far as text alone allows.
+
+type Word = { text: string; /** False when the shell would substitute a value this reader lacks. */ known: boolean };
+
+export type Variables = Map<string, string>;
+
+/** What may stand before the command word. */
+const COMMAND_PREFIXES = [
+  /^\\\n\s*/,
+  /^#[^\n]*(?:\n\s*|$)/,
+  /^[({!]\s*/,
+  /^(?:if|then|elif|else|while|until|do)\s+/,
+  /^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s"';&|]*)\s+/,
+  /^xargs(?:\s+-(?:[0rt]|[nPI]\s*\S+))*\s+/,
+  /^timeout\s+\d\S*\s+/,
+  /^(?:nohup|time|sudo)\s+/,
+];
+
+const VARIABLE = /^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/;
+
+export function commandOf(segment: string): string {
+  let rest = segment.trim();
+
+  while (true) {
+    const prefix = COMMAND_PREFIXES.find((candidate) => candidate.test(rest));
+
+    if (prefix === undefined) return rest;
+
+    rest = rest.replace(prefix, "");
+  }
+}
+
+/** The words before the first redirection, with quotes removed and known variables filled in. */
+export function wordsOf(command: string, variables: Variables): Word[] {
+  const words: Word[] = [];
+  let text = "";
+  let known = true;
+  let open = false;
+  let quote = "";
+
+  const push = (): void => {
+    if (open) words.push({ text, known });
+    text = "";
+    known = true;
+    open = false;
+  };
+
+  for (let index = 0; index < command.length; index += 1) {
+    const character = command[index];
+
+    if (quote === "'") {
+      if (character === "'") quote = "";
+      else text += character;
+      continue;
+    }
+
+    if (character === "\\") {
+      const next = command[index + 1] ?? "";
+      index += 1;
+
+      if (next === "\n") continue;
+      text += next;
+      open = true;
+      continue;
+    }
+
+    if (character === "$" || character === "`") {
+      const name = command.slice(index).match(VARIABLE);
+      const value = name === null ? undefined : variables.get(name[1] ?? name[2]);
+      open = true;
+
+      if (name === null || value === undefined) known = false;
+
+      // A substitution can hold spaces and quotes, so nothing after it is readable.
+      if (name === null && (character === "`" || command[index + 1] === "(" || command[index + 1] === "{")) {
+        push();
+
+        return words;
+      }
+
+      text += value ?? "";
+      index += name === null ? 0 : name[0].length - 1;
+      continue;
+    }
+
+    if (quote === '"') {
+      if (character === '"') quote = "";
+      else text += character;
+      continue;
+    }
+
+    if (character === "'" || character === '"') {
+      quote = character;
+      open = true;
+      continue;
+    }
+
+    if (/\s/.test(character)) {
+      push();
+
+      if (character === "\n") return words;
+      continue;
+    }
+
+    if (character === "<" || character === ">" || character === ")" || (character === "#" && !open)) {
+      if (/^\d+$/.test(text)) open = false;
+      push();
+
+      return words;
+    }
+
+    text += character;
+    open = true;
+  }
+
+  push();
+
+  return words;
+}

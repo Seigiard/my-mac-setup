@@ -80,6 +80,8 @@ export type NormalizedEvent = EventPayload & {
   setup?: SetupState;
   /** Shell binary the adapter observed for this tool call, when known. */
   shell?: string;
+  /** Directory the tool call starts in, when the adapter knows it. */
+  cwd?: string;
 };
 
 export type Policy = {

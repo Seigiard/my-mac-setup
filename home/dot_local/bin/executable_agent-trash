@@ -1,0 +1,2 @@
+#!/usr/bin/env bash
+exec bun "$HOME/.local/lib/agent-hooks/agent-trash.ts" "$@"

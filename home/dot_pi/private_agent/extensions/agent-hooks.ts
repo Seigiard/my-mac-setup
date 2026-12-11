@@ -60,7 +60,7 @@ function observedShell(toolName: string, input?: { shell?: unknown }): string | 
 // honours the block it resolves to — verified with a scratch extension — but
 // the core needs nothing from that.)
 let dispatch: (
-  (client: string, rawEvent: ToolEventValue, options?: { setup?: { status: string }; shell?: string }) => Decision
+  (client: string, rawEvent: ToolEventValue, options?: { setup?: { status: string }; shell?: string; cwd?: string }) => Decision
 ) | undefined;
 
 let setupTools: typeof import("../../../dot_local/lib/agent-hooks/worktree-setup.ts") | undefined;
@@ -117,6 +117,7 @@ export default function (pi) {
       decision = dispatch(CLIENT, event, {
         setup: observation.state,
         shell: observedShell(event.toolName, event.input),
+        cwd: directory,
       });
 
       if (setupTools !== undefined && !setupTools.shouldDeliverSetupDecision(observation, decision)) return;

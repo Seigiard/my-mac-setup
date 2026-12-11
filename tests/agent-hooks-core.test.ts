@@ -493,6 +493,7 @@ describe("cross-client parity (KTD8)", () => {
       "fixture-content-guard: claude/opencode/pi",
       "zsh-reserved-name-guard: claude/opencode/pi",
       "fff-grep-guard: claude/opencode/pi",
+      "protected-paths-guard: claude/opencode/pi",
       "worktree-setup-guard: claude/opencode/pi",
     ]);
   });
@@ -510,7 +511,8 @@ const R9_ALTERNATIVES = {
   "fixture-content-guard": "Assert the capability that remains",
   "zsh-reserved-name-guard": "zsh-ok:",
   "fff-grep-guard": "Pick one: search a single identifier",
-  "recursive-rm-guard": "~/.scratchpad",
+  "protected-paths-guard": "give the user the exact command",
+  "recursive-rm-guard": "~/.local/bin/agent-trash",
   "worktree-setup-guard": "mise exec -- make setup",
 };
 
@@ -568,6 +570,9 @@ describe("reason contract (R9)", () => {
       "fff-grep-guard@claude: block prefixed=true alternative=true",
       "fff-grep-guard@opencode: block prefixed=true alternative=true",
       "fff-grep-guard@pi: block prefixed=true alternative=true",
+      "protected-paths-guard@claude: block prefixed=true alternative=true",
+      "protected-paths-guard@opencode: block prefixed=true alternative=true",
+      "protected-paths-guard@pi: block prefixed=true alternative=true",
       "recursive-rm-guard@claude: block prefixed=true alternative=true",
       "worktree-setup-guard@claude: block prefixed=true alternative=true",
       "worktree-setup-guard@opencode: block prefixed=true alternative=true",
@@ -1308,6 +1313,10 @@ describe("recursive-rm-guard", () => {
     ["a delete inside a condition", "if [ -d $T ]; then rm -rf $T; fi", "block"],
     ["a delete inside a loop", "for d in a b; do rm -rf $d; done", "block"],
     ["a delete fed by xargs", "ls | head | xargs rm -rf; ls", "block"],
+    ["a hand-written move into the trash", "mkdir -p ~/.scratchpad && mv ~/Dropbox ~/.scratchpad/d-$(date +%s)", "block"],
+    ["a move into the trash by its full path", 'mv "$D" "$HOME/.scratchpad/d"', "block"],
+    ["a move back out of the trash", "mv ~/.scratchpad/d-1 ~/Dropbox", "allow"],
+    ["a move into a session scratchpad", "mv out /private/tmp/claude-501/x/scratchpad/out", "allow"],
     ["a single-file delete", "rm -f notes.txt", "allow"],
     ["a delete named in quoted text", "git commit -m 'stop using; rm -rf build'", "allow"],
     ["a delete inside a here-document", "cat > clean.sh <<'EOF'\nrm -rf build\nEOF", "allow"],
@@ -1320,7 +1329,7 @@ describe("recursive-rm-guard", () => {
       // #when it is dispatched against the shipped registry
       const decision = core.dispatch("claude", raw, { env: {} });
 
-      // #then only a command those rules would refuse is blocked
+      // #then it is blocked when the rules refuse it or it bypasses agent-trash
       expect(decision.verdict).toBe(verdict);
     });
   }
@@ -1337,6 +1346,50 @@ describe("recursive-rm-guard", () => {
     // #then the explanation does not become a new refusal there
     expect(decisions).toEqual([{ verdict: "allow" }, { verdict: "allow" }]);
   });
+});
+
+// The protected places are the user's own statement: an agent may remove things
+// inside Projects, Documents, worktrees and temporary directories, nowhere else.
+describe("protected-paths-guard", () => {
+  const CWD = "/Users/dev/Projects/app/src";
+
+  for (const [command, verdict] of [
+    ["mv ~/Dropbox /tmp/d", "block"],
+    ["mv ~/Dropbox/photos/a.jpg ~/Documents/photos/", "block"],
+    ["rm -Rf ~/Library/Caches", "block"],
+    ["rm /etc/hosts", "block"],
+    ["rm -f /Users/dev/.zshrc", "block"],
+    ['rm -f "$HOME/Library/Application Support/x"', "block"],
+    ["sudo rm -f /usr/local/bin/x", "block"],
+    ["rm -f ~/Projects/../.zshrc", "block"],
+    ["rm -f notes.txt ~/.zshrc", "block"],
+    ["cd ~/Downloads && rm -f a.zip", "block"],
+    ["D=~/Dropbox; mv $D /tmp/d", "block"],
+    ["mv ~/Projects/app /tmp/app", "block"],
+    ["mv ~/Documents/Notes /tmp/notes", "block"],
+    ["rm -f /tmp/claude-501/-project/session", "block"],
+    ["rm -f ../../../.zshrc", "block"],
+    ["rm -f notes.txt", "allow"],
+    ["rm -f ~/Projects/app/notes.txt 2>/dev/null", "allow"],
+    ["mv ~/Documents/Notes/a.md ~/Documents/Notes/b.md", "allow"],
+    ["mv /tmp/tool ~/.local/bin/tool", "allow"],
+    ["rm -f /tmp/claude-501/-project/session/scratchpad/x", "allow"],
+    ["rm -f ~/.herdr/worktrees/app/branch/x", "allow"],
+    ["mv ~/.scratchpad/x-1 ~/Projects/app/x", "allow"],
+    ["cd ~/Downloads && ls; cd /tmp/x && rm -f a.zip", "allow"],
+    ["git rm ~/.zshrc; echo rm ~/.zshrc", "allow"],
+  ] as const) {
+    test(`${verdict}: ${command}`, () => {
+      // #given a command started inside a project
+      const raw = { tool_name: "Bash", tool_input: { command } };
+
+      // #when it is dispatched with the recursive-rm refusal out of the way
+      const decision = core.dispatch("claude", raw, { cwd: CWD, env: { AGENT_HOOKS_DISABLE: "recursive-rm-guard" } });
+
+      // #then only removal outside the listed places is refused
+      expect(decision.verdict).toBe(verdict);
+    });
+  }
 });
 
 describe("escape hatches (KTD3)", () => {
@@ -1735,6 +1788,9 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
       "fff-grep-guard@claude",
       "fff-grep-guard@opencode",
       "fff-grep-guard@pi",
+      "protected-paths-guard@claude",
+      "protected-paths-guard@opencode",
+      "protected-paths-guard@pi",
       "recursive-rm-guard@claude",
       "worktree-setup-guard@claude",
       "worktree-setup-guard@opencode",
