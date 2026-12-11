@@ -20,10 +20,6 @@ const HOME_DIRECTORY = /^\/(?:Users|home)\/[^/]+(?=\/|$)/;
 
 const ASSIGNMENT = /^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=/;
 
-/** A move whose destination, not its source, is the home trash directory. */
-const MOVE_INTO_TRASH =
-  /^mv[ \t]+(?!(?:-\S+[ \t]+)*\S*\/\.scratchpad\b).*(?:~|HOME\}?|\/(?:Users|home)\/[^/\s]+)"?\/\.scratchpad\b/;
-
 const LOOP = /^for[ \t]+([A-Za-z_][A-Za-z0-9_]*)/;
 
 const REFUSED_WHOLE = "The whole command was refused, so no part of it ran.";
@@ -67,6 +63,13 @@ function absolute(path: string, directory: string | undefined): string | undefin
   const full = posix.normalize(anchored ? path : posix.join(directory ?? "", path)).replace(/(?<=.)\/$/, "");
 
   return full.replace(HOME_DIRECTORY, "~");
+}
+
+/** The last word mv names, or the one its -t option names. */
+function destinationOf(operands: string[]): string {
+  const target = operands.indexOf("-t");
+
+  return (target === -1 ? operands.at(-1) : operands[target + 1]) ?? "";
 }
 
 /** The paths that would leave their place: all that rm names, all but the last that mv names. */
@@ -135,9 +138,14 @@ function refusalOf(event: NormalizedEvent): string | undefined {
 
     if (event.proxiesRm && removesPastFunction(segment, variables, isTemporary)) return rawReason();
 
-    if (MOVE_INTO_TRASH.test(command)) return trashReason();
-
     if (name !== "rm" && name !== "mv") continue;
+
+    if (name === "mv") {
+      // The start of a destination is enough, so an unknown tail does not matter.
+      const destination = absolute(destinationOf(operands.map((operand) => operand.text)), directory);
+
+      if (/^~\/\.scratchpad(?:\/|$)/.test(destination ?? "")) return trashReason();
+    }
 
     // An unknown word keeps its position, because mv's last word is its destination.
     const unknown = new Set<string>();

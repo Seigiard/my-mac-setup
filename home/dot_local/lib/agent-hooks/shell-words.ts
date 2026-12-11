@@ -15,7 +15,12 @@ const SYNTAX_PREFIXES = [
 ];
 
 /** Programs that run the command named after them, and so skip shell functions. */
-const LAUNCHER = /^(?!command\s+-[vV])(?:sudo|doas|command|exec|nohup|setsid|env|nice|g?xargs|g?timeout|busybox)(?:\s+(?:-[InPLdsugk]\s+\S+|-\S+|\d\S*|\w+=\S*))*\s+(?=[^\s-])/;
+const LAUNCHER = /^(?:sudo|doas|command|exec|nohup|setsid|env|nice|g?xargs|g?timeout|busybox)\s+/;
+
+const LAUNCHER_WORD = /^(?:-\S+|\d\S*|\w+=\S*)\s+/;
+
+/** A launcher's option that takes the next word, unless that word is a command the guards read. */
+const LAUNCHER_VALUE = /^-[InPLdsugk]\s+(?!-|rm\s|mv\s)\S+\s+/;
 
 const VARIABLE = /^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/;
 
@@ -36,7 +41,16 @@ export function typedCommandOf(segment: string): string {
 export function commandOf(segment: string): string {
   let command = typedCommandOf(segment);
 
-  while (LAUNCHER.test(command)) command = typedCommandOf(command.replace(LAUNCHER, ""));
+  // `command -v rm` asks about rm and runs nothing.
+  while (LAUNCHER.test(command) && !/^command\s+-[vV]\s/.test(command)) {
+    let rest = command.replace(LAUNCHER, "");
+
+    while (LAUNCHER_WORD.test(rest)) {
+      rest = rest.replace(LAUNCHER_VALUE.test(rest) ? LAUNCHER_VALUE : LAUNCHER_WORD, "");
+    }
+
+    command = typedCommandOf(rest);
+  }
 
   return command;
 }
