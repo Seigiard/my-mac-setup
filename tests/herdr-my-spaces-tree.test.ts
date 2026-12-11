@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { buildSidebar, needsYou, workingFirst } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
+import { buildSidebar, childStatus, needsYou, workingFirst } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
 import { setupFailed } from "../home/private_dot_config/herdr-app/mods/my-spaces/tree.js";
 
 const repoSpace = (id: string, linked: boolean, name = id) => ({
@@ -216,4 +216,26 @@ test.each([
 
   // #then
   expect(failed).toBe(false);
+});
+
+test("a child terminal that is not an agent and reports no status is a command", () => {
+  // #given
+  const status = null;
+
+  // #when
+  const shown = childStatus(status, false);
+
+  // #then
+  expect(shown).toBe("command");
+});
+
+test("a sub-agent that has not reported a status yet is idle, not a command", () => {
+  // #given
+  const status = null;
+
+  // #when
+  const shown = childStatus(status, true);
+
+  // #then
+  expect(shown).toBe("idle");
 });
