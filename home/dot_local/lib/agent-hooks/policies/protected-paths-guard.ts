@@ -132,9 +132,10 @@ function refusalOf(event: NormalizedEvent): string | undefined {
       previous = left;
     }
 
-    const here = directory;
+    const bases = uncertain ? [directory, start] : [directory];
 
-    const isTemporary = (path: string): boolean => removalOf(absolute(path, here) ?? "") === "delete";
+    const isTemporary = (path: string): boolean =>
+      bases.every((base) => removalOf(absolute(path, base) ?? "") === "delete");
 
     if (event.proxiesRm && removesPastFunction(segment, variables, isTemporary)) return rawReason();
 
@@ -161,7 +162,7 @@ function refusalOf(event: NormalizedEvent): string | undefined {
     for (const path of removedPaths(name, texts)) {
       if (unknown.has(path) || path === "") continue;
 
-      for (const base of uncertain ? [directory, start] : [directory]) {
+      for (const base of bases) {
         const full = absolute(path, base);
 
         if (full === undefined) continue;

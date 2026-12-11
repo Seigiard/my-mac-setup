@@ -1356,6 +1356,7 @@ describe("protected-paths-guard", () => {
     ["fd -e tmp -x rm", "block"],
     ["find . -name '*.tmp' -delete", "block"],
     ["find $UNKNOWN -type f -delete", "block"],
+    ["(cd /tmp/x && ls); find . -delete", "block"],
     ["find /tmp/x -name '*.tmp' -delete", "allow"],
     ["cd /tmp/x && find . \\( -name a -o -name b \\) -delete", "allow"],
     ["zsh -c 'rm -rf build'", "allow"],
