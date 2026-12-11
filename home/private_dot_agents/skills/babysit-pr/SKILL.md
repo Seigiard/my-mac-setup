@@ -139,7 +139,8 @@ After every snapshot, take the first matching action:
 2. If the run reached finish mode, stop as `out of budget`.
 3. If work remains that step 3 can still do — a conflict, a completed-run `fail` or `cancel` check, an unexplained missing check, an unresolved bot thread, or an unanswered review body or PR comment not written by the `gh` user — return to step 3 when the fix-round budget and the `tdd` batch allow a fix. Work already fixed, answered, deferred, drafted for reply, or named as a decision falls through.
 4. If a check is `pending`, has `fail`/`cancel` in an unfinished workflow run, or an expected reviewer is still inside its 15-minute window, return to step 4. In `checkpoint` mode, stop as `in progress` and name the pending checks.
-5. Otherwise stop as `ready`, `waiting on a person`, or `blocked`. With no pending check, an empty work list and a condition of `ready` that does not hold ends as `blocked`; name that condition.
+5. If the head is `BEHIND` with no conflict, return to step 3 for the base merge and push it. This push is not a fix round.
+6. Otherwise stop as `ready`, `waiting on a person`, or `blocked`. With no pending check, an empty work list and a condition of `ready` that does not hold ends as `blocked`; name that condition.
 
 | State | Holds when |
 |---|---|
