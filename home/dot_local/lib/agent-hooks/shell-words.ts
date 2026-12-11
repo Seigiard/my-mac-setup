@@ -15,7 +15,7 @@ const SYNTAX_PREFIXES = [
 ];
 
 /** Programs that run the command named after them, and so skip shell functions. */
-const LAUNCHER = /^(?!command\s+-[vV])(?:sudo|command|nohup|env|nice|xargs|timeout)(?:\s+(?:-[InPLdsugk]\s+\S+|-\S+|\d\S*|\w+=\S*))*\s+(?=[^\s-])/;
+const LAUNCHER = /^(?!command\s+-[vV])(?:sudo|doas|command|exec|nohup|setsid|env|nice|g?xargs|g?timeout|busybox)(?:\s+(?:-[InPLdsugk]\s+\S+|-\S+|\d\S*|\w+=\S*))*\s+(?=[^\s-])/;
 
 const VARIABLE = /^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/;
 

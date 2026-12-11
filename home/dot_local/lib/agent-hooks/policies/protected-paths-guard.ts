@@ -8,8 +8,9 @@
 import { posix } from "node:path";
 
 import { isMoveOnly, REMOVABLE_SUMMARY, removalOf } from "../deletable-paths.ts";
+import { removesPastFunction } from "../raw-removal.ts";
 import { parseShellSegments } from "../setup-commands.ts";
-import { commandOf, typedCommandOf, wordsOf, type Variables } from "../shell-words.ts";
+import { commandOf, wordsOf, type Variables } from "../shell-words.ts";
 import type { Decision, NormalizedEvent, Policy } from "../types.ts";
 import { ALLOW, block } from "../types.ts";
 
@@ -18,9 +19,6 @@ const NAME = "protected-paths-guard";
 const HOME_DIRECTORY = /^\/(?:Users|home)\/[^/]+(?=\/|$)/;
 
 const ASSIGNMENT = /^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=/;
-
-/** Spellings of rm that a shell function named rm does not intercept. */
-const RAW_RM = /^(?:\/(?:usr\/)?bin\/rm\s|find\s.*\s-exec(?:dir)?\s+(?:\/(?:usr\/)?bin\/)?rm\s)/;
 
 /** A move whose destination, not its source, is the home trash directory. */
 const MOVE_INTO_TRASH =
@@ -48,8 +46,9 @@ function moveOnlyReason(path: string): string {
 function rawReason(): string {
   return (
     `${NAME}: plain \`rm\` is safe here: it deletes temporary files and moves project files aside. ` +
-    `This spelling reaches the real rm instead. ${REFUSED_WHOLE} Keep going without asking: run the command again ` +
-    "with plain `rm`, or with `~/.local/bin/agent-rm` behind xargs or find -exec. Leave a command that needs sudo to the user."
+    `This command deletes past it. ${REFUSED_WHOLE} Keep going without asking: run the command again ` +
+    "with plain `rm`, or with `~/.local/bin/agent-rm -rf` behind xargs, find -exec, or in place of find -delete. " +
+    "Leave a command that needs sudo to the user."
   );
 }
 
@@ -114,7 +113,6 @@ function refusalOf(event: NormalizedEvent): string | undefined {
 
     if (directory !== undefined) variables.set("PWD", directory);
     else variables.delete("PWD");
-    const typed = typedCommandOf(segment);
     const command = commandOf(segment);
     const [first, ...operands] = wordsOf(command, variables);
     const name = first?.text.replace(/^\/(?:usr\/)?bin\//, "") ?? "";
@@ -131,7 +129,11 @@ function refusalOf(event: NormalizedEvent): string | undefined {
       previous = left;
     }
 
-    if (event.proxiesRm && (RAW_RM.test(typed) || (name === "rm" && typed !== command))) return rawReason();
+    const here = directory;
+
+    const isTemporary = (path: string): boolean => removalOf(absolute(path, here) ?? "") === "delete";
+
+    if (event.proxiesRm && removesPastFunction(segment, variables, isTemporary)) return rawReason();
 
     if (MOVE_INTO_TRASH.test(command)) return trashReason();
 
