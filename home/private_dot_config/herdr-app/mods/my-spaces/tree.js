@@ -81,6 +81,17 @@ export function workingFirst(groups, isWorking) {
   });
 }
 
+// What the sidebar shows for a terminal an agent started. An error counts as
+// blocked; done is the parent's news, so it shows as idle. A terminal that
+// reports no status and isn't an agent is a command the agent is running.
+export function childStatus(status, isAgent) {
+  if (status === "blocked" || status === "error") return "blocked";
+
+  if (status === "working") return "working";
+
+  return status || isAgent ? "idle" : "command";
+}
+
 export function setupFailed(marker) {
   const line = marker?.split("\n", 1)[0]?.trim() ?? "";
   const match = /^done (-?\d+)\s+\S.*$/.exec(line);

@@ -11,7 +11,7 @@ import { narrow, place, monoFont, initials, base, agentTask, agentStep, duration
 import { SAMPLE, readSample } from "./metrics.js";
 import { nextOrigins } from "./origins.js";
 import { createAttention } from "./attention.js";
-import { buildSidebar, needsYou, setupFailed, workingFirst } from "./tree.js";
+import { buildSidebar, childStatus, needsYou, setupFailed, workingFirst } from "./tree.js";
 
 // The grid: ▾ in the margin, badges and machine icons in column 1, names in column 2.
 // EDGE: a row's padding on both sides.
@@ -166,6 +166,15 @@ function checksLabel(checks, review) {
 // One meta line: the parts that are present, with a dot only between two of them.
 function dotted(parts, t) {
   return parts.filter(Boolean).flatMap((part, i) => i ? [div().flex_none().text_color(t.dim).child("·"), part] : [part]);
+}
+
+// "2 sub-agents · 1 command": the kinds that are present.
+function childrenTitle(subs) {
+  const commands = subs.filter((sub) => sub.status === "command").length;
+
+  return [[subs.length - commands, "sub-agent"], [commands, "command"]]
+    .flatMap(([n, word]) => n > 0 ? [`${n} ${word}${n === 1 ? "" : "s"}`] : [])
+    .join(" · ");
 }
 
 // Agent state ages, published by my-agents.
@@ -1031,7 +1040,7 @@ export default class Spaces extends View {
     return div().size(7).ml(GLYPH - 7).flex_none().rounded_full().border(1.5).border_color(t.idle ?? t.dim);
   }
 
-  // Live sub-agents of `address`, depth first, each with how deep under it.
+  // Live sub-agents and commands of `address`, depth first, each with how deep under it.
   kids(all, address, depth = 1) {
     return all.filter((k) => k.parent === address && k.state === "live")
       .flatMap((k) => [{ k, depth }, ...this.kids(all, k.address, depth + 1)]);
@@ -1045,12 +1054,10 @@ export default class Spaces extends View {
     return list.filter((a) => a.space === w.id && !listed.has(byAddress.get(a.address)?.parent));
   }
 
-  // The live sub-agents of `address`, depth first, with their state and words.
+  // The live sub-agents and commands of `address`, depth first, with their state and words.
   subAgents(all, listed, meta, address) {
     return this.kids(all, address).map(({ k, depth }) => {
-      // Error counts as blocked; done is the parent's news, not the sub-agent's.
-      const raw = listed.get(k.address) ?? k.status;
-      const status = raw === "error" ? "blocked" : raw === "done" ? "idle" : raw;
+      const status = childStatus(listed.get(k.address) ?? k.status, Boolean(k.template || k.program?.agent));
       const task = [agentTask(k), k.name, k.template, k.program?.name].find(Boolean) ?? "";
       const kind = [k.template, k.program?.name].find(Boolean);
 
@@ -1061,13 +1068,14 @@ export default class Spaces extends View {
         status,
         since: meta[k.address]?.since,
         task,
-        kind: kind && kind !== task ? kind : null,
+        // A command's program is the shell that runs it, which says nothing.
+        kind: status !== "command" && kind && kind !== task ? kind : null,
         step: status === "working" ? agentStep(k) : null,
       };
     });
   }
 
-  // A space's agents under the middle of its badge (a worktree's one step further), each with a count of its sub-agents.
+  // A space's agents under the middle of its badge (a worktree's one step further), each with a count of its sub-agents and commands.
   agentRows({ w, tree, key, g }, t, crew, only = null, merged = false) {
     const { list, byAddress, meta, now } = crew;
     const listed = new Map(list.map((a) => [a.address, a.status]));
@@ -1099,19 +1107,22 @@ export default class Spaces extends View {
     });
   }
 
-  // A sub-agent's state, small enough for a pill.
+  // A sub-agent's state, or a command's terminal, small enough for a pill.
   subGlyph(t, status, size = 9) {
     if (status === "working") return svg("mods/workspace-chrome/spinner.svg").size(size).flex_none().text_color(t.working).spin(900);
 
     if (status === "blocked") return div().size(6).flex_none().rounded_full().bg(t.blocked);
 
+    if (status === "command") return svg("mods/workspace-chrome/terminal.svg").size(size).flex_none().text_color(t.dim);
+
     return div().size(6).flex_none().rounded_full().border(1.3).border_color(t.idle ?? t.dim);
   }
 
-  // An agent's sub-agents, counted by state: needs you, working, idle. A hover
-  // lists every one of them; a click on one in the list peeks at its terminal.
+  // An agent's sub-agents, counted by state: needs you, working, idle; then its
+  // commands. A hover lists every one of them; a click on one in the list peeks
+  // at its terminal.
   subTally(t, address, subs, now) {
-    const counts = ["blocked", "working", "idle"].flatMap((status) => {
+    const counts = ["blocked", "working", "idle", "command"].flatMap((status) => {
       const n = subs.filter((sub) => sub.status === status).length;
 
       return n > 0 ? [[status, n]] : [];
@@ -1131,7 +1142,7 @@ export default class Spaces extends View {
       .on_click((_e, cx) => cx.stop_propagation())
       .children(counts.map(([status, n]) => h_flex().gap(SPACE.xs).items_center()
         .when(status === "blocked", (el) => el.font_weight(WEIGHT.semibold).text_color(t.blocked))
-        .child(this.subGlyph(t, status))
+        .child(this.subGlyph(t, status, status === "command" ? 10 : 9))
         .child(String(n))));
 
     return HoverCard.new(`space-sub-list-${address}`)
@@ -1141,8 +1152,8 @@ export default class Spaces extends View {
       .content(this.subList(t, subs, now));
   }
 
-  // Every sub-agent of an agent: address and task, its state, and the step a
-  // working one is on. Its own sub-agents are indented under it.
+  // Every sub-agent and command of an agent: address and task, its state, and the
+  // step a working one is on. Its own sub-agents are indented under it.
   subList(t, subs, now) {
     const font = monoFont();
 
@@ -1177,9 +1188,9 @@ export default class Spaces extends View {
       .text_size(TEXT.meta)
       .text_color(t.foreground)
       .when(Boolean(font), (el) => el.font_family(font))
-      .child(div().px(SPACE.xl).pb(SPACE.xs).font_weight(WEIGHT.bold).child(`${subs.length} sub-agent${subs.length === 1 ? "" : "s"}`))
+      .child(div().px(SPACE.xl).pb(SPACE.xs).font_weight(WEIGHT.bold).child(childrenTitle(subs)))
       .children(subs.map(row))
-      .child(div().mt(SPACE.xs).pt(SPACE.sm).px(SPACE.xl).border_t(1).border_color(t.border).text_size(TEXT.small).text_color(t.dim).child("Click a sub-agent to open its terminal"));
+      .child(div().mt(SPACE.xs).pt(SPACE.sm).px(SPACE.xl).border_t(1).border_color(t.border).text_size(TEXT.small).text_color(t.dim).child("Click a row to open its terminal"));
   }
 
   // An agent: its icon, what it is doing, how long, and its state; under
