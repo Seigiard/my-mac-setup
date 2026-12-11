@@ -31,6 +31,8 @@ export const CLIENT_PROFILES: ClientProfile[] = [
     },
     // Only Claude's transport can return additionalContext.
     outcomes: ["block", "context"],
+    // permissions.deny in private_settings.json.tmpl.
+    deniedCommands: ["recursive-rm"],
   },
   {
     client: "opencode",
@@ -76,7 +78,7 @@ function supportedToolKinds(profile: ClientProfile): ToolKind[] {
   return [...new Set(Object.values(profile.tools))];
 }
 
-/** Derived, never declared: tool presence plus outcome support (KTD6, KTD8). */
+/** Derived, never declared: tool presence, outcome support (KTD6, KTD8), and the refusal it explains. */
 export function isApplicable(profile: ClientProfile, policy: Policy): boolean {
   const kinds = supportedToolKinds(profile);
   const toolPresent = policy.tools.some((tool) => kinds.includes(tool));
@@ -85,7 +87,10 @@ export function isApplicable(profile: ClientProfile, policy: Policy): boolean {
     profile.outcomes.includes(outcome),
   );
 
-  return toolPresent && outcomesSupported;
+  const refusalPresent =
+    policy.explains === undefined || (profile.deniedCommands ?? []).includes(policy.explains);
+
+  return toolPresent && outcomesSupported && refusalPresent;
 }
 
 export function applicableClients(registry: Registry, policy: Policy): ClientId[] {

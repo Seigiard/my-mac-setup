@@ -510,6 +510,7 @@ const R9_ALTERNATIVES = {
   "fixture-content-guard": "Assert the capability that remains",
   "zsh-reserved-name-guard": "zsh-ok:",
   "fff-grep-guard": "Pick one: search a single identifier",
+  "recursive-rm-guard": "~/.scratchpad",
   "worktree-setup-guard": "mise exec -- make setup",
 };
 
@@ -567,6 +568,7 @@ describe("reason contract (R9)", () => {
       "fff-grep-guard@claude: block prefixed=true alternative=true",
       "fff-grep-guard@opencode: block prefixed=true alternative=true",
       "fff-grep-guard@pi: block prefixed=true alternative=true",
+      "recursive-rm-guard@claude: block prefixed=true alternative=true",
       "worktree-setup-guard@claude: block prefixed=true alternative=true",
       "worktree-setup-guard@opencode: block prefixed=true alternative=true",
       "worktree-setup-guard@pi: block prefixed=true alternative=true",
@@ -1293,6 +1295,50 @@ describe("zsh reserved names respect the observed shell", () => {
   }
 });
 
+// The block cases are the command shapes session transcripts show the permission
+// rules refusing. The allow cases ran there, or must be left for those rules.
+describe("recursive-rm-guard", () => {
+  for (const [name, command, verdict] of [
+    ["a plain recursive delete", "rm -rf build", "block"],
+    ["the short recursive flag", "rm -r /tmp/specw", "block"],
+    ["the reversed flags", "rm -fr build", "block"],
+    ["the absolute spelling", "cd /tmp; /bin/rm -rf node_modules", "block"],
+    ["a delete inside a compound command", "S=/tmp/x && rm -rf $S && mkdir -p $S", "block"],
+    ["a delete after an assignment line", "R=/tmp/r\nrm -rf $R/diffs", "block"],
+    ["a delete inside a condition", "if [ -d $T ]; then rm -rf $T; fi", "block"],
+    ["a delete inside a loop", "for d in a b; do rm -rf $d; done", "block"],
+    ["a delete fed by xargs", "ls | head | xargs rm -rf; ls", "block"],
+    ["a single-file delete", "rm -f notes.txt", "allow"],
+    ["a delete named in quoted text", "git commit -m 'stop using; rm -rf build'", "allow"],
+    ["a delete inside a here-document", "cat > clean.sh <<'EOF'\nrm -rf build\nEOF", "allow"],
+    ["an unterminated quote", "echo 'x\nrm -rf build", "allow"],
+  ] as const) {
+    test(`${name}: ${verdict}`, () => {
+      // #given a command in the dialect of the client whose rules refuse recursive rm
+      const raw = { tool_name: "Bash", tool_input: { command } };
+
+      // #when it is dispatched against the shipped registry
+      const decision = core.dispatch("claude", raw, { env: {} });
+
+      // #then only a command those rules would refuse is blocked
+      expect(decision.verdict).toBe(verdict);
+    });
+  }
+
+  test("a client that permits recursive rm keeps running it", () => {
+    // #given the canary command in the dialects of the clients without the rule
+    const command = "rm -rf build";
+
+    // #when it is dispatched through each of them
+    const decisions = ["opencode", "pi"].map((client) =>
+      core.dispatch(client, normalize.encodeEvent(client, "bash", { command }, core.CORE_REGISTRY), { env: {} }),
+    );
+
+    // #then the explanation does not become a new refusal there
+    expect(decisions).toEqual([{ verdict: "allow" }, { verdict: "allow" }]);
+  });
+});
+
 describe("escape hatches (KTD3)", () => {
   test("removing the escape token flips each escaped fixture to a deny", () => {
     // #given the fixture the corpus expects to pass only because it is escaped
@@ -1689,6 +1735,7 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
       "fff-grep-guard@claude",
       "fff-grep-guard@opencode",
       "fff-grep-guard@pi",
+      "recursive-rm-guard@claude",
       "worktree-setup-guard@claude",
       "worktree-setup-guard@opencode",
       "worktree-setup-guard@pi",
