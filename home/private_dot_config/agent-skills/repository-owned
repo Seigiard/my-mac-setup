@@ -3,6 +3,7 @@
 # repository-owned canonical tree.
 agent-reports
 analyse-architecture
+babysit-pr
 code-review
 consilium-writing-for-agents
 document-map
