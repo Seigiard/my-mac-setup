@@ -230,6 +230,19 @@ describe("tool_call deny and allow (R3)", () => {
     expect([exec, bash]).toEqual([{ block: true, reason }, { block: true, reason }]);
   });
 
+  test("a relative removal is judged from the directory pi runs it in", async () => {
+    // #given one relative path under a system directory and a temporary one
+    const host = await loadExtension(CORE_DIR, "/bin/zsh");
+    const raw = { toolName: "bash", input: { command: "rm -f x" } };
+
+    // #when pi sends the same command from each directory
+    const system = await callToolCall(host, raw, { cwd: "/usr" });
+    const temporary = await callToolCall(host, raw, { cwd: "/tmp/agent" });
+
+    // #then only the system one is refused
+    expect([system?.reason?.split(" is ")[0], temporary]).toEqual(["protected-paths-guard: /usr/x", undefined]);
+  });
+
   test("a malformed marker fails open through the pi tool_call transport", async () => {
     // #given a real linked worktree with marker content outside the producer contract
     const worktree = createSetupWorktree("agent-hooks-pi-malformed-setup-");

@@ -77,6 +77,10 @@ export type NormalizedEvent = EventPayload & {
   setup?: SetupState;
   /** Shell binary the adapter observed for this tool call, when known. */
   shell?: string;
+  /** The shell that runs this command calls agent-rm in place of rm. */
+  proxiesRm?: boolean;
+  /** Directory the tool call starts in, when the adapter knows it. */
+  cwd?: string;
 };
 
 export type Policy = {
@@ -103,6 +107,8 @@ export type ClientProfile = {
   /** Client tool spelling -> canonical kind. Casing is per client. */
   tools: Record<string, ToolKind>;
   outcomes: OutcomeKind[];
+  /** Its shell runs agent-rm in place of rm (dot_zshenv.tmpl). */
+  proxiesRm?: boolean;
 };
 
 export type Registry = {

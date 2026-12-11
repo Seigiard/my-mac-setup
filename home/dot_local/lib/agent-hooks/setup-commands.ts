@@ -1,4 +1,4 @@
-// Shell command recognition for the worktree setup gate.
+// Shell command recognition for the command policies.
 
 const GATED_COMMANDS = new Set(["bun", "bunx", "make", "tsc", "turbo", "npm", "npx"]);
 
@@ -93,8 +93,11 @@ function plainSegments(command: string): string[] {
     .filter((segment) => segment !== "");
 }
 
-/** Split shell operators without treating quoted, escaped, or here-doc text as commands. */
-function shellSegments(command: string): string[] {
+/**
+ * Split shell operators without treating quoted, escaped, or here-doc text as
+ * commands. Undefined when a quote or here-doc never closes.
+ */
+export function parseShellSegments(command: string): string[] | undefined {
   const segments: string[] = [];
   const hereDocuments: HereDocument[] = [];
   let current = "";
@@ -203,12 +206,16 @@ function shellSegments(command: string): string[] {
   }
 
   if (quote !== undefined || escaped || arithmeticDepth > 0 || hereDocuments.length > 0 || unterminatedHereDocument) {
-    return plainSegments(command);
+    return undefined;
   }
 
   push();
 
   return segments;
+}
+
+function shellSegments(command: string): string[] {
+  return parseShellSegments(command) ?? plainSegments(command);
 }
 
 function startsWithGatedCommand(segment: string): boolean {

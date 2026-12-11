@@ -245,6 +245,29 @@ function test_smoke_020_opencode_keeps_skill_discovery_boundaries() {
   assert_success
 }
 
+# The one link no checkout test reaches: an agent's shell finds agent-rm behind
+# rm, and an ordinary shell does not.
+function test_smoke_1071_agent_shells_run_agent_rm_in_place_of_rm() {
+  _bats_test_init 1071 'agent shells run agent-rm in place of rm'
+  mkdir -p "$BATS_TEST_TMPDIR/project"
+  local probe='whence -w rm; cd "$1" && : > file && rm file && [[ ! -e file ]]'
+  run env -u CODEX_THREAD_ID -u CODEX_TOOL_CALL_ID AI_AGENT=test zsh -c "$probe" _ "$BATS_TEST_TMPDIR/project"
+  assert_success
+  assert_output 'rm: function'
+  # Outside every removable place. An empty file of this test's own, because on
+  # a machine that has not applied yet the real rm answers here.
+  local kept
+  kept="$(mktemp "$HOME/.mms-agent-rm-probe.XXXXXX")"
+  run env -u CODEX_THREAD_ID -u CODEX_TOOL_CALL_ID AI_AGENT=test zsh -c 'rm -rf "$1"' _ "$kept"
+  local survived=no
+  [ -e "$kept" ] && survived=yes && command rm -f "$kept"
+  assert_failure 1
+  assert_equal "$survived" yes
+  run env -u AI_AGENT -u CODEX_THREAD_ID -u CODEX_TOOL_CALL_ID zsh -c "$probe" _ "$BATS_TEST_TMPDIR/project"
+  assert_success
+  assert_output 'rm: command'
+}
+
 function test_smoke_021_explicit_only_workflow_keeps_manual_invocation_b() {
   _bats_test_init 21 'explicit-only workflow keeps manual invocation boundaries'
   local workflow claude_skill pi_skill opencode_command opencode_skill

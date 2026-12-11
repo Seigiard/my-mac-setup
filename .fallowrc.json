@@ -4,6 +4,7 @@
   // plugins, Finicky), and bun runs the tests by glob.
   "entry": [
     "home/dot_finicky.js",
+    "home/dot_local/lib/agent-hooks/agent-rm.ts",
     "home/dot_local/lib/agent-hooks/claude.ts",
     "home/dot_pi/private_agent/extensions/*.ts",
     "home/dot_pi/private_agent/extensions/*/index.ts",

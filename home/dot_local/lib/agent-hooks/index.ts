@@ -32,6 +32,8 @@ export type DispatchOptions = {
   setup?: SetupState;
   /** Adapter-provided shell observation; policies never read the filesystem. */
   shell?: string;
+  /** Adapter-provided starting directory of the tool call. */
+  cwd?: string;
 };
 
 /**
@@ -100,6 +102,11 @@ export function dispatchTraced(
     if (options.setup !== undefined) event.setup = options.setup;
 
     if (options.shell !== undefined) event.shell = options.shell;
+
+    if (options.cwd !== undefined) event.cwd = options.cwd;
+
+    // The proxy is a zsh function.
+    if (profile.proxiesRm && !options.shell?.endsWith("bash")) event.proxiesRm = true;
 
     const disabled = disabledPolicyNames(env);
 

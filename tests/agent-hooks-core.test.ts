@@ -493,6 +493,7 @@ describe("cross-client parity (KTD8)", () => {
       "fixture-content-guard: claude/opencode/pi",
       "zsh-reserved-name-guard: claude/opencode/pi",
       "fff-grep-guard: claude/opencode/pi",
+      "protected-paths-guard: claude/opencode/pi",
       "worktree-setup-guard: claude/opencode/pi",
     ]);
   });
@@ -510,6 +511,7 @@ const R9_ALTERNATIVES = {
   "fixture-content-guard": "Assert the capability that remains",
   "zsh-reserved-name-guard": "zsh-ok:",
   "fff-grep-guard": "Pick one: search a single identifier",
+  "protected-paths-guard": "give the user the exact command",
   "worktree-setup-guard": "mise exec -- make setup",
 };
 
@@ -567,6 +569,9 @@ describe("reason contract (R9)", () => {
       "fff-grep-guard@claude: block prefixed=true alternative=true",
       "fff-grep-guard@opencode: block prefixed=true alternative=true",
       "fff-grep-guard@pi: block prefixed=true alternative=true",
+      "protected-paths-guard@claude: block prefixed=true alternative=true",
+      "protected-paths-guard@opencode: block prefixed=true alternative=true",
+      "protected-paths-guard@pi: block prefixed=true alternative=true",
       "worktree-setup-guard@claude: block prefixed=true alternative=true",
       "worktree-setup-guard@opencode: block prefixed=true alternative=true",
       "worktree-setup-guard@pi: block prefixed=true alternative=true",
@@ -1293,6 +1298,136 @@ describe("zsh reserved names respect the observed shell", () => {
   }
 });
 
+// The protected places are the user's own statement: an agent may remove things
+// inside Projects, Documents, worktrees and temporary directories, nowhere else.
+describe("protected-paths-guard", () => {
+  const CWD = "/Users/dev/Projects/app/src";
+
+  for (const [command, verdict] of [
+    ["mv ~/Dropbox /tmp/d", "block"],
+    ["mv ~/Dropbox/photos/a.jpg ~/Documents/photos/", "block"],
+    ["rm -Rf ~/Library/Caches", "block"],
+    ["rm /etc/hosts", "block"],
+    ["rm -f /Users/dev/.zshrc", "block"],
+    ['rm -f "$HOME/Library/Application Support/x"', "block"],
+    ["sudo rm -f /usr/local/bin/x", "block"],
+    ["rm -f ~/Projects/../.zshrc", "block"],
+    ["rm -f notes.txt ~/.zshrc", "block"],
+    ["cd ~/Downloads && rm -f a.zip", "block"],
+    ["D=~/Dropbox; mv $D /tmp/d", "block"],
+    ["mv ~/Projects/app /tmp/app", "block"],
+    ["mv ~/Documents/Notes /tmp/notes", "block"],
+    ["rm -f /tmp/claude-501/-project/session", "block"],
+    ["rm -f ../../../.zshrc", "block"],
+    ["rm -f 2>/dev/null ~/.zshrc", "block"],
+    ["rm -f notes.txt &>/dev/null ~/.zshrc", "block"],
+    ["mv >/tmp/log ~/Dropbox /tmp/d", "block"],
+    ["mv -t /tmp ~/Dropbox", "block"],
+    ["cd ~/Downloads; cd /tmp/x; cd - && rm -f a.zip", "block"],
+    ["pushd ~/Downloads; rm -f a.zip", "block"],
+    ["(cd /tmp/x && ls); rm -f ../../../.zshrc", "block"],
+    ["rm -Rf /tmp/Claude-501", "block"],
+    ["rm -f notes.txt", "allow"],
+    ["rm -f notes.txt > ~/log.txt", "allow"],
+    ["(cd /tmp/x && rm -f a.zip); rm -f notes.txt", "allow"],
+    ["rm -f ~/Projects/app/notes.txt 2>/dev/null", "allow"],
+    ["rm -rf build ~/Documents/Notes/old", "allow"],
+    ["rm -rf $UNKNOWN", "allow"],
+    ["/bin/rm -rf build", "block"],
+    ["command rm -rf build", "block"],
+    ["sudo rm -rf build", "block"],
+    ["timeout 5 rm -rf build", "block"],
+    ["ls | head | xargs rm -rf; ls", "block"],
+    ["ls | xargs -n 1 -I {} rm {}", "block"],
+    ["ls | xargs -I % rm %", "block"],
+    ["sudo -n rm -rf ~/Library/x", "block"],
+    ["sudo -n mv -f ~/Dropbox /tmp/d", "block"],
+    ["mv -t ~/.scratchpad $D", "block"],
+    ["cd ~ && mv $D .scratchpad/d", "block"],
+    ["mv ~/.scratchpad/x-1 ~/Projects/app/.scratchpad/x", "allow"],
+    ["grm -rf build", "block"],
+    ["exec rm -rf build", "block"],
+    ["/opt/homebrew/opt/coreutils/libexec/gnubin/rm -rf build", "block"],
+    ["unlink notes.txt", "block"],
+    ["bash -c 'cd build && rm -rf out'", "block"],
+    ["ls | xargs sh -c 'rm \"$@\"' _", "block"],
+    ["find . -name x -ok rm {} +", "block"],
+    ["find . -type d -exec sh -c 'rm -rf \"$1\"' _ {} +", "block"],
+    ["fd -e tmp -x rm", "block"],
+    ["find . -name '*.tmp' -delete", "block"],
+    ["find $UNKNOWN -type f -delete", "block"],
+    ["(cd /tmp/x && ls); find . -delete", "block"],
+    ["find /tmp/x -name '*.tmp' -delete", "allow"],
+    ["cd /tmp/x && find . \\( -name a -o -name b \\) -delete", "allow"],
+    ["zsh -c 'rm -rf build'", "allow"],
+    ["eval 'rm -rf build'", "allow"],
+    ["\\rm -rf build", "allow"],
+    ["bash -c 'echo rm; ls'", "allow"],
+    ["find . -name rm -print", "allow"],
+    ["exec > /tmp/log 2>&1; rm -rf build", "allow"],
+    ["docker run --rm alpine sh -c 'rm -rf /d'", "allow"],
+    ["sudo -u root nohup rm -rf build", "block"],
+    ["find . -name '*.tmp' -exec rm {} +", "block"],
+    ["find . -exec /usr/bin/rm {} +", "block"],
+    ["mkdir -p ~/.scratchpad && mv $D ~/.scratchpad/d-$(date +%s)", "block"],
+    ['mv "$D" "$HOME/.scratchpad/d"', "block"],
+    ["mv out /private/tmp/claude-501/x/scratchpad/out", "allow"],
+    ["ls | xargs ~/.local/bin/agent-rm -rf", "allow"],
+    ["command -v rm; ls | xargs grep rm x", "allow"],
+    ["echo '/bin/rm -rf build'", "allow"],
+    ["mv ~/Documents/Notes/a.md ~/Documents/Notes/b.md", "allow"],
+    ["mv /tmp/tool ~/.local/bin/tool", "allow"],
+    ["rm -f /tmp/claude-501/-project/session/scratchpad/x", "allow"],
+    ["rm -f ~/.herdr/worktrees/app/branch/x", "allow"],
+    ["mv ~/.scratchpad/x-1 ~/Projects/app/x", "allow"],
+    ["cd ~/Downloads && ls; cd /tmp/x && rm -f a.zip", "allow"],
+    ["git rm ~/.zshrc; echo rm ~/.zshrc", "allow"],
+  ] as const) {
+    test(`${verdict}: ${command}`, () => {
+      // #given a command started inside a project
+      const raw = { tool_name: "Bash", tool_input: { command } };
+
+      // #when it is dispatched through the client whose shell runs agent-rm for rm
+      const decision = core.dispatch("claude", raw, { cwd: CWD, env: {} });
+
+      // #then removal outside the listed places, or past agent-rm, is refused
+      expect(decision.verdict).toBe(verdict);
+    });
+  }
+
+  test("a client that runs commands in bash gets no proxy, so Documents stays protected", () => {
+    // #given rm in Documents from the client whose zsh runs agent-rm for rm
+    const raw = { tool_name: "Bash", tool_input: { command: "rm -f ~/Documents/Notes/a.md" } };
+
+    // #when it is dispatched from each shell
+    const verdicts = ["/bin/zsh", "/bin/bash"].map((shell) => core.dispatch("claude", raw, { shell, env: {} }).verdict);
+
+    // #then only the shell without the proxy refuses
+    expect(verdicts).toEqual(["allow", "block"]);
+  });
+
+  for (const [command, verdict] of [
+    ["rm -f ~/Documents/Notes/a.md", "block"],
+    ["cd ~/Documents/Notes && rm a.md", "block"],
+    ["mv ~/Documents/Notes/a.md ~/Documents/Notes/b.md", "allow"],
+    ["/bin/rm -rf build", "allow"],
+  ] as const) {
+    test(`${verdict} where rm deletes for good: ${command}`, () => {
+      // #given the same command for each client whose shell runs the real rm
+      const raws = ["opencode", "pi"].map((client) => [
+        client,
+        normalize.encodeEvent(client, "bash", { command }, core.CORE_REGISTRY),
+      ]);
+
+      // #when it is dispatched
+      const verdicts = raws.map(([client, raw]) => core.dispatch(client, raw, { cwd: CWD, env: {} }).verdict);
+
+      // #then Documents is protected from deletion too
+      expect(verdicts).toEqual([verdict, verdict]);
+    });
+  }
+});
+
 describe("escape hatches (KTD3)", () => {
   test("removing the escape token flips each escaped fixture to a deny", () => {
     // #given the fixture the corpus expects to pass only because it is escaped
@@ -1689,6 +1824,9 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
       "fff-grep-guard@claude",
       "fff-grep-guard@opencode",
       "fff-grep-guard@pi",
+      "protected-paths-guard@claude",
+      "protected-paths-guard@opencode",
+      "protected-paths-guard@pi",
       "worktree-setup-guard@claude",
       "worktree-setup-guard@opencode",
       "worktree-setup-guard@pi",

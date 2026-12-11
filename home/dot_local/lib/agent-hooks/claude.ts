@@ -23,6 +23,7 @@ type DispatchFn = (
   options?: {
     setup?: ReturnType<SetupTools["readSetupObservation"]>["state"];
     shell?: string;
+    cwd?: string;
   },
 ) => Decision;
 
@@ -97,6 +98,7 @@ export function main(): number {
     const decision = dispatchFn(CLIENT, raw, {
       setup: observation.state,
       shell: process.env.CLAUDE_CODE_SHELL ?? process.env.SHELL,
+      cwd,
     });
 
     if (setupTools !== undefined && !setupTools.shouldDeliverSetupDecision(observation, decision)) return 0;

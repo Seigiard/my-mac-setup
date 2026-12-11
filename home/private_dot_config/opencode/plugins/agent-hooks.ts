@@ -24,7 +24,7 @@ const CLIENT = "opencode"
 // the runtime actually resolves a different core module.
 const RESIDENT_CORE_HASHES = Symbol.for("agent-hooks.opencode.resident-core-hashes")
 
-type Dispatch = (client: string, rawEvent: ToolEventValue, options?: { setup?: { status: string } }) => Decision
+type Dispatch = (client: string, rawEvent: ToolEventValue, options?: { setup?: { status: string }; cwd?: string }) => Decision
 
 type SetupTools = typeof import("../../../dot_local/lib/agent-hooks/worktree-setup.ts")
 
@@ -128,7 +128,7 @@ export default {
 
         const observation = loaded.setup?.readSetupObservation(workdir) ?? { state: { status: "absent" } }
 
-        decision = loaded.dispatch(CLIENT, event, { setup: observation.state })
+        decision = loaded.dispatch(CLIENT, event, { setup: observation.state, cwd: workdir })
 
         if (loaded.setup !== undefined && !loaded.setup.shouldDeliverSetupDecision(observation, decision)) return
 

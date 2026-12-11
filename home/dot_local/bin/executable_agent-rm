@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# bun runs a bunfig.toml preload from its working directory, and that directory
+# belongs to whatever project the agent is in, so bun starts in its own.
+set -euo pipefail
+AGENT_RM_CWD=$(pwd -P)
+export AGENT_RM_CWD
+cd "$HOME/.local/lib/agent-hooks"
+exec bun ./agent-rm.ts "$@"

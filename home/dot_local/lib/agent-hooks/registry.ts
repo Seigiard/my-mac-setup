@@ -31,6 +31,7 @@ export const CLIENT_PROFILES: ClientProfile[] = [
     },
     // Only Claude's transport can return additionalContext.
     outcomes: ["block", "context"],
+    proxiesRm: true,
   },
   {
     client: "opencode",
