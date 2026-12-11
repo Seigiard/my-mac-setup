@@ -211,4 +211,9 @@ export DISABLE_AUTOUPDATER=1
 # this compatibility mode out of interactive and ordinary non-agent shells.
 if [[ ! -o interactive && ( -n "${AI_AGENT:-}" || -n "${CODEX_THREAD_ID:-}" || -n "${CODEX_TOOL_CALL_ID:-}" ) ]]; then
   setopt sh_word_split no_nomatch no_equals
+
+  # A missing agent-rm makes this an error, never a real rm.
+  function rm {
+    "$HOME/.local/bin/agent-rm" "$@"
+  }
 fi

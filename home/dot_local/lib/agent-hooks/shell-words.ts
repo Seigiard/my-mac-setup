@@ -4,30 +4,37 @@ type Word = { text: string; /** False when the shell would substitute a value th
 
 export type Variables = Map<string, string>;
 
-/** What may stand before the command word. */
-const COMMAND_PREFIXES = [
+/** Shell syntax that may stand before a command. */
+const SYNTAX_PREFIXES = [
   /^\\\n\s*/,
   /^#[^\n]*(?:\n\s*|$)/,
   /^[({!]\s*/,
   /^(?:if|then|elif|else|while|until|do)\s+/,
   /^[A-Za-z_][A-Za-z0-9_]*=(?:"[^"]*"|'[^']*'|[^\s"';&|]*)\s+/,
-  /^xargs(?:\s+-(?:[0rt]|[nPI]\s*\S+))*\s+/,
-  /^timeout\s+\d\S*\s+/,
-  /^(?:nohup|time|sudo)\s+/,
+  /^time\s+/,
 ];
+
+/** Programs that run the command named after them, and so skip shell functions. */
+const LAUNCHER = /^(?!command\s+-[vV])(?:sudo|command|nohup|env|nice|xargs|timeout)(?:\s+(?:-\S+|\d\S*|\{\}|\w+=\S*))*\s+(?=[^\s-])/;
 
 const VARIABLE = /^\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/;
 
-export function commandOf(segment: string): string {
+/** The command without the syntax and assignments before it. */
+export function typedCommandOf(segment: string): string {
   let rest = segment.trim();
 
   while (true) {
-    const prefix = COMMAND_PREFIXES.find((candidate) => candidate.test(rest));
+    const prefix = SYNTAX_PREFIXES.find((candidate) => candidate.test(rest));
 
     if (prefix === undefined) return rest;
 
     rest = rest.replace(prefix, "");
   }
+}
+
+/** The command that runs in the end, behind any program that launches it. */
+export function commandOf(segment: string): string {
+  return typedCommandOf(segment).replace(LAUNCHER, "");
 }
 
 /** The words without redirections, with quotes removed and known variables filled in. */

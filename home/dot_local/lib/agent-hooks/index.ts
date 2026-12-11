@@ -105,6 +105,8 @@ export function dispatchTraced(
 
     if (options.cwd !== undefined) event.cwd = options.cwd;
 
+    if (profile.proxiesRm) event.proxiesRm = true;
+
     const disabled = disabledPolicyNames(env);
 
     const policies = policiesFor(registry, profile, event.tool).filter(

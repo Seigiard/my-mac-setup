@@ -1,14 +1,15 @@
 // Keeps rm and mv inside the places an agent may clean up.
 //
 // An accident guard over the text of a command, not a sandbox: a path built by
-// a substitution, a script, or another program passes. agent-trash checks the
-// resolved path, and is where recursive deletion is sent.
+// a substitution, a script, or another program passes. agent-rm checks the
+// resolved path, so where the shell runs it in place of rm, this guard also
+// refuses the spellings that reach the real one.
 
 import { posix } from "node:path";
 
 import { isMoveOnly, REMOVABLE_SUMMARY, removalOf } from "../deletable-paths.ts";
 import { parseShellSegments } from "../setup-commands.ts";
-import { commandOf, wordsOf, type Variables } from "../shell-words.ts";
+import { commandOf, typedCommandOf, wordsOf, type Variables } from "../shell-words.ts";
 import type { Decision, NormalizedEvent, Policy } from "../types.ts";
 import { ALLOW, block } from "../types.ts";
 
@@ -17,6 +18,9 @@ const NAME = "protected-paths-guard";
 const HOME_DIRECTORY = /^\/(?:Users|home)\/[^/]+(?=\/|$)/;
 
 const ASSIGNMENT = /^(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)=/;
+
+/** Spellings of rm that a shell function named rm does not intercept. */
+const RAW_RM = /^(?:\/(?:usr\/)?bin\/rm\s|find\s.*\s-exec(?:dir)?\s+(?:\/bin\/)?rm\s)/;
 
 const LOOP = /^for[ \t]+([A-Za-z_][A-Za-z0-9_]*)/;
 
@@ -33,7 +37,15 @@ function protectedReason(path: string): string {
 function moveOnlyReason(path: string): string {
   return (
     `${NAME}: the user forbids rm in ~/Documents, which ${path} is in. ${REFUSED_WHOLE} ` +
-    "Keep going without asking: move that path with `~/.local/bin/agent-trash <path>...`, then run the rest of the command again."
+    "Keep going without asking: move that path with `~/.local/bin/agent-rm <path>...`, then run the rest of the command again."
+  );
+}
+
+function rawReason(): string {
+  return (
+    `${NAME}: plain \`rm\` is safe here: it deletes temporary files and moves project files aside. ` +
+    `This spelling reaches the real rm instead. ${REFUSED_WHOLE} Keep going without asking: run the command again ` +
+    "with plain `rm`, or with `~/.local/bin/agent-rm` behind xargs or find -exec. Leave a command that needs sudo to the user."
   );
 }
 
@@ -91,7 +103,9 @@ function refusalOf(event: NormalizedEvent): string | undefined {
 
     if (directory !== undefined) variables.set("PWD", directory);
     else variables.delete("PWD");
-    const [first, ...operands] = wordsOf(commandOf(segment), variables);
+    const typed = typedCommandOf(segment);
+    const command = commandOf(segment);
+    const [first, ...operands] = wordsOf(command, variables);
     const name = first?.text.replace(/^\/(?:usr\/)?bin\//, "") ?? "";
 
     if (name === "popd" || segment.trimStart().startsWith("(")) uncertain = true;
@@ -105,6 +119,8 @@ function refusalOf(event: NormalizedEvent): string | undefined {
       else directory = target.known ? absolute(target.text, directory) : undefined;
       previous = left;
     }
+
+    if (event.proxiesRm && (RAW_RM.test(typed) || (name === "rm" && typed !== command))) return rawReason();
 
     if (name !== "rm" && name !== "mv") continue;
 
@@ -129,7 +145,7 @@ function refusalOf(event: NormalizedEvent): string | undefined {
 
         if (removalOf(full) === "refuse") return protectedReason(full);
 
-        if (name === "rm" && isMoveOnly(full)) return moveOnlyReason(full);
+        if (name === "rm" && !event.proxiesRm && isMoveOnly(full)) return moveOnlyReason(full);
       }
     }
   }

@@ -56,9 +56,6 @@ export function context(text: string): Decision {
   return { verdict: "context", text };
 }
 
-/** Commands a client's own permission rules refuse without stating a reason. */
-export type DeniedCommand = "recursive-rm";
-
 /**
  * The client-independent payload a policy sees. Every dialect normalizes into
  * this shape; absent fields are the empty string, never undefined, so the three
@@ -80,6 +77,8 @@ export type NormalizedEvent = EventPayload & {
   setup?: SetupState;
   /** Shell binary the adapter observed for this tool call, when known. */
   shell?: string;
+  /** The shell that runs this command calls agent-rm in place of rm. */
+  proxiesRm?: boolean;
   /** Directory the tool call starts in, when the adapter knows it. */
   cwd?: string;
 };
@@ -90,8 +89,6 @@ export type Policy = {
   tools: ToolKind[];
   /** Outcomes this policy can produce; a profile must support all of them. */
   outcomes: OutcomeKind[];
-  /** Runs only where the client's own rules already refuse this command. */
-  explains?: DeniedCommand;
   /** Token that lets an author opt out in-band, e.g. "oracle:". */
   escapeHatch?: string;
   /**
@@ -110,8 +107,8 @@ export type ClientProfile = {
   /** Client tool spelling -> canonical kind. Casing is per client. */
   tools: Record<string, ToolKind>;
   outcomes: OutcomeKind[];
-  /** Mirrors the refusals in the client's own permission settings. */
-  deniedCommands?: DeniedCommand[];
+  /** Its shell runs agent-rm in place of rm (dot_zshenv.tmpl). */
+  proxiesRm?: boolean;
 };
 
 export type Registry = {
