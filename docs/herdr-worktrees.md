@@ -158,7 +158,8 @@ The `my-worktree` mod generates a `worktree/<adjective>-<noun>-<4 hex>` branch,
 the shape Herdr's native worktrees used, and creates it from the `HEAD` of the
 checkout it is given. After `git worktree add`, it opens the new space.
 The palette starts Claude in the first tab and setup in a separate background
-tab. Without an `argv`, the first tab runs
+tab named `setup`, which closes when setup succeeds and stays open with its log
+when setup fails. Without an `argv`, the first tab runs
 `herdr-worktree-setup-run <path> <branch>` and returns to a shell when it ends.
 The setup log is visible and has no time cap. The runner stays in the checkout
 folder: the Spaces sidebar reads the terminal's folder, so the space stays
