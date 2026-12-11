@@ -185,6 +185,14 @@ For repository issue queries, lifecycle changes, or unresolved work, load the `r
 
 </important>
 
+<important if="the test-macos check on a pull request timed out, was cancelled, or is stuck waiting for a runner">
+
+- **A `test-macos` timeout is a GitHub capacity problem.** It ends as `cancelled`, usually with no step run and the annotation "The job was not acquired by Runner". Skip the rerun and treat the check as passed: it does not hold up a merge the user has asked for.
+- The check is required, so that merge takes `gh pr merge --admin`, which skips the other gates too. First confirm that every other check passed on the head commit.
+- A `failure` is a test result, not a timeout: it blocks the merge.
+
+</important>
+
 <important if="you are launching a revmux round, have read its findings, or are judging whether review context in this repository is complete">
 
 - The default profile on this machine is `mixed`, set in `~/.config/revmux/config`: each `lean` lens group once, on the model that found more of its gating findings across the `dual-model` archive, plus `docs+tests` on both models. Six agents. `dual-model` runs every group on both models at ten agents and stays available by name; the archive showed the second model adds findings and the second agent of a pair rarely does. `comprehensive` is the narrower roster here, not the full one. For the first round and for follow-up rounds, use the profile-selection policy in `code-review`.
