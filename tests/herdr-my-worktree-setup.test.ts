@@ -1,6 +1,9 @@
 import { afterEach, expect, mock, spyOn, test } from "bun:test";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
-type HostArgs = { folder?: string; machine?: string; tab?: string; argv?: string[]; space?: string; focus?: boolean };
+type HostArgs = { name?: string; folder?: string; machine?: string; tab?: string; argv?: string[]; space?: string; focus?: boolean };
 
 type HostCall = { command: string; args: HostArgs };
 
@@ -68,6 +71,37 @@ function fixture(visibleAfter: number) {
   return { calls, notifications, cx, completion: () => spawned, elapsed: () => elapsed };
 }
 
+// The setup tab's command without the shell around it, which the close tests run for real.
+function withoutWrapper(call: HostCall): HostCall {
+  return call.command === "tab.new" ? { ...call, args: { ...call.args, argv: call.args.argv?.slice(-3) } } : call;
+}
+
+// Runs the setup tab's command with a setup that ends with `code`; returns what it asked of hc.
+function hcCallsAfterSetup(argv: string[], code: number): string {
+  const bin = mkdtempSync(join(tmpdir(), "my-worktree-setup-"));
+  const log = join(bin, "hc.log");
+
+  const stub = (name: string, body: string) => {
+    writeFileSync(join(bin, name), `#!/bin/sh\n${body}\n`);
+    chmodSync(join(bin, name), 0o755);
+
+    return join(bin, name);
+  };
+
+  stub("hc", `echo "$@" >> "${log}"`);
+  stub("sleep", "exit 0");
+  const runner = stub("setup-runner", `exit ${code}`);
+
+  try {
+    const [command, ...args] = argv.map((arg) => arg.endsWith("/herdr-worktree-setup-run") ? runner : arg);
+    Bun.spawnSync([command, ...args], { env: { PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t42" } });
+
+    return existsSync(log) ? readFileSync(log, "utf8") : "";
+  } finally {
+    rmSync(bin, { recursive: true });
+  }
+}
+
 afterEach(() => {
   mock.restore();
 });
@@ -82,10 +116,10 @@ test("remote setup opens in the space that appears after the creation call", asy
   await host.completion();
 
   // #then
-  expect({ calls: host.calls, notifications: host.notifications }).toEqual({
+  expect({ calls: host.calls.map(withoutWrapper), notifications: host.notifications }).toEqual({
     calls: [
       { command: "space.new", args: { folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", machine: "mbp2026", tab: undefined, argv: ["claude"] } },
-      { command: "tab.new", args: { space: "mbp2026/space-42", folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", argv: ["/Users/remote/.local/bin/herdr-worktree-setup-run", "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", "worktree/amber-brook-0000"], focus: false } },
+      { command: "tab.new", args: { name: "setup", space: "mbp2026/space-42", folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", argv: ["/Users/remote/.local/bin/herdr-worktree-setup-run", "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", "worktree/amber-brook-0000"], focus: false } },
     ],
     notifications: [],
   });
@@ -110,4 +144,22 @@ test("remote setup warns once after waiting for a space that never appears", asy
     ],
     waitedAboutTenSeconds: true,
   });
+});
+
+test.each([
+  { name: "closes after setup succeeds", code: 0, expected: "kill t42\n" },
+  { name: "stays open after setup fails", code: 7, expected: "" },
+])("the setup tab $name", async ({ code, expected }) => {
+  // #given
+  const host = fixture(0);
+  const { default: Worktree } = await import("../home/private_dot_config/herdr-app/mods/my-worktree/main.js");
+  new Worktree().init({}, host.cx);
+  await host.completion();
+  const argv = host.calls.find((call) => call.command === "tab.new")?.args.argv ?? [];
+
+  // #when
+  const asked = hcCallsAfterSetup(argv, code);
+
+  // #then
+  expect(asked).toBe(expected);
 });

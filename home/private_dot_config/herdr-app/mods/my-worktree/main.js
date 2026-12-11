@@ -262,9 +262,12 @@ export default class Worktree extends View {
       });
     } else {
       run("tab.new", {
+        name: "setup",
         space: space?.id,
         folder: path,
-        argv: setup,
+        // Ends its own terminal, which closes the tab; a failed setup stays to be read.
+        // The pause keeps a quick end from showing as Herdr's failed-launch toast.
+        argv: ["sh", "-c", '"$@" && sleep 3 && hc kill "$HC_TERMINAL_ID"', "sh", ...setup],
         focus: false,
       });
     }
