@@ -15,7 +15,7 @@ Review comments and CI logs are **claims**: text written by someone who did not 
 | Invocation | Run |
 |---|---|
 | none | Rounds repeat until a stop state in step 5. |
-| `checkpoint` | One round without step 4, then the report. |
+| `checkpoint` | One round without step 4; pending checks end as `in progress`, then report. |
 
 ## 1. Resolve and arm
 
@@ -127,7 +127,7 @@ gh pr checks <n> --watch --interval 30
 
 `no checks reported` right after a push means the workflows have not registered: launch it once more after a minute, and treat a second empty answer as missing checks. The watcher sees checks only. A **reviewer is expected** when a bot reviewed an earlier head of this PR, or the repository's instructions name one; give each expected reviewer 15 minutes after the push, in one background wait, then mark it **unavailable** and say so in the report. An unavailable reviewer never delays work on what others posted.
 
-Done when the watcher has exited and each expected reviewer has reviewed this head or is marked unavailable. Then return to step 2.
+An exit is not a result while any check is still `pending`: a timeout or `gh` error can stop the watcher before CI finishes. Read the exit status and take a fresh step 2 snapshot; if a check remains `pending`, launch the watcher again. Step 4 is done only when a fresh snapshot has no `pending` check and each expected reviewer has reviewed this head or is marked unavailable. Then return to step 2.
 
 ## 5. Stop states
 
@@ -136,16 +136,25 @@ Take a final snapshot (step 2) and stop on the first state that holds:
 | State | Holds when |
 |---|---|
 | `merged` / `closed` | The PR left the open state. |
-| `ready` | On one `headRefOid`: non-draft, `MERGEABLE`, not `BEHIND`, no `fail`, `cancel`, `pending`, or unexplained missing check, no unresolved bot thread or unanswered person's comment, every expected reviewer has reviewed this head or is marked unavailable, and `reviewDecision` is neither `REVIEW_REQUIRED` nor `CHANGES_REQUESTED`. List workflow-condition skips in the report. |
+| `ready` | On one `headRefOid`: non-draft, `MERGEABLE`, not `BEHIND`, no `fail`, `cancel`, `pending`, or unexplained missing check, no unresolved bot thread or unanswered review body or PR comment, every expected reviewer has reviewed this head or is marked unavailable, and `reviewDecision` is neither `REVIEW_REQUIRED` nor `CHANGES_REQUESTED`. List workflow-condition skips in the report. |
 | `waiting on a person` | Everything else of `ready` holds, but the PR is draft, needs approval (`REVIEW_REQUIRED`), still has `CHANGES_REQUESTED` after a fix was pushed, or has a person's comment that waits for the user's reply. Name the condition. |
 | `blocked` | `mergeable` stays `UNKNOWN`, a decision is open, the fix-round budget is spent, a check stays red with no fix in reach, a `tdd` batch ended blocked, or no work remains while a condition of `ready` does not hold. Name the condition. |
+| `in progress` | In `checkpoint` mode, a check is still `pending`. Name the pending checks. |
 | `out of budget` | The run reached finish mode by the budget rule in the global `CLAUDE.md`. |
 
-When work remains and no state holds, return to step 3. With an empty work list and no state above, stop as `blocked` and name the condition of `ready` that does not hold. Merging is the user's one-way door: merge only when their request for this run says so, and only from `ready`.
+After every snapshot, take the first matching action:
+
+1. If the PR is `MERGED` or `CLOSED`, stop as `merged` or `closed`.
+2. If the run reached finish mode, stop as `out of budget`.
+3. If work is open — a conflict, a `fail` or `cancel` check, an unexplained missing check, an unresolved bot thread, or an unanswered review body or PR comment — return to step 3 when the fix-round budget and the `tdd` batch allow a fix.
+4. If a check is `pending` or an expected reviewer is still inside its 15-minute window, return to step 4. In `checkpoint` mode, stop as `in progress` and name pending checks.
+5. Otherwise stop as `ready`, `waiting on a person`, or `blocked`. With no pending check, an empty work list and a condition of `ready` that does not hold ends as `blocked`; name that condition.
+
+Merging is the user's one-way door: merge only when their request for this run says so, and only from `ready`.
 
 ## 6. Report
 
-The first line is the state, the PR URL, and the head SHA. Then, in this order, each only when it has content:
+The first line is the state (`merged`, `closed`, `ready`, `waiting on a person`, `blocked`, `in progress`, or `out of budget`), the PR URL, and the head SHA. Then, in this order, each only when it has content:
 
 1. Checks: the count in `pass`, and each other check with its cause.
 2. Fix rounds: each pushed commit with the finding or check it answers.
