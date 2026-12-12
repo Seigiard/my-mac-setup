@@ -34,7 +34,7 @@ fi
 
   settings.theme = "terminal";
   settings.defaultProvider = "openai-codex";
-  settings.defaultModel = "gpt-6.1-sol";
+  settings.defaultModel = "gpt-6.2-sol";
   settings.packages = extensions;
   settings.skills = skills;
   // Keep codemode active without MCP and route every tool call through it.
