@@ -8,7 +8,7 @@
 # parent would delete their managed children out from under them.
 [".oh-my-zsh"]
     type = "archive"
-    url = "https://github.com/ohmyzsh/ohmyzsh/archive/ee24ce51c7b898718ec5a250ce48f5a88ed01568.tar.gz"
+    url = "https://github.com/ohmyzsh/ohmyzsh/archive/8e3f188f0163b652e8c899bc47aae5ba66cfce45.tar.gz"
     exact = false
     stripComponents = 1
 
@@ -85,7 +85,7 @@
 # Herdr remote-open mod, pinned to a reviewed commit; reread its code before updating (ADR-0009).
 [".config/herdr-app/mods/remote-open"]
     type = "archive"
-    url = "https://github.com/jeffarese/herdr-remote-open/archive/904ddcafcdb20db1e13e2f87404e82804090f0bd.tar.gz"
+    url = "https://github.com/jeffarese/herdr-remote-open/archive/e630d90a7cb2e5357201373fba5a340bcd0bf21f.tar.gz"
     exact = true
     stripComponents = 3
     include = ["*/mods/remote-open/**"]
