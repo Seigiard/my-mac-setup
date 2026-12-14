@@ -5,14 +5,7 @@
 // normalize.ts, not data here.
 
 import { CORE_POLICIES } from "./policies/index.ts";
-import type {
-  ClientId,
-  ClientProfile,
-  OutcomeKind,
-  Policy,
-  Registry,
-  ToolKind,
-} from "./types.ts";
+import type { ClientId, ClientProfile, OutcomeKind, Policy, Registry, ToolKind } from "./types.ts";
 
 // The fff MCP tool is spelled per client: Claude namespaces it mcp__fff__grep,
 // opencode flattens the server name to fff_grep (observed against the shipped
@@ -68,9 +61,7 @@ export function profileFor(registry: Registry, client: ClientId | string): Clien
 }
 
 export function toolKindFor(profile: ClientProfile, clientToolName: string): ToolKind | undefined {
-  return Object.prototype.hasOwnProperty.call(profile.tools, clientToolName)
-    ? profile.tools[clientToolName]
-    : undefined;
+  return Object.prototype.hasOwnProperty.call(profile.tools, clientToolName) ? profile.tools[clientToolName] : undefined;
 }
 
 function supportedToolKinds(profile: ClientProfile): ToolKind[] {
@@ -82,9 +73,7 @@ export function isApplicable(profile: ClientProfile, policy: Policy): boolean {
   const kinds = supportedToolKinds(profile);
   const toolPresent = policy.tools.some((tool) => kinds.includes(tool));
 
-  const outcomesSupported = policy.outcomes.every((outcome: OutcomeKind) =>
-    profile.outcomes.includes(outcome),
-  );
+  const outcomesSupported = policy.outcomes.every((outcome: OutcomeKind) => profile.outcomes.includes(outcome));
 
   return toolPresent && outcomesSupported;
 }
@@ -95,9 +84,7 @@ export function applicableClients(registry: Registry, policy: Policy): ClientId[
 
 /** Policies that run for one (client, tool) pair, in declaration order. */
 export function policiesFor(registry: Registry, profile: ClientProfile, tool: ToolKind): Policy[] {
-  return registry.policies.filter(
-    (policy) => policy.tools.includes(tool) && isApplicable(profile, policy),
-  );
+  return registry.policies.filter((policy) => policy.tools.includes(tool) && isApplicable(profile, policy));
 }
 
 export function isBlockCapable(policy: Policy): boolean {

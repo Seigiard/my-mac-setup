@@ -16,7 +16,14 @@ export function paletteRows(spaces, origins, query, current) {
     let row = repos.get(origin.repo);
 
     if (!row) {
-      row = { kind: "repo", key: origin.repo, name: origin.main.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? "", machine: space.machine, folder: origin.main, main: null };
+      row = {
+        kind: "repo",
+        key: origin.repo,
+        name: origin.main.replace(/\\/g, "/").split("/").filter(Boolean).pop() ?? "",
+        machine: space.machine,
+        folder: origin.main,
+        main: null,
+      };
       repos.set(origin.repo, row);
       rows.push(row);
     }
@@ -29,10 +36,16 @@ export function paletteRows(spaces, origins, query, current) {
     if (space.id === current) currentKey = origin.repo;
   }
 
-  rows.sort((a, b) => a.machine === b.machine ? 0 : a.machine === null ? -1 : b.machine === null ? 1 : a.machine.localeCompare(b.machine));
+  rows.sort((a, b) =>
+    a.machine === b.machine ? 0 : a.machine === null ? -1 : b.machine === null ? 1 : a.machine.localeCompare(b.machine),
+  );
   const needle = query.trim().toLowerCase();
-  const filtered = rows.filter(row => !needle || row.name.toLowerCase().includes(needle) || (row.folder ?? "").toLowerCase().includes(needle));
-  const selected = filtered.findIndex(row => row.key === currentKey);
+
+  const filtered = rows.filter(
+    (row) => !needle || row.name.toLowerCase().includes(needle) || (row.folder ?? "").toLowerCase().includes(needle),
+  );
+
+  const selected = filtered.findIndex((row) => row.key === currentKey);
 
   return { rows: filtered, selected: filtered.length ? Math.max(0, selected) : -1 };
 }

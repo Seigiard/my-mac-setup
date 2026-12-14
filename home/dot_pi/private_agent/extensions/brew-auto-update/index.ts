@@ -30,13 +30,7 @@ const TRANSITION_LOCK_HELPER = [
 
 const TRANSITION_HELPER_TIMEOUT_MS = 5_000;
 
-const PACKAGE_LOCK_PATHS = [
-  "package-lock.json",
-  join("node_modules", ".package-lock.json"),
-  "pnpm-lock.yaml",
-  "bun.lock",
-  "bun.lockb",
-];
+const PACKAGE_LOCK_PATHS = ["package-lock.json", join("node_modules", ".package-lock.json"), "pnpm-lock.yaml", "bun.lock", "bun.lockb"];
 
 type Trigger = "startup" | "manual";
 
@@ -94,9 +88,7 @@ export interface UpdateResult {
 
 type InstalledUpdate = "pi" | "extensions";
 
-type UpdateDetection =
-  | { kind: "pi"; pattern: RegExp }
-  | { kind: "extensions" };
+type UpdateDetection = { kind: "pi"; pattern: RegExp } | { kind: "extensions" };
 
 interface UpdateStep {
   command: string;
@@ -149,8 +141,7 @@ function defaultProcessAlive(pid: number): boolean {
 }
 
 function createDefaultDependencies(pi: ExtensionAPI): BrewAutoUpdateDependencies {
-  const exec = (command: string, args: string[], options: ExecOptions) =>
-    pi.exec(command, args, options);
+  const exec = (command: string, args: string[], options: ExecOptions) => pi.exec(command, args, options);
 
   return {
     exec,
@@ -235,7 +226,9 @@ async function acquireTransitionClaim(lockPath: string, mode: "try" | "wait"): P
 
     let diagnostics = "";
     helper.stderr.setEncoding("utf8");
-    helper.stderr.on("data", (chunk: string) => { diagnostics += chunk; });
+    helper.stderr.on("data", (chunk: string) => {
+      diagnostics += chunk;
+    });
 
     const code = await new Promise<number>((resolve, reject) => {
       let timedOut = false;
@@ -253,7 +246,8 @@ async function acquireTransitionClaim(lockPath: string, mode: "try" | "wait"): P
         clearTimeout(timer);
 
         if (!timedOut && (code === 0 || code === 73)) resolve(code);
-        else reject(new Error(`update-lock transition helper ${timedOut ? "timed out" : `exited ${code ?? signal}`}: ${diagnostics.trim()}`));
+        else
+          reject(new Error(`update-lock transition helper ${timedOut ? "timed out" : `exited ${code ?? signal}`}: ${diagnostics.trim()}`));
       });
     });
 
@@ -303,7 +297,6 @@ async function acquireLock(deps: BrewAutoUpdateDependencies): Promise<UpdateLock
 }
 
 async function acquireLockUnderClaim(deps: BrewAutoUpdateDependencies): Promise<UpdateLock> {
-
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       await mkdir(deps.lockPath);
@@ -390,12 +383,7 @@ function shouldNotify(trigger: Trigger, status: UpdateResult["status"], installe
   return installedUpdate;
 }
 
-function finish(
-  trigger: Trigger,
-  ui: UpdateUi,
-  result: UpdateResult,
-  installedUpdate = false,
-): UpdateResult {
+function finish(trigger: Trigger, ui: UpdateUi, result: UpdateResult, installedUpdate = false): UpdateResult {
   if (shouldNotify(trigger, result.status, installedUpdate)) {
     notify(ui, result.message, levelForStatus(result.status));
   }
@@ -453,11 +441,7 @@ export async function captureExtensionSnapshot(
       const key = `${installedPackage.source}\0${installedPackage.path}`;
 
       if (installedPackage.source.startsWith("git:")) {
-        const revision = await exec(
-          "git",
-          ["-C", installedPackage.path, "rev-parse", "HEAD"],
-          { timeout: timeoutMs },
-        );
+        const revision = await exec("git", ["-C", installedPackage.path, "rev-parse", "HEAD"], { timeout: timeoutMs });
 
         if (revision.killed) return undefined;
         snapshot.set(key, revision.code === 0 ? revision.stdout.trim() : "missing");
@@ -516,11 +500,7 @@ function installedUpdateMessage(updates: Set<InstalledUpdate>): string | undefin
   return undefined;
 }
 
-export async function runBrewAutoUpdate(
-  trigger: Trigger,
-  ui: UpdateUi,
-  deps: BrewAutoUpdateDependencies,
-): Promise<UpdateResult> {
+export async function runBrewAutoUpdate(trigger: Trigger, ui: UpdateUi, deps: BrewAutoUpdateDependencies): Promise<UpdateResult> {
   if (deps.env.PI_OFFLINE === "1") {
     const message = "Pi update skipped: offline mode is active.";
 
@@ -552,9 +532,7 @@ export async function runBrewAutoUpdate(
     for (const step of UPDATE_STEPS) {
       const detectsExtensionUpdate = step.installedUpdate?.kind === "extensions";
 
-      const extensionBefore = detectsExtensionUpdate
-        ? await deps.snapshotExtensions()
-        : undefined;
+      const extensionBefore = detectsExtensionUpdate ? await deps.snapshotExtensions() : undefined;
 
       let result: ExecResult;
 
@@ -567,11 +545,7 @@ export async function runBrewAutoUpdate(
       }
 
       if (result.killed) {
-        return finish(
-          trigger,
-          ui,
-          reportFailure(`${step.label} timed out after ${Math.round(deps.timeoutMs / 60_000)} minutes.`),
-        );
+        return finish(trigger, ui, reportFailure(`${step.label} timed out after ${Math.round(deps.timeoutMs / 60_000)} minutes.`));
       }
 
       if (result.code !== 0) {
@@ -586,10 +560,7 @@ export async function runBrewAutoUpdate(
         } else if (snapshotsChanged(extensionBefore, extensionAfter)) {
           installedUpdates.add("extensions");
         }
-      } else if (
-        step.installedUpdate?.kind === "pi" &&
-        step.installedUpdate.pattern.test(`${result.stdout}\n${result.stderr}`)
-      ) {
+      } else if (step.installedUpdate?.kind === "pi" && step.installedUpdate.pattern.test(`${result.stdout}\n${result.stderr}`)) {
         installedUpdates.add("pi");
       }
     }
@@ -598,9 +569,7 @@ export async function runBrewAutoUpdate(
 
     const message =
       updateMessage ??
-      (extensionChangeUnknown
-        ? "Pi package update completed; extension changes could not be verified."
-        : "Pi is up to date.");
+      (extensionChangeUnknown ? "Pi package update completed; extension changes could not be verified." : "Pi is up to date.");
 
     return finish(trigger, ui, { status: "complete", message }, updateMessage !== undefined);
   } catch (error) {
@@ -612,10 +581,7 @@ export async function runBrewAutoUpdate(
   }
 }
 
-export default function registerBrewAutoUpdater(
-  pi: ExtensionAPI,
-  injectedDependencies?: BrewAutoUpdateDependencies,
-): void {
+export default function registerBrewAutoUpdater(pi: ExtensionAPI, injectedDependencies?: BrewAutoUpdateDependencies): void {
   const deps = injectedDependencies ?? createDefaultDependencies(pi);
 
   pi.on("session_start", (event, ctx) => {

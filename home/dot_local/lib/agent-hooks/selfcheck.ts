@@ -82,12 +82,16 @@ export function processStartTime(pid: number): string | null {
   if (!Number.isSafeInteger(pid) || pid <= 0 || pid > 2147483647) return null;
 
   try {
-    return execFileSync("ps", ["-p", String(pid), "-o", "lstart="], {
-      encoding: "utf8",
-      env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
-      stdio: ["ignore", "pipe", "ignore"],
-      timeout: 1000,
-    }).trim().replace(/\s+/g, " ") || null;
+    return (
+      execFileSync("ps", ["-p", String(pid), "-o", "lstart="], {
+        encoding: "utf8",
+        env: { ...process.env, LC_ALL: "C", TZ: "UTC" },
+        stdio: ["ignore", "pipe", "ignore"],
+        timeout: 1000,
+      })
+        .trim()
+        .replace(/\s+/g, " ") || null
+    );
   } catch {
     // A missing process, unavailable ps, or failed probe is not identity evidence.
     return null;
@@ -106,7 +110,9 @@ function matchesProcessStart(marker: Marker, getStart: (pid: number) => string |
 export function markerPath(stateDir: string, client: string, pid: number, startedAt: string | null): string {
   // Start-specific names keep cleanup of an old record away from its replacement.
   // An unverifiable start gets its own filename rather than sharing a null identity.
-  const generation = createHash("sha256").update(startedAt ?? randomUUID()).digest("hex");
+  const generation = createHash("sha256")
+    .update(startedAt ?? randomUUID())
+    .digest("hex");
 
   return join(stateDir, `${client}-${pid}-${generation}.json`);
 }
@@ -114,10 +120,7 @@ export function markerPath(stateDir: string, client: string, pid: number, starte
 /** Called by each in-process adapter once the core import succeeds (KTD5).
  * Collect dead or replaced same-client markers so identity inspection stays read-only.
  */
-export function writeMarker(
-  client: string,
-  options: { stateDir?: string; pid?: number; hash?: string } & ProcessProbe = {},
-): Marker {
+export function writeMarker(client: string, options: { stateDir?: string; pid?: number; hash?: string } & ProcessProbe = {}): Marker {
   const stateDir = options.stateDir ?? DEFAULT_STATE_DIR;
   const getStart = options.getProcessStart ?? processStartTime;
   const pid = options.pid ?? process.pid;
@@ -157,8 +160,7 @@ export function writeMarker(
         const parsed = markerSchema.safeParse(JSON.parse(readFileSync(join(stateDir, name), "utf8")));
         const previous = parsed.success ? parsed.data : undefined;
 
-        if (!previous || previous.client !== client || previous.pid !== pid ||
-            matchesProcessStart(previous, getStart) !== false) continue;
+        if (!previous || previous.client !== client || previous.pid !== pid || matchesProcessStart(previous, getStart) !== false) continue;
       }
 
       unlinkSync(join(stateDir, name));
@@ -254,8 +256,7 @@ export function inspectIdentity(options: IdentityOptions = {}): IdentityReport {
       const stale = live.filter((marker) => marker.hash !== deployedHash);
       const uncertain = candidates.filter(({ matches }) => matches === null).map(({ marker }) => marker);
 
-      const status: IdentityStatus =
-        stale.length > 0 ? "stale" : live.length === 0 || uncertain.length > 0 ? "unknown" : "current";
+      const status: IdentityStatus = stale.length > 0 ? "stale" : live.length === 0 || uncertain.length > 0 ? "unknown" : "current";
 
       return { client, status, live, stale, uncertain };
     }),
@@ -324,10 +325,7 @@ export type SelfcheckReport = {
   ok: boolean;
 };
 
-export function selfcheck(
-  registry: Registry = CORE_REGISTRY,
-  options: IdentityOptions = {},
-): SelfcheckReport {
+export function selfcheck(registry: Registry = CORE_REGISTRY, options: IdentityOptions = {}): SelfcheckReport {
   const deployedHash = options.deployedHash ?? coreHash();
   const canaries = runCanaries(registry);
   const identity = inspectIdentity({ ...options, deployedHash });
@@ -364,7 +362,7 @@ export function formatReport(report: SelfcheckReport): string {
     const unverified = client.uncertain.map((marker) => `pid ${marker.pid} (${marker.hash})`).join(", ");
     lines.push(
       `  ${client.client}: ${client.status}${sessions ? ` — stale sessions: ${sessions}` : ""}` +
-      (unverified ? ` — unverified sessions: ${unverified}` : ""),
+        (unverified ? ` — unverified sessions: ${unverified}` : ""),
     );
   }
 

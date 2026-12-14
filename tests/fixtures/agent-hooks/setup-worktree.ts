@@ -30,12 +30,7 @@ export function createSetupWorktree(prefix: string): SetupWorktree {
   git(repository, ["commit", "--quiet", "-m", "initial"]);
   git(repository, ["worktree", "add", "--quiet", "-b", "setup-status-test", directory]);
 
-  const marker = git(directory, [
-    "rev-parse",
-    "--path-format=absolute",
-    "--git-path",
-    "herdr-worktree-setup",
-  ]);
+  const marker = git(directory, ["rev-parse", "--path-format=absolute", "--git-path", "herdr-worktree-setup"]);
 
   return { repository, directory, marker };
 }
@@ -44,7 +39,7 @@ export async function createReapedPid(): Promise<number> {
   const child = Bun.spawn(["sh", "-c", "exit 0"]);
   const pid = child.pid;
 
-  if (await child.exited !== 0) throw new Error("test child did not exit cleanly");
+  if ((await child.exited) !== 0) throw new Error("test child did not exit cleanly");
 
   return pid;
 }

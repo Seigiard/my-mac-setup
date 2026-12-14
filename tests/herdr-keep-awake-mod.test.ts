@@ -3,10 +3,7 @@ import { join } from "node:path";
 
 const sourceRoot = process.env.SOURCE_ROOT ?? join(import.meta.dir, "../home");
 
-const modulePath = join(
-  sourceRoot,
-  "private_dot_config/herdr-app/mods/my-keep-awake/keep-awake.js",
-);
+const modulePath = join(sourceRoot, "private_dot_config/herdr-app/mods/my-keep-awake/keep-awake.js");
 
 interface Terminal {
   address: string;
@@ -20,11 +17,7 @@ interface KeepAwake {
 
 type Exec = (program: string, args: string[]) => Promise<void>;
 
-type CreateKeepAwake = (dependencies: {
-  exec: Exec;
-  now: () => number;
-  terminals: () => Terminal[];
-}) => KeepAwake;
+type CreateKeepAwake = (dependencies: { exec: Exec; now: () => number; terminals: () => Terminal[] }) => KeepAwake;
 
 // SAFETY: this test defines the public seam the implementation must export.
 const { createKeepAwake } = (await import(modulePath)) as {
@@ -144,12 +137,7 @@ describe("keep-awake lease", () => {
     await settle();
 
     // #then the renewed grace produces one final lease before it expires
-    expect(calls).toEqual([
-      CAFFEINATE_LEASE,
-      CAFFEINATE_LEASE,
-      CAFFEINATE_LEASE,
-      CAFFEINATE_LEASE,
-    ]);
+    expect(calls).toEqual([CAFFEINATE_LEASE, CAFFEINATE_LEASE, CAFFEINATE_LEASE, CAFFEINATE_LEASE]);
   });
 
   test("ignores remote and non-live working terminals but accepts the local control", async () => {
@@ -161,10 +149,7 @@ describe("keep-awake lease", () => {
         ignoredCalls.push([program, args]);
       },
       now: () => 0,
-      terminals: () => [
-        terminal("vps/t7", "live", "working"),
-        terminal("t8", "exited", "working"),
-      ],
+      terminals: () => [terminal("vps/t7", "live", "working"), terminal("t8", "exited", "working")],
     });
 
     const localCalls: Array<[string, string[]]> = [];

@@ -1,7 +1,8 @@
 import { expect, test } from "bun:test";
 import { join } from "node:path";
 
-const subjectPath = process.env.MY_SPACES_ORIGINS_PATH ?? join(import.meta.dir, "../home/private_dot_config/herdr-app/mods/my-spaces/origins.js");
+const subjectPath =
+  process.env.MY_SPACES_ORIGINS_PATH ?? join(import.meta.dir, "../home/private_dot_config/herdr-app/mods/my-spaces/origins.js");
 
 const { nextOrigins } = await import(subjectPath);
 

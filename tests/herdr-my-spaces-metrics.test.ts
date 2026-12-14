@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-const subjectPath = process.env.MY_SPACES_METRICS_PATH ?? join(import.meta.dir, "../home/private_dot_config/herdr-app/mods/my-spaces/metrics.js");
+const subjectPath =
+  process.env.MY_SPACES_METRICS_PATH ?? join(import.meta.dir, "../home/private_dot_config/herdr-app/mods/my-spaces/metrics.js");
 
 const { parseLinuxMem, cpuFromProcStat, parseDarwinMem, darwinCpu } = await import(subjectPath);
 

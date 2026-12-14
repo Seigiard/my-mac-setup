@@ -175,11 +175,7 @@ test("marking a remembered question read clears its attention state", () => {
   attention.toggleUnread("question");
 
   // #then
-  expect([before, attention.statusOf(idle), attention.isUnread("question")]).toEqual([
-    ["blocked", true],
-    "idle",
-    false,
-  ]);
+  expect([before, attention.statusOf(idle), attention.isUnread("question")]).toEqual([["blocked", true], "idle", false]);
 });
 
 test("a core-blocked agent without a mark offers Mark unread", () => {
@@ -206,11 +202,7 @@ test("marking a focused remembered question read clears its held status immediat
   attention.toggleUnread("question");
 
   // #then
-  expect([before, attention.statusOf(idle), attention.isUnread("question")]).toEqual([
-    ["blocked", true],
-    "idle",
-    false,
-  ]);
+  expect([before, attention.statusOf(idle), attention.isUnread("question")]).toEqual([["blocked", true], "idle", false]);
 });
 
 test("an empty first render after restart preserves a focused agent's unread mark", () => {

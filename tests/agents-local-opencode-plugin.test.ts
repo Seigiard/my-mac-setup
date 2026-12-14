@@ -12,8 +12,7 @@ import { join } from "node:path";
 // to draw.
 
 const PLUGIN_PATH =
-  process.env.AGENTS_LOCAL_OPENCODE_PLUGIN_PATH ??
-  join(import.meta.dir, "../home/private_dot_config/opencode/plugins/agents-local.ts");
+  process.env.AGENTS_LOCAL_OPENCODE_PLUGIN_PATH ?? join(import.meta.dir, "../home/private_dot_config/opencode/plugins/agents-local.ts");
 
 const PI_EXTENSION_PATH =
   process.env.PI_AGENTS_LOCAL_EXTENSION_PATH ?? join(import.meta.dir, "../home/dot_pi/private_agent/extensions/agents-local.ts");
@@ -71,8 +70,7 @@ type V2ContextHook = (request: V2Request) => Promise<void>;
 
 type V2RequestKind = "context" | "compaction" | "generate" | "title";
 
-type V2ContextHooks = Partial<Record<V2RequestKind, V2ContextHook>> &
-  Pick<Record<V2RequestKind, V2ContextHook>, "context">;
+type V2ContextHooks = Partial<Record<V2RequestKind, V2ContextHook>> & Pick<Record<V2RequestKind, V2ContextHook>, "context">;
 
 type V2Plugin = {
   setup: (ctx: {
@@ -275,7 +273,6 @@ describe("session-local model context", () => {
       [BASE_SYSTEM, expectedB],
     ]);
   });
-
 });
 
 // --- scenario 2: the safety checks reach opencode ----------------------------
@@ -544,9 +541,7 @@ function coreFilesReachingLocalInstructions(dir: string): string[] {
 
 /** Non-builtin imports of the shared module — the it-depends-on-core direction. */
 function localInstructionsNonBuiltinImports(dir: string): string[] {
-  return importSpecifiers(readFileSync(join(dir, LOCAL_INSTRUCTIONS_FILE), "utf8")).filter(
-    (specifier) => !specifier.startsWith("node:"),
-  );
+  return importSpecifiers(readFileSync(join(dir, LOCAL_INSTRUCTIONS_FILE), "utf8")).filter((specifier) => !specifier.startsWith("node:"));
 }
 
 describe("no import edge to the dispatch core (KTD11)", () => {

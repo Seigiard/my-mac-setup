@@ -31,33 +31,37 @@ function processAlive(pid: number): boolean {
   }
 }
 
-const result = await runBrewAutoUpdate("manual", { notify() {} }, {
-  exec: async (command: string, args: string[]) => {
-    appendFileSync(join(root, `calls-${label}`), `${command} ${args.join(" ")}\n`);
+const result = await runBrewAutoUpdate(
+  "manual",
+  { notify() {} },
+  {
+    exec: async (command: string, args: string[]) => {
+      appendFileSync(join(root, `calls-${label}`), `${command} ${args.join(" ")}\n`);
 
-    if (!entered) {
-      entered = true;
-      writeFileSync(join(root, `attempt-${label}`), "entered update");
-      const deadline = Date.now() + 10_000;
+      if (!entered) {
+        entered = true;
+        writeFileSync(join(root, `attempt-${label}`), "entered update");
+        const deadline = Date.now() + 10_000;
 
-      while (!existsSync(join(root, `resume-update-${label}`))) {
-        if (Date.now() > deadline) throw new Error("parent did not release the active update");
-        await Bun.sleep(10);
+        while (!existsSync(join(root, `resume-update-${label}`))) {
+          if (Date.now() > deadline) throw new Error("parent did not release the active update");
+          await Bun.sleep(10);
+        }
       }
-    }
 
-    return { code: 0, stdout: "", stderr: "", killed: false };
+      return { code: 0, stdout: "", stderr: "", killed: false };
+    },
+    env: {},
+    lockPath,
+    now: Date.now,
+    pid: process.pid,
+    processAlive,
+    token: label,
+    timeoutMs: 10_000,
+    staleLockMs: 1_200_000,
+    snapshotExtensions: async () => new Map(),
   },
-  env: {},
-  lockPath,
-  now: Date.now,
-  pid: process.pid,
-  processAlive,
-  token: label,
-  timeoutMs: 10_000,
-  staleLockMs: 1_200_000,
-  snapshotExtensions: async () => new Map(),
-});
+);
 
 writeFileSync(join(root, `result-${label}.json`), JSON.stringify(result));
 

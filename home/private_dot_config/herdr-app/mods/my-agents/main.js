@@ -12,14 +12,19 @@ const addressPart = (part, addresses) => part === "~" || addresses.has(bare(part
 // Each window spells the addresses its own way; renaming over the other spelling
 // would make two windows rename the same tab back and forth.
 const sameTabName = (a, b) => {
-  const canon = (name) => name.split(" · ").map((part) => part.replace(/^[^:\s]*\//, "")).join(" · ");
+  const canon = (name) =>
+    name
+      .split(" · ")
+      .map((part) => part.replace(/^[^:\s]*\//, ""))
+      .join(" · ");
 
   return canon(a) === canon(b);
 };
 
 // A tab carrying an address is not a person's name: hc-run and other windows use it too.
 function handName(tab, program, owned, addresses) {
-  if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every((part) => addressPart(part, addresses))) return null;
+  if (!tab?.named || tab.name === owned || tab.name === program || tab.name.split(" · ").every((part) => addressPart(part, addresses)))
+    return null;
 
   return tab.name;
 }
@@ -45,7 +50,8 @@ function decodeTabName(value) {
   const hasMachine = Object.prototype.hasOwnProperty.call(value, "machine");
   const machine = hasMachine ? JSON.stringify(value.machine) : "null";
 
-  if (!name?.startsWith('"') || !(space === "null" || space?.startsWith('"')) || !(machine === "null" || machine?.startsWith('"'))) return null;
+  if (!name?.startsWith('"') || !(space === "null" || space?.startsWith('"')) || !(machine === "null" || machine?.startsWith('"')))
+    return null;
 
   return {
     space: space === "null" ? null : JSON.parse(space),
@@ -120,7 +126,13 @@ export default class Agents extends View {
     const tabs = spaceList.flatMap((space) => space.tabs);
     const liveTabs = new Set(tabs.map((tab) => tab.id));
     const tabSpaces = new Map(spaceList.flatMap((space) => space.tabs.map((tab) => [tab.id, space])));
-    const readyMachines = new Set(machines().filter((machine) => machine.layout === "ready").map((machine) => machine.name ?? null));
+
+    const readyMachines = new Set(
+      machines()
+        .filter((machine) => machine.layout === "ready")
+        .map((machine) => machine.name ?? null),
+    );
+
     const machineReady = (entry) => readyMachines.has(entry.machine ?? null);
 
     const agentsByPane = new Map(agentList.map((agent) => [agent.pane, agent]));
@@ -217,13 +229,15 @@ export default class Agents extends View {
         continue;
       }
 
-      const intended = panesInTab.map((pane) => {
-        const agent = agentsByPane.get(pane.pane);
+      const intended = panesInTab
+        .map((pane) => {
+          const agent = agentsByPane.get(pane.pane);
 
-        if (!agent) return "~";
+          if (!agent) return "~";
 
-        return tabNameFor(agent.address, agentTask({ ...agent, ...terminalsByAddress.get(agent.address) }));
-      }).join(" · ");
+          return tabNameFor(agent.address, agentTask({ ...agent, ...terminalsByAddress.get(agent.address) }));
+        })
+        .join(" · ");
 
       if (blocked && blocked.name !== intended) this.blockedTabRenames.delete(tab.id);
 
@@ -265,14 +279,18 @@ export default class Agents extends View {
     const all = terminals();
     const listed = new Map(list.map((a) => [a.address, a.status]));
 
-    const children = (address) => all.filter((terminal) => terminal.parent === address && terminal.state === "live")
-      .flatMap((terminal) => [terminal, ...children(terminal.address)]);
+    const children = (address) =>
+      all
+        .filter((terminal) => terminal.parent === address && terminal.state === "live")
+        .flatMap((terminal) => [terminal, ...children(terminal.address)]);
 
-    const kids = list.flatMap((agent) => children(agent.address).map((child) => {
-      const raw = listed.get(child.address) ?? child.status;
+    const kids = list.flatMap((agent) =>
+      children(agent.address).map((child) => {
+        const raw = listed.get(child.address) ?? child.status;
 
-      return { address: child.address, status: raw === "error" ? "blocked" : raw === "done" ? "idle" : raw };
-    }));
+        return { address: child.address, status: raw === "error" ? "blocked" : raw === "done" ? "idle" : raw };
+      }),
+    );
 
     const tracked = [...list, ...kids];
 

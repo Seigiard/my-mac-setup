@@ -80,11 +80,7 @@ function runPolicies(event: NormalizedEvent, policies: Policy[]): DispatchTrace 
 }
 
 /** Full pipeline with the list of policies actually invoked, for tests and selfcheck. */
-export function dispatchTraced(
-  client: ClientId | string,
-  rawEvent: ToolEventValue,
-  options: DispatchOptions = {},
-): DispatchTrace {
+export function dispatchTraced(client: ClientId | string, rawEvent: ToolEventValue, options: DispatchOptions = {}): DispatchTrace {
   const registry = options.registry ?? CORE_REGISTRY;
   const env = options.env ?? process.env;
 
@@ -110,9 +106,7 @@ export function dispatchTraced(
 
     const disabled = disabledPolicyNames(env);
 
-    const policies = policiesFor(registry, profile, event.tool).filter(
-      (policy) => !disabled.has(policy.name),
-    );
+    const policies = policiesFor(registry, profile, event.tool).filter((policy) => !disabled.has(policy.name));
 
     if (policies.length === 0) return { invoked: [], decision: ALLOW };
 
@@ -122,10 +116,6 @@ export function dispatchTraced(
   }
 }
 
-export function dispatch(
-  client: ClientId | string,
-  rawEvent: ToolEventValue,
-  options: DispatchOptions = {},
-): Decision {
+export function dispatch(client: ClientId | string, rawEvent: ToolEventValue, options: DispatchOptions = {}): Decision {
   return dispatchTraced(client, rawEvent, options).decision;
 }

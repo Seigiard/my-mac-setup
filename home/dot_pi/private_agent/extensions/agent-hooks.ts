@@ -59,9 +59,9 @@ function observedShell(toolName: string, input?: { shell?: unknown }): string | 
 // awaiting it. (pi 0.84.4 does await a promise-returning tool_call handler and
 // honours the block it resolves to — verified with a scratch extension — but
 // the core needs nothing from that.)
-let dispatch: (
-  (client: string, rawEvent: ToolEventValue, options?: { setup?: { status: string }; shell?: string; cwd?: string }) => Decision
-) | undefined;
+let dispatch:
+  | ((client: string, rawEvent: ToolEventValue, options?: { setup?: { status: string }; shell?: string; cwd?: string }) => Decision)
+  | undefined;
 
 let setupTools: typeof import("../../../dot_local/lib/agent-hooks/worktree-setup.ts") | undefined;
 
@@ -70,10 +70,8 @@ try {
 
   try {
     setupTools = await import(join(CORE_DIR, "worktree-setup.ts"));
-
   } catch {
     setupTools = undefined;
-
   }
 } catch {
   dispatch = undefined;
@@ -106,9 +104,7 @@ export default function (pi) {
 
       const workdir = event.input?.workdir;
 
-      const directory = workdir && cwd !== undefined
-        ? resolve(cwd, workdir)
-        : cwd;
+      const directory = workdir && cwd !== undefined ? resolve(cwd, workdir) : cwd;
 
       const observation = setupTools?.readSetupObservation(directory) ?? {
         state: { status: "absent" },

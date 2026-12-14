@@ -27,11 +27,29 @@ async function factsFor(address) {
   const byAddress = new Map(terms.map((t) => [t.address, t]));
   const listed = new Set(all.map((a) => a.address));
   const others = all.filter((a) => a.space === space.id && a.address !== address && !listed.has(byAddress.get(a.address)?.parent)).length;
-  const facts = { title: agentTask({ ...agent, ...terminal }) || address, pane: agent.pane, space: space.id, on: space.machine, linked: false, top: null, main: null, branch: null, commits: 0, files: 0, others };
+
+  const facts = {
+    title: agentTask({ ...agent, ...terminal }) || address,
+    pane: agent.pane,
+    space: space.id,
+    on: space.machine,
+    linked: false,
+    top: null,
+    main: null,
+    branch: null,
+    commits: 0,
+    files: 0,
+    others,
+  };
+
   const folder = place(space, panes());
 
   if (!folder) return facts;
-  const paths = await exec("git", ["rev-parse", "--show-toplevel", "--path-format=absolute", "--git-common-dir", "--git-dir"], { cwd: folder, on: space.machine });
+
+  const paths = await exec("git", ["rev-parse", "--show-toplevel", "--path-format=absolute", "--git-common-dir", "--git-dir"], {
+    cwd: folder,
+    on: space.machine,
+  });
 
   if (paths.code !== 0) {
     if (/not a git repository/i.test(paths.stderr ?? "")) return facts;
@@ -53,7 +71,15 @@ async function factsFor(address) {
   const slashed = (path) => (path ?? "").replace(/\\/g, "/").replace(/\/+$/, "");
   const own = slashed(space.folder) === slashed(top);
 
-  return { ...facts, top, main, linked: gitDir !== common && own, branch: branch || null, commits: Number(commits), files: files ? files.split("\n").length : 0 };
+  return {
+    ...facts,
+    top,
+    main,
+    linked: gitDir !== common && own,
+    branch: branch || null,
+    commits: Number(commits),
+    files: files ? files.split("\n").length : 0,
+  };
 }
 
 export default class AgentRemove extends View {
@@ -64,7 +90,13 @@ export default class AgentRemove extends View {
       const ask = (address, facts, title) => {
         setShared(KEY, { address, line: removalLine(facts), at: Date.now() });
         closeOverlay(p.overlay);
-        openOverlay({ mod: "confirm", kind: "dialog", width: 440, height: 200, props: { title, detail: removalLine(facts), command: { name: "mod.open", args: { name: "my-agent-remove" } } } });
+        openOverlay({
+          mod: "confirm",
+          kind: "dialog",
+          width: 440,
+          height: 200,
+          props: { title, detail: removalLine(facts), command: { name: "mod.open", args: { name: "my-agent-remove" } } },
+        });
       };
 
       try {
@@ -79,7 +111,8 @@ export default class AgentRemove extends View {
 
         setShared(KEY, null);
 
-        if (request && Date.now() - request.at > REQUEST_LIFE) throw new Error("The confirmation is older than a minute. Nothing was removed; choose Remove agent… again.");
+        if (request && Date.now() - request.at > REQUEST_LIFE)
+          throw new Error("The confirmation is older than a minute. Nothing was removed; choose Remove agent… again.");
 
         if (request) {
           // The dialog can stay open while the agent works. Read the checkout again, and

@@ -11,16 +11,7 @@
 
 import { profileFor, toolKindFor } from "./registry.ts";
 import { z } from "zod";
-import type {
-  ClientId,
-  EventPayload,
-  NormalizedEvent,
-  Registry,
-  ToolKind,
-  ToolEventValue,
-  ToolArguments,
-  EncodedEvent,
-} from "./types.ts";
+import type { ClientId, EventPayload, NormalizedEvent, Registry, ToolKind, ToolEventValue, ToolArguments, EncodedEvent } from "./types.ts";
 import { emptyPayload } from "./types.ts";
 
 const text = z.string().catch("");
@@ -28,17 +19,28 @@ const text = z.string().catch("");
 const edit = z.object({ new_string: text, newText: text }).catch({ new_string: "", newText: "" });
 
 const argumentsSchema = z.object({
-  file_path: text, filePath: text, path: text,
-  content: text, new_string: text, newString: text,
+  file_path: text,
+  filePath: text,
+  path: text,
+  content: text,
+  new_string: text,
+  newString: text,
   edits: z.array(edit).catch([]),
-  command: text, cmd: text, query: text, pattern: text, url: text,
+  command: text,
+  cmd: text,
+  query: text,
+  pattern: text,
+  url: text,
 });
 
 const argumentsWithFallback = argumentsSchema.catch(() => argumentsSchema.parse({}));
 
 const eventSchema = z.object({
-  tool_name: text, tool: text, toolName: text,
-  tool_input: argumentsWithFallback, input: argumentsWithFallback,
+  tool_name: text,
+  tool: text,
+  toolName: text,
+  tool_input: argumentsWithFallback,
+  input: argumentsWithFallback,
 });
 
 type ParsedEvent = z.infer<typeof eventSchema>;
@@ -106,11 +108,7 @@ const READERS: Record<ClientId, (raw: ParsedEvent) => RawRead> = {
  * A malformed event or an unmapped tool yields undefined, which dispatch turns
  * into allow (R4).
  */
-export function normalizeEvent(
-  client: ClientId | string,
-  raw: ToolEventValue,
-  registry: Registry,
-): NormalizedEvent | undefined {
+export function normalizeEvent(client: ClientId | string, raw: ToolEventValue, registry: Registry): NormalizedEvent | undefined {
   const profile = profileFor(registry, client);
 
   if (!profile) return undefined;

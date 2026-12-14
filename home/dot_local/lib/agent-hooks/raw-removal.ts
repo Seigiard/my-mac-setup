@@ -41,11 +41,7 @@ function finderRemoves(words: string[], isTemporary: (path: string) => boolean):
   return !(roots.length === 0 ? ["."] : roots).every(isTemporary);
 }
 
-export function removesPastFunction(
-  segment: string,
-  variables: Variables,
-  isTemporary: (path: string) => boolean,
-): boolean {
+export function removesPastFunction(segment: string, variables: Variables, isTemporary: (path: string) => boolean): boolean {
   const command = commandOf(segment);
   const words = wordsOf(command, variables).map((word) => word.text);
 

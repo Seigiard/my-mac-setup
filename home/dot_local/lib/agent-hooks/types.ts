@@ -6,9 +6,15 @@
 export type ClientId = "claude" | "opencode" | "pi";
 
 /** Values carried by a client's JSON tool-call transport, before decoding. */
-export type ToolEventValue = string | number | boolean | null | ToolEventValue[] | {
-  [field: string]: ToolEventValue | undefined;
-};
+export type ToolEventValue =
+  | string
+  | number
+  | boolean
+  | null
+  | ToolEventValue[]
+  | {
+      [field: string]: ToolEventValue | undefined;
+    };
 
 export type ToolArguments = {
   file_path?: string;
@@ -41,10 +47,7 @@ export type SetupState =
 
 export type OutcomeKind = "block" | "context";
 
-export type Decision =
-  | { verdict: "allow" }
-  | { verdict: "block"; reason: string }
-  | { verdict: "context"; text: string };
+export type Decision = { verdict: "allow" } | { verdict: "block"; reason: string } | { verdict: "context"; text: string };
 
 export const ALLOW: Decision = Object.freeze({ verdict: "allow" });
 

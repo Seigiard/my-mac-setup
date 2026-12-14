@@ -76,9 +76,10 @@ function destinationOf(operands: string[]): string {
 function removedPaths(name: string, operands: string[]): string[] {
   const options = operands.indexOf("--");
 
-  const paths = options === -1
-    ? operands.filter((operand) => !operand.startsWith("-"))
-    : [...operands.slice(0, options).filter((operand) => !operand.startsWith("-")), ...operands.slice(options + 1)];
+  const paths =
+    options === -1
+      ? operands.filter((operand) => !operand.startsWith("-"))
+      : [...operands.slice(0, options).filter((operand) => !operand.startsWith("-")), ...operands.slice(options + 1)];
 
   if (name !== "mv") return paths;
 
@@ -134,8 +135,7 @@ function refusalOf(event: NormalizedEvent): string | undefined {
 
     const bases = uncertain ? [directory, start] : [directory];
 
-    const isTemporary = (path: string): boolean =>
-      bases.every((base) => removalOf(absolute(path, base) ?? "") === "delete");
+    const isTemporary = (path: string): boolean => bases.every((base) => removalOf(absolute(path, base) ?? "") === "delete");
 
     if (event.proxiesRm && removesPastFunction(segment, variables, isTemporary)) return rawReason();
 

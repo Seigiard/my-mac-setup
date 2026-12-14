@@ -4,10 +4,7 @@ import { mkdtemp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type {
-  BrewAutoUpdateDependencies,
-  UpdateUi,
-} from "../home/dot_pi/private_agent/extensions/brew-auto-update/index.ts";
+import type { BrewAutoUpdateDependencies, UpdateUi } from "../home/dot_pi/private_agent/extensions/brew-auto-update/index.ts";
 
 const sourceRoot = process.env.SOURCE_ROOT ?? join(import.meta.dir, "../home");
 
@@ -107,19 +104,13 @@ describe("captureExtensionSnapshot", () => {
     cleanupPaths.push(root);
     const packagePath = join(root, "node_modules", "example-extension");
     await mkdir(packagePath, { recursive: true });
-    await writeFile(
-      join(packagePath, "package.json"),
-      JSON.stringify({ name: "example-extension", version: "1.0.0" }),
-    );
+    await writeFile(join(packagePath, "package.json"), JSON.stringify({ name: "example-extension", version: "1.0.0" }));
     const lockPath = join(root, "package-lock.json");
     await writeFile(lockPath, "old lock\n");
 
     const exec: BrewAutoUpdateDependencies["exec"] = async (command) => ({
       code: 0,
-      stdout:
-        command === "pi"
-          ? `User packages:\n  npm:example-extension\n    ${packagePath}\n`
-          : "",
+      stdout: command === "pi" ? `User packages:\n  npm:example-extension\n    ${packagePath}\n` : "",
       stderr: "",
       killed: false,
     });
@@ -132,20 +123,14 @@ describe("captureExtensionSnapshot", () => {
   // legitimately opaque, but which files were digested is not. Without them a
   // snapshot that recorded the wrong file, or "missing" for both, still
   // compares unequal across an edit.
-  const snapshotKeys = (packagePath: string, lockPath: string) => [
-    `npm:example-extension\0${packagePath}`,
-    `lock\0${lockPath}`,
-  ];
+  const snapshotKeys = (packagePath: string, lockPath: string) => [`npm:example-extension\0${packagePath}`, `lock\0${lockPath}`];
 
   test("changes only the npm package entry when its package.json content changes", async () => {
     const { packagePath, lockPath, exec } = await setUpExtensionPackage();
     const [packageKey, lockKey] = snapshotKeys(packagePath, lockPath);
 
     const before = await captureExtensionSnapshot(exec, 300_000);
-    await writeFile(
-      join(packagePath, "package.json"),
-      JSON.stringify({ name: "example-extension", version: "1.0.1" }),
-    );
+    await writeFile(join(packagePath, "package.json"), JSON.stringify({ name: "example-extension", version: "1.0.1" }));
     const after = await captureExtensionSnapshot(exec, 300_000);
 
     expect([...(before ?? []).keys()]).toEqual([packageKey, lockKey]);
@@ -221,9 +206,7 @@ describe("captureExtensionSnapshot", () => {
     const listing = await gitExtensionListing();
 
     const exec: BrewAutoUpdateDependencies["exec"] = async (command) =>
-      command === "pi"
-        ? { code: 0, stdout: listing, stderr: "", killed: false }
-        : { code: null, stdout: "", stderr: "", killed: true };
+      command === "pi" ? { code: 0, stdout: listing, stderr: "", killed: false } : { code: null, stdout: "", stderr: "", killed: true };
 
     // A partial snapshot would compare unequal to the other side and announce
     // an extension update that never happened, so an unreachable revision must
@@ -241,10 +224,7 @@ describe("brew auto update sequence", () => {
         return {
           code: 0,
           stdout: command === "pi" ? "Updated packages\n" : "",
-          stderr:
-            command === "brew" && args[0] === "upgrade"
-              ? "Warning: pi-coding-agent 0.84.2 already installed\n"
-              : "",
+          stderr: command === "brew" && args[0] === "upgrade" ? "Warning: pi-coding-agent 0.84.2 already installed\n" : "",
           killed: false,
         };
       },
@@ -295,10 +275,7 @@ describe("brew auto update sequence", () => {
       snapshotExtensions: async () => new Map(unchanged),
       exec: async (command) => ({
         code: 0,
-        stdout:
-          command === "pi"
-            ? "Updating git:github.com/EveryInc/compound-engineering-plugin...\nUpdated packages\n"
-            : "",
+        stdout: command === "pi" ? "Updating git:github.com/EveryInc/compound-engineering-plugin...\nUpdated packages\n" : "",
         stderr: "",
         killed: false,
       }),
@@ -319,10 +296,7 @@ describe("brew auto update sequence", () => {
       snapshotExtensions: async () => new Map(unchanged),
       exec: async (command) => ({
         code: 0,
-        stdout:
-          command === "pi"
-            ? "Updating git:github.com/EveryInc/compound-engineering-plugin...\nUpdated packages\n"
-            : "",
+        stdout: command === "pi" ? "Updating git:github.com/EveryInc/compound-engineering-plugin...\nUpdated packages\n" : "",
         stderr: "",
         killed: false,
       }),
@@ -343,9 +317,7 @@ describe("brew auto update sequence", () => {
       snapshotExtensions: async () => {
         snapshots += 1;
 
-        return new Map([
-          ["git:compound-engineering", snapshots === 1 ? "old-commit" : "new-commit"],
-        ]);
+        return new Map([["git:compound-engineering", snapshots === 1 ? "old-commit" : "new-commit"]]);
       },
     });
 
@@ -357,9 +329,7 @@ describe("brew auto update sequence", () => {
       status: "complete",
       message: "Pi extensions updated. Restart Pi to use them.",
     });
-    expect(notifications).toEqual([
-      { message: "Pi extensions updated. Restart Pi to use them.", level: "info" },
-    ]);
+    expect(notifications).toEqual([{ message: "Pi extensions updated. Restart Pi to use them.", level: "info" }]);
   });
 
   test("notifies at startup too when a real update installs, unlike the silent up-to-date case", async () => {
@@ -369,9 +339,7 @@ describe("brew auto update sequence", () => {
       snapshotExtensions: async () => {
         snapshots += 1;
 
-        return new Map([
-          ["git:compound-engineering", snapshots === 1 ? "old-commit" : "new-commit"],
-        ]);
+        return new Map([["git:compound-engineering", snapshots === 1 ? "old-commit" : "new-commit"]]);
       },
     });
 
@@ -383,9 +351,7 @@ describe("brew auto update sequence", () => {
       status: "complete",
       message: "Pi extensions updated. Restart Pi to use them.",
     });
-    expect(notifications).toEqual([
-      { message: "Pi extensions updated. Restart Pi to use them.", level: "info" },
-    ]);
+    expect(notifications).toEqual([{ message: "Pi extensions updated. Restart Pi to use them.", level: "info" }]);
   });
 
   test.each([
@@ -421,8 +387,7 @@ describe("brew auto update sequence", () => {
 
         return {
           code: 0,
-          stdout:
-            command === updated.command && Bun.deepEquals(args, updated.args) ? updated.stdout : "",
+          stdout: command === updated.command && Bun.deepEquals(args, updated.args) ? updated.stdout : "",
           stderr: "",
           killed: false,
         };
@@ -495,9 +460,7 @@ describe("brew auto update sequence", () => {
 
     expect(result.status).toBe("skipped");
     expect(calls).toEqual([]);
-    expect(notifications).toEqual([
-      { message: "Pi update skipped: offline mode is active.", level: "info" },
-    ]);
+    expect(notifications).toEqual([{ message: "Pi update skipped: offline mode is active.", level: "info" }]);
   });
 
   test("disables startup only when PI_BREW_AUTO_UPDATE is zero", async () => {
@@ -538,9 +501,7 @@ describe("brew auto update sequence", () => {
     // injected timeout, not a hardcoded default, or this proves nothing about
     // which timeout the subprocess actually ran under.
     expect(execOptions).toEqual([{ timeout: INJECTED_TIMEOUT_MS }]);
-    expect(notifications).toEqual([
-      { message: "Homebrew metadata refresh timed out after 2 minutes.", level: "warning" },
-    ]);
+    expect(notifications).toEqual([{ message: "Homebrew metadata refresh timed out after 2 minutes.", level: "warning" }]);
   });
 
   test("stops on command failure and notifies a manual caller without aborting the caller", async () => {
@@ -559,9 +520,7 @@ describe("brew auto update sequence", () => {
       message: "Homebrew metadata refresh failed: network failed",
     });
     expect(calls).toEqual([["brew", ["update"]]]);
-    expect(notifications).toEqual([
-      { message: "Homebrew metadata refresh failed: network failed", level: "warning" },
-    ]);
+    expect(notifications).toEqual([{ message: "Homebrew metadata refresh failed: network failed", level: "warning" }]);
   });
 
   test("notifies a manual caller when the update command itself throws", async () => {
@@ -581,9 +540,7 @@ describe("brew auto update sequence", () => {
     // The whole notification. Two substring checks pass on a message that names
     // the step and the cause in either order, or that buries the cause in text
     // the reader has to dig through; the thrown error's own words are the oracle.
-    expect(notifications).toEqual([
-      { message: "Homebrew metadata refresh failed: spawn brew ENOENT", level: "warning" },
-    ]);
+    expect(notifications).toEqual([{ message: "Homebrew metadata refresh failed: spawn brew ENOENT", level: "warning" }]);
   });
 
   test("startup reports a failure notification every time, unlike a silent success", async () => {
@@ -596,9 +553,7 @@ describe("brew auto update sequence", () => {
     const result = await runBrewAutoUpdate("startup", ui, deps);
 
     expect(result.status).toBe("failed");
-    expect(notifications).toEqual([
-      { message: "Homebrew metadata refresh failed: network failed", level: "warning" },
-    ]);
+    expect(notifications).toEqual([{ message: "Homebrew metadata refresh failed: network failed", level: "warning" }]);
   });
 
   test("startup notifies again on a second consecutive failure, proving there is no rate-limit", async () => {
@@ -621,10 +576,7 @@ describe("brew auto update sequence", () => {
   test("manual command reports contention", async () => {
     const { deps, calls } = await dependencies();
     await mkdir(deps.lockPath, { recursive: true });
-    await writeFile(
-      join(deps.lockPath, "owner.json"),
-      JSON.stringify({ pid: 9001, startedAt: deps.now(), token: "other" }),
-    );
+    await writeFile(join(deps.lockPath, "owner.json"), JSON.stringify({ pid: 9001, startedAt: deps.now(), token: "other" }));
     const { ui, notifications } = fakeUi();
 
     const result = await runBrewAutoUpdate("manual", ui, deps);
@@ -653,7 +605,11 @@ describe("cross-process update lock", () => {
     const modulePath = join(sourceRoot, "dot_pi/private_agent/extensions/brew-auto-update/index.ts");
 
     const spawnContender = (label: string) => {
-      const child = Bun.spawn([process.execPath, fixture, modulePath, lockPath, root, label, String(deadOwner.pid)], { stdout: "pipe", stderr: "pipe" });
+      const child = Bun.spawn([process.execPath, fixture, modulePath, lockPath, root, label, String(deadOwner.pid)], {
+        stdout: "pipe",
+        stderr: "pipe",
+      });
+
       contenderProcesses.push(child);
 
       return child;
@@ -699,7 +655,12 @@ describe("cross-process update lock", () => {
     await writeFile(join(lockPath, "owner.json"), JSON.stringify({ pid: deadOwner.pid, startedAt: Date.now(), token: "dead" }));
     const fixture = join(import.meta.dir, "fixtures/pi-brew-lock-contender.ts");
     const modulePath = join(sourceRoot, "dot_pi/private_agent/extensions/brew-auto-update/index.ts");
-    const paused = Bun.spawn([process.execPath, fixture, modulePath, lockPath, root, "b", String(deadOwner.pid)], { stdout: "pipe", stderr: "pipe" });
+
+    const paused = Bun.spawn([process.execPath, fixture, modulePath, lockPath, root, "b", String(deadOwner.pid)], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
     contenderProcesses.push(paused);
     await waitFor(() => existsSync(join(root, "assessment-b")), "the transition owner reached its paused liveness probe");
 
@@ -707,7 +668,12 @@ describe("cross-process update lock", () => {
     paused.kill("SIGKILL");
     expect(await paused.exited).toBe(137);
     await writeFile(join(root, "resume-update-a"), "resume");
-    const survivor = Bun.spawn([process.execPath, fixture, modulePath, lockPath, root, "a", String(deadOwner.pid)], { stdout: "pipe", stderr: "pipe" });
+
+    const survivor = Bun.spawn([process.execPath, fixture, modulePath, lockPath, root, "a", String(deadOwner.pid)], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+
     contenderProcesses.push(survivor);
     expect(await survivor.exited).toBe(0);
 
@@ -719,10 +685,7 @@ describe("cross-process update lock", () => {
   test("reports contention and does not wait for a live owner", async () => {
     const { deps, calls } = await dependencies();
     await mkdir(deps.lockPath, { recursive: true });
-    await writeFile(
-      join(deps.lockPath, "owner.json"),
-      JSON.stringify({ pid: 9001, startedAt: deps.now(), token: "other" }),
-    );
+    await writeFile(join(deps.lockPath, "owner.json"), JSON.stringify({ pid: 9001, startedAt: deps.now(), token: "other" }));
     const { ui, notifications } = fakeUi();
 
     const result = await runBrewAutoUpdate("startup", ui, deps);
@@ -735,10 +698,7 @@ describe("cross-process update lock", () => {
   test("recovers a lock whose owner process is dead", async () => {
     const { deps, calls } = await dependencies({ processAlive: () => false });
     await mkdir(deps.lockPath, { recursive: true });
-    await writeFile(
-      join(deps.lockPath, "owner.json"),
-      JSON.stringify({ pid: 9001, startedAt: deps.now(), token: "dead" }),
-    );
+    await writeFile(join(deps.lockPath, "owner.json"), JSON.stringify({ pid: 9001, startedAt: deps.now(), token: "dead" }));
 
     const result = await runBrewAutoUpdate("startup", fakeUi().ui, deps);
 
@@ -772,10 +732,7 @@ describe("cross-process update lock", () => {
 
     const running = runBrewAutoUpdate("manual", fakeUi().ui, deps);
     await waitFor(() => releaseFirstCommand !== undefined, "the first command blocked inside the fake executor");
-    await writeFile(
-      join(deps.lockPath, "owner.json"),
-      JSON.stringify({ pid: 9999, startedAt: deps.now(), token: "replacement" }),
-    );
+    await writeFile(join(deps.lockPath, "owner.json"), JSON.stringify({ pid: 9999, startedAt: deps.now(), token: "replacement" }));
     releaseFirstCommand();
     await running;
 
@@ -815,9 +772,14 @@ test("registers session_start to run the update sequence in the background, only
   // signal, and the startup event below is the control proving it still fires.
   let uiReads = 0;
 
-  const ctx = { hasUI: true, get ui() { uiReads += 1;
+  const ctx = {
+    hasUI: true,
+    get ui() {
+      uiReads += 1;
 
- return fakeUi().ui; } };
+      return fakeUi().ui;
+    },
+  };
 
   // #when a session_start arrives for a reason that is not a startup
   startup({ reason: "reload" }, ctx);
@@ -893,9 +855,14 @@ test("starts no startup run in a headless session, where a notification cannot r
   // signal that a run started; that test is the control where it does.
   let uiReads = 0;
 
-  const ctx = { hasUI: false, get ui() { uiReads += 1;
+  const ctx = {
+    hasUI: false,
+    get ui() {
+      uiReads += 1;
 
- return fakeUi().ui; } };
+      return fakeUi().ui;
+    },
+  };
 
   // #when a startup session_start arrives without a UI
   handlers.get("session_start")!({ reason: "startup" }, ctx);

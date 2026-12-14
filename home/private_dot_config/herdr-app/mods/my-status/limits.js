@@ -65,9 +65,9 @@ function formatReset(timestamp, now) {
 
   if (left < 3600) return `↻${Math.floor(left / 60)}m`;
 
-  if (left < 86400) return `↻${Math.floor(left / 3600)}:${String(Math.floor(left % 3600 / 60)).padStart(2, "0")}`;
+  if (left < 86400) return `↻${Math.floor(left / 3600)}:${String(Math.floor((left % 3600) / 60)).padStart(2, "0")}`;
 
-  return `↻${Math.floor(left / 86400)}d${Math.floor(left % 86400 / 3600)}h`;
+  return `↻${Math.floor(left / 86400)}d${Math.floor((left % 86400) / 3600)}h`;
 }
 
 function formatWindow(label, percent, resetsAt, now) {
@@ -81,7 +81,10 @@ function formatWindow(label, percent, resetsAt, now) {
 function formatClaudeLive(data, now) {
   const parts = [];
 
-  for (const [key, label] of [["five_hour", "5h"], ["seven_day", "7d"]]) {
+  for (const [key, label] of [
+    ["five_hour", "5h"],
+    ["seven_day", "7d"],
+  ]) {
     const window = data?.[key] ?? {};
 
     if (window.used_percentage === null || window.used_percentage === undefined) continue;
@@ -99,7 +102,10 @@ function formatClaudeFallback(data, now) {
   const utilization = cached.utilization ?? {};
   const parts = [];
 
-  for (const [key, label] of [["five_hour", "5h"], ["seven_day", "7d"]]) {
+  for (const [key, label] of [
+    ["five_hour", "5h"],
+    ["seven_day", "7d"],
+  ]) {
     const window = utilization[key] ?? {};
 
     if (window.utilization === null || window.utilization === undefined) continue;

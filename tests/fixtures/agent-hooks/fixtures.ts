@@ -159,8 +159,7 @@ type PolicyFixture = {
 const ZSH_READONLY_SENTENCE =
   "readonly. The assignment fails AND leaves $? at 1, so a following `exit $status` or `FINAL_EXIT:$status` marker reports a fabricated failure for a command that actually succeeded.";
 
-const ZSH_TIED_SENTENCE =
-  "to PATH and the positional parameters. Assigning it silently destroys them for the rest of the command.";
+const ZSH_TIED_SENTENCE = "to PATH and the positional parameters. Assigning it silently destroys them for the rest of the command.";
 
 const ZSH_FIX_SENTENCE =
   'Fix: rename the variable — `rc`, `st`, `exit_code`, `dir`. Reading $status is legal zsh and is not blocked, only assignment is. If this assignment genuinely runs under bash rather than this zsh, add a "zsh-ok:" comment to the command and retry.';
@@ -182,12 +181,7 @@ function zshReason(lines: string[], readonlyNames: string, tiedNames: string): s
   return parts.join("\n");
 }
 
-function zshFixture(
-  name: string,
-  command: string,
-  verdict: PolicyFixture["verdict"],
-  text?: string,
-): PolicyFixture {
+function zshFixture(name: string, command: string, verdict: PolicyFixture["verdict"], text?: string): PolicyFixture {
   const fixture: PolicyFixture = {
     name: `zsh/${name}`,
     policy: "zsh-reserved-name-guard",
@@ -241,11 +235,7 @@ export const ZSH_QUOTED_DATA_FIXTURES = [
     "gh issue comment 1 --body 'Example:\n\n    make test; status=$?\n\nends here'",
     "allow",
   ),
-  zshFixture(
-    "allows quoted printf data from the #666 allow list",
-    "printf '%s\\n' 'a; status=1' 'b'",
-    "allow",
-  ),
+  zshFixture("allows quoted printf data from the #666 allow list", "printf '%s\\n' 'a; status=1' 'b'", "allow"),
   zshFixture(
     "reports the original line when an unquoted assignment still blocks",
     "grep -n 'x; status=1' f; status=$?",

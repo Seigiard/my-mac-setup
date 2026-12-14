@@ -15,8 +15,15 @@ hooks {
         glob = "**/*.{yaml,yml}"
         check = "./node_modules/.bin/eslint {{files}}"
       }
+      // The formatter runs first: oxlint then adds the blank lines its spacing
+      // rule wants around statements the formatter spread over several lines.
+      ["oxfmt"] {
+        glob = "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
+        fix = "./node_modules/.bin/oxfmt --no-error-on-unmatched-pattern {{files}}"
+      }
       ["anti-slop"] {
         glob = "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
+        depends = "oxfmt"
         fix = "./node_modules/.bin/oxlint --fix --no-error-on-unmatched-pattern {{files}}"
       }
       // Lint fixes first, then the formatter, on the same files.
@@ -42,6 +49,7 @@ hooks {
     steps {
       ["yaml"] { check = "npm run lint:yaml" }
       ["anti-slop"] { check = "npm run lint:anti-slop" }
+      ["format"] { check = "npm run lint:format" }
       ["dead-code"] { check = "npm run lint:dead-code" }
       ["secrets"] { check = "make -s lint-secrets" }
       ["actions"] { check = "make -s lint-actions" }

@@ -5,8 +5,7 @@ import { dirname, join } from "node:path";
 
 import { createReapedPid, createSetupWorktree, removeSetupWorktree, type SetupWorktree } from "./fixtures/agent-hooks/setup-worktree.ts";
 
-const CLAUDE_PATH =
-  process.env.AGENT_HOOKS_CLAUDE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks/claude.ts");
+const CLAUDE_PATH = process.env.AGENT_HOOKS_CLAUDE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks/claude.ts");
 
 const temporaryWorktrees: SetupWorktree[] = [];
 
@@ -21,11 +20,7 @@ function worktree(): SetupWorktree {
   return created;
 }
 
-function callClaude(
-  directory: string,
-  command: string,
-  environment: Record<string, string | undefined> = {},
-) {
+function callClaude(directory: string, command: string, environment: Record<string, string | undefined> = {}) {
   const env = { ...process.env, ...environment };
 
   for (const [name, value] of Object.entries(env)) {
@@ -35,11 +30,13 @@ function callClaude(
   const result = Bun.spawnSync([process.execPath, CLAUDE_PATH], {
     cwd: directory,
     env,
-    stdin: Buffer.from(JSON.stringify({
-      cwd: directory,
-      tool_name: "Bash",
-      tool_input: { command },
-    })),
+    stdin: Buffer.from(
+      JSON.stringify({
+        cwd: directory,
+        tool_name: "Bash",
+        tool_input: { command },
+      }),
+    ),
     stdout: "pipe",
     stderr: "pipe",
   });
@@ -48,13 +45,17 @@ function callClaude(
 }
 
 function denied(reason: string): string {
-  return `${JSON.stringify({
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: reason,
+  return `${JSON.stringify(
+    {
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: reason,
+      },
     },
-  }, null, 2)}\n`;
+    null,
+    2,
+  )}\n`;
 }
 
 describe("Claude shell observation", () => {
@@ -162,10 +163,7 @@ describe("Claude PreToolUse setup-status transport", () => {
 
     try {
       // #when Claude sends consecutive build calls through the hook transport
-      const results = [
-        callClaude(fixture.directory, "npm test"),
-        callClaude(fixture.directory, "npm test"),
-      ];
+      const results = [callClaude(fixture.directory, "npm test"), callClaude(fixture.directory, "npm test")];
 
       // #then the hook silently allows rather than risking a permanent block
       expect(results).toEqual([
@@ -182,7 +180,9 @@ describe("Claude PreToolUse setup-status transport", () => {
     const fixture = worktree();
     const pid = await createReapedPid();
     writeFileSync(fixture.marker, `running ${pid} ${Date.now()}\n`);
-    const reason = "worktree-setup-guard: worktree setup was interrupted; run `mise exec -- make setup`. If that also fails, report and stop.";
+
+    const reason =
+      "worktree-setup-guard: worktree setup was interrupted; run `mise exec -- make setup`. If that also fails, report and stop.";
 
     // #when Claude sends a build call from that worktree
     const result = callClaude(fixture.directory, "bun test");

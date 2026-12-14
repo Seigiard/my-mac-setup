@@ -4,13 +4,12 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { z } from "zod";
 
-
-const SUBJECT_PATH = process.env.MY_STATUS_LIMITS_PATH ?? join(import.meta.dir, "../home/private_dot_config/herdr-app/mods/my-status/limits.js");
+const SUBJECT_PATH =
+  process.env.MY_STATUS_LIMITS_PATH ?? join(import.meta.dir, "../home/private_dot_config/herdr-app/mods/my-status/limits.js");
 
 const NOW = 1_700_000_000;
 
 const temporaryPaths: string[] = [];
-
 
 type JsonValue = boolean | number | string | null | JsonObject | JsonValue[];
 
@@ -32,10 +31,12 @@ const RpcRequestSchema = z.object({
   jsonrpc: z.literal("2.0"),
   id: z.number().optional(),
   method: z.string(),
-  params: z.object({
-    clientInfo: z.object({ name: z.string(), version: z.string() }).optional(),
-    excludeResetCreditDetails: z.boolean().optional(),
-  }).optional(),
+  params: z
+    .object({
+      clientInfo: z.object({ name: z.string(), version: z.string() }).optional(),
+      excludeResetCreditDetails: z.boolean().optional(),
+    })
+    .optional(),
 });
 
 const ClientInfoSchema = z.object({ name: z.string(), version: z.string() });
@@ -99,7 +100,9 @@ function codexReply(usedPercent = 7) {
 function fakeCodex(bin: string, marker: string, reply: JsonObject | null): void {
   const response = reply ? JSON.stringify(reply).replace(/'/g, "'\\''") : "";
   const executable = join(bin, "codex");
-  writeFileSync(executable, `#!/bin/bash
+  writeFileSync(
+    executable,
+    `#!/bin/bash
 while IFS= read -r request; do
   printf '%s\\n' "$request" >> "$MMS_CODEX_MARKER"
   case "$request" in
@@ -116,19 +119,23 @@ while IFS= read -r request; do
       ;;
   esac
 done
-`);
+`,
+  );
   chmodSync(executable, 0o755);
 }
 
-function ioFor(home: string, options: {
-  now?: number;
-  path?: string;
-  processHome?: string;
-  calls?: string[];
-  rejectReads?: ReadonlySet<string>;
-  rejectWrites?: ReadonlySet<string>;
-  rejectExec?: boolean;
-} = {}): LimitsIo {
+function ioFor(
+  home: string,
+  options: {
+    now?: number;
+    path?: string;
+    processHome?: string;
+    calls?: string[];
+    rejectReads?: ReadonlySet<string>;
+    rejectWrites?: ReadonlySet<string>;
+    rejectExec?: boolean;
+  } = {},
+): LimitsIo {
   return {
     home: () => home,
     now: () => options.now ?? NOW,
@@ -246,10 +253,7 @@ describe("my-status account limits", () => {
     const live = await loadLimits(ioFor(home));
 
     // #then
-    expect([fallback, live]).toEqual([
-      [{ provider: "claude", text: "5h/88% (7d old)" }],
-      [{ provider: "claude", text: "5h/3% ↻59m" }],
-    ]);
+    expect([fallback, live]).toEqual([[{ provider: "claude", text: "5h/88% (7d old)" }], [{ provider: "claude", text: "5h/3% ↻59m" }]]);
   });
 
   test("marks only a real 100 percent Claude window as exhausted", async () => {
@@ -327,7 +331,12 @@ describe("my-status account limits", () => {
 
     // #when
     const limits = await loadLimits(ioFor(home, { path: `${bin}:${process.env.PATH}` }));
-    const requests = readFileSync(join(home, "codex.requests"), "utf8").trim().split("\n").map((line) => RpcRequestSchema.parse(JSON.parse(line)));
+
+    const requests = readFileSync(join(home, "codex.requests"), "utf8")
+      .trim()
+      .split("\n")
+      .map((line) => RpcRequestSchema.parse(JSON.parse(line)));
+
     const cache = CodexCacheSchema.parse(JSON.parse(readFileSync(join(home, ".cache/codex-rate-limits/latest.json"), "utf8")));
     const [initialize, initialized, read] = requests;
 
@@ -382,7 +391,13 @@ describe("my-status account limits", () => {
     const retried = await loadLimits(ioFor(home, { now: NOW + 301, path }));
 
     // #then
-    expect({ first, suppressed, retried, requests: readFileSync(join(home, "codex.requests"), "utf8").trim().split("\n").length, marker: existsSync(join(home, ".cache/codex-rate-limits/last-attempt")) }).toEqual({
+    expect({
+      first,
+      suppressed,
+      retried,
+      requests: readFileSync(join(home, "codex.requests"), "utf8").trim().split("\n").length,
+      marker: existsSync(join(home, ".cache/codex-rate-limits/last-attempt")),
+    }).toEqual({
       first: [{ provider: "codex", text: "7d/40% ↻23:59" }],
       suppressed: [{ provider: "codex", text: "7d/40% ↻23:59" }],
       retried: [{ provider: "codex", text: "7d/7% ↻23:54 ×1" }],
@@ -456,12 +471,7 @@ describe("my-status account limits", () => {
     };
 
     // #when
-    const rendered = [
-      await render(100, true, 2),
-      await render(100, true, 0),
-      await render(40, true, 0),
-      await render(40, false, 0),
-    ];
+    const rendered = [await render(100, true, 2), await render(100, true, 0), await render(40, true, 0), await render(40, false, 0)];
 
     // #then
     expect(rendered).toEqual([
@@ -565,16 +575,15 @@ describe("my-status account limits", () => {
     const malformed = await loadLimits(ioFor(home, { path: `${bin}:${process.env.PATH}` }));
     writeJson(claudePath, { five_hour: { used_percentage: 3, resets_at: NOW + 3_599 } });
 
-    const rejected = await loadLimits(ioFor(home, {
-      path: `${bin}:${process.env.PATH}`,
-      rejectReads: new Set([claudePath]),
-    }));
+    const rejected = await loadLimits(
+      ioFor(home, {
+        path: `${bin}:${process.env.PATH}`,
+        rejectReads: new Set([claudePath]),
+      }),
+    );
 
     // #then
-    expect([malformed, rejected]).toEqual([
-      [{ provider: "codex", text: "7d/40% ↻23:59" }],
-      [{ provider: "codex", text: "7d/40% ↻23:59" }],
-    ]);
+    expect([malformed, rejected]).toEqual([[{ provider: "codex", text: "7d/40% ↻23:59" }], [{ provider: "codex", text: "7d/40% ↻23:59" }]]);
   });
 
   test("treats a malformed Codex cache as missing and refreshes it", async () => {
@@ -609,10 +618,12 @@ describe("my-status account limits", () => {
     });
 
     // #when
-    const limits = await loadLimits(ioFor(home, {
-      path: `${bin}:${process.env.PATH}`,
-      rejectWrites: new Set([cachePath]),
-    }));
+    const limits = await loadLimits(
+      ioFor(home, {
+        path: `${bin}:${process.env.PATH}`,
+        rejectWrites: new Set([cachePath]),
+      }),
+    );
 
     // #then
     expect({ limits, backedOff: existsSync(join(home, ".cache/codex-rate-limits/last-attempt")) }).toEqual({
@@ -660,103 +671,108 @@ const liveCodex = process.env.MMS_LIVE_CODEX_TEST === "1";
 
 const liveCodexAvailable = liveCodex && Bun.which("codex") !== null;
 
-const unavailableCodexErrorMessages = [
-  "authentication required to read rate limits",
-  "failed to fetch codex rate limits",
-];
+const unavailableCodexErrorMessages = ["authentication required to read rate limits", "failed to fetch codex rate limits"];
 
-test.skipIf(!liveCodexAvailable)("live Codex reply keeps the fake's five consumed fields and a real refresh works in a temp home (set MMS_LIVE_CODEX_TEST=1)", async () => {
-  // #given
-  const home = temporaryDir("my-status-live-codex-");
-  const direct = Bun.spawn(["codex", "app-server"], { stdin: "pipe", stdout: "pipe", stderr: "ignore", env: process.env });
-  const request = (value: JsonObject) => direct.stdin.write(`${JSON.stringify(value)}\n`);
-  request({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "my-status-test", version: "1" } } });
-  request({ jsonrpc: "2.0", method: "initialized" });
-  request({ jsonrpc: "2.0", id: 2, method: "account/rateLimits/read", params: { excludeResetCreditDetails: true } });
-  const reader = direct.stdout.getReader();
-  const decoder = new TextDecoder();
-  let real = "";
-  let reply: z.infer<typeof CodexReplySchema> | null = null;
-  let unmatchedIdTwoLine: string | null = null;
-  let unavailableIdTwoErrorLine: string | null = null;
-  let rejectedIdTwoErrorLine: string | null = null;
-  let timedOut = false;
+test.skipIf(!liveCodexAvailable)(
+  "live Codex reply keeps the fake's five consumed fields and a real refresh works in a temp home (set MMS_LIVE_CODEX_TEST=1)",
+  async () => {
+    // #given
+    const home = temporaryDir("my-status-live-codex-");
+    const direct = Bun.spawn(["codex", "app-server"], { stdin: "pipe", stdout: "pipe", stderr: "ignore", env: process.env });
+    const request = (value: JsonObject) => direct.stdin.write(`${JSON.stringify(value)}\n`);
+    request({ jsonrpc: "2.0", id: 1, method: "initialize", params: { clientInfo: { name: "my-status-test", version: "1" } } });
+    request({ jsonrpc: "2.0", method: "initialized" });
+    request({ jsonrpc: "2.0", id: 2, method: "account/rateLimits/read", params: { excludeResetCreditDetails: true } });
+    const reader = direct.stdout.getReader();
+    const decoder = new TextDecoder();
+    let real = "";
+    let reply: z.infer<typeof CodexReplySchema> | null = null;
+    let unmatchedIdTwoLine: string | null = null;
+    let unavailableIdTwoErrorLine: string | null = null;
+    let rejectedIdTwoErrorLine: string | null = null;
+    let timedOut = false;
 
-  try {
-    while (!reply) {
-      const chunk = await Promise.race([
-        reader.read(),
-        Bun.sleep(10_000).then(() => ({ done: true, timedOut: true })),
-      ]);
+    try {
+      while (!reply) {
+        const chunk = await Promise.race([reader.read(), Bun.sleep(10_000).then(() => ({ done: true, timedOut: true }))]);
 
-      if ("timedOut" in chunk) {
-        timedOut = true;
-        break;
+        if ("timedOut" in chunk) {
+          timedOut = true;
+          break;
+        }
+
+        if (chunk.done) break;
+        real += decoder.decode(chunk.value, { stream: true });
+        reply = parseReply(real);
+        unmatchedIdTwoLine =
+          real.split("\n").find((line) => {
+            try {
+              const value: unknown = JSON.parse(line);
+
+              return z.object({ id: z.literal(2) }).safeParse(value).success && !CodexReplySchema.safeParse(value).success;
+            } catch {
+              return false;
+            }
+          }) ?? null;
+
+        const idTwoErrorLines = real.split("\n").flatMap((line) => {
+          try {
+            const value: unknown = JSON.parse(line);
+            const error = CodexErrorSchema.safeParse(value);
+
+            return error.success ? [{ line, message: error.data.error.message }] : [];
+          } catch {
+            return [];
+          }
+        });
+
+        unavailableIdTwoErrorLine =
+          idTwoErrorLines.find(
+            ({ message }) => message !== undefined && unavailableCodexErrorMessages.some((expected) => message.includes(expected)),
+          )?.line ?? null;
+        rejectedIdTwoErrorLine = idTwoErrorLines.find(({ line }) => line !== unavailableIdTwoErrorLine)?.line ?? null;
       }
-
-      if (chunk.done) break;
-      real += decoder.decode(chunk.value, { stream: true });
-      reply = parseReply(real);
-      unmatchedIdTwoLine = real.split("\n").find((line) => {
-        try {
-          const value: unknown = JSON.parse(line);
-
-          return z.object({ id: z.literal(2) }).safeParse(value).success
-            && !CodexReplySchema.safeParse(value).success;
-        } catch {
-          return false;
-        }
-      }) ?? null;
-
-      const idTwoErrorLines = real.split("\n").flatMap((line) => {
-        try {
-          const value: unknown = JSON.parse(line);
-          const error = CodexErrorSchema.safeParse(value);
-
-          return error.success ? [{ line, message: error.data.error.message }] : [];
-        } catch {
-          return [];
-        }
-      });
-
-      unavailableIdTwoErrorLine = idTwoErrorLines.find(({ message }) => message !== undefined && unavailableCodexErrorMessages.some((expected) => message.includes(expected)))?.line ?? null;
-      rejectedIdTwoErrorLine = idTwoErrorLines.find(({ line }) => line !== unavailableIdTwoErrorLine)?.line ?? null;
+    } finally {
+      direct.kill();
+      reader.releaseLock();
     }
-  } finally {
-    direct.kill();
-    reader.releaseLock();
-  }
 
-  if (!reply) {
-    throw new Error(unavailableIdTwoErrorLine
-      ? `live Codex oracle unavailable: codex app-server returned id 2 with an error: ${unavailableIdTwoErrorLine}`
-      : rejectedIdTwoErrorLine
-        ? `codex app-server rejected account/rateLimits/read: ${rejectedIdTwoErrorLine}`
-      : unmatchedIdTwoLine
-        ? `codex app-server returned id 2 but it did not match CodexReplySchema: ${unmatchedIdTwoLine}`
-      : timedOut
-        ? "live Codex oracle unavailable: codex app-server did not answer account/rateLimits/read within 10 seconds"
-        : "codex app-server ended before answering account/rateLimits/read");
-  }
+    if (!reply) {
+      throw new Error(
+        unavailableIdTwoErrorLine
+          ? `live Codex oracle unavailable: codex app-server returned id 2 with an error: ${unavailableIdTwoErrorLine}`
+          : rejectedIdTwoErrorLine
+            ? `codex app-server rejected account/rateLimits/read: ${rejectedIdTwoErrorLine}`
+            : unmatchedIdTwoLine
+              ? `codex app-server returned id 2 but it did not match CodexReplySchema: ${unmatchedIdTwoLine}`
+              : timedOut
+                ? "live Codex oracle unavailable: codex app-server did not answer account/rateLimits/read within 10 seconds"
+                : "codex app-server ended before answering account/rateLimits/read",
+      );
+    }
 
-  // #when
-  const limits = await loadLimits(ioFor(home, {
-    path: process.env.PATH ?? "",
-    processHome: process.env.HOME,
-  }));
+    // #when
+    const limits = await loadLimits(
+      ioFor(home, {
+        path: process.env.PATH ?? "",
+        processHome: process.env.HOME,
+      }),
+    );
 
-  const cache = CodexCacheSchema.parse(JSON.parse(readFileSync(join(home, ".cache/codex-rate-limits/latest.json"), "utf8")));
+    const cache = CodexCacheSchema.parse(JSON.parse(readFileSync(join(home, ".cache/codex-rate-limits/latest.json"), "utf8")));
 
-  // #then
-  expect({
-    fakeMatchesConsumedReplySchema: CodexReplySchema.safeParse(codexReply()).success,
-    realMatchesConsumedReplySchema: CodexReplySchema.safeParse(reply).success,
-    rendered: limits.length > 0,
-    cached: cache.windows.length > 0,
-  }).toEqual({
-    fakeMatchesConsumedReplySchema: true,
-    realMatchesConsumedReplySchema: true,
-    rendered: true,
-    cached: true,
-  });
-}, 20_000);
+    // #then
+    expect({
+      fakeMatchesConsumedReplySchema: CodexReplySchema.safeParse(codexReply()).success,
+      realMatchesConsumedReplySchema: CodexReplySchema.safeParse(reply).success,
+      rendered: limits.length > 0,
+      cached: cache.windows.length > 0,
+    }).toEqual({
+      fakeMatchesConsumedReplySchema: true,
+      realMatchesConsumedReplySchema: true,
+      rendered: true,
+      cached: true,
+    });
+  },
+  20_000,
+);
