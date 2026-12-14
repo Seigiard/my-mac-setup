@@ -389,7 +389,7 @@ function test_smoke_026_kitty_auto_launches_herdr_without_exec_ing_it_ma() {
   assert_file_contains "$config" "^shell /bin/zsh -lc .*exec /bin/zsh -l"
 }
 
-function test_smoke_028_kitty_herdr_bindings_survive_a_non_latin_keyboar() {
+function test_smoke_028_kitty_herdr_bindings_survive_a_non_latin_keyboard() {
   _bats_test_init 28 'kitty herdr bindings survive a non-Latin keyboard layout (macOS only)'
   is_macos || skip "Not on macOS"
   local config="$HOME/.config/kitty/herdr.conf"

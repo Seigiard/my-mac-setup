@@ -47,7 +47,7 @@
     - [x] Play stereo audio as mono
 - Keyboard:
   - Keyboard:
-    - [ ] Ajust keyboard brightness in low light
+    - [ ] Adjust keyboard brightness in low light
     - Turn keyboard backlight off after inactivity: 5 sec
     - Press Fn to: Do Nothing
   - Keyboard Shortcuts:
