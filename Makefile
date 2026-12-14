@@ -214,6 +214,9 @@ format-python:
 	mise exec -- ruff check --fix
 	mise exec -- ruff format
 
+# shellcheck is called by name so a test can stand a stub in front of it on
+# PATH. mise.toml pins its version: the mise shims and the CI mise step put
+# that build first.
 lint-shell:
 	@echo "=== Running shellcheck ==="
 	find . -name "*.sh" -type f -not -path "./.git/*" -not -path "./.worktrees/*" -not -path "*/node_modules/*" -not -path "./.context/*" -not -path "./.claude/worktrees/*" -not -path "./tests/bashunit/*_test.sh" | xargs shellcheck --severity=warning
