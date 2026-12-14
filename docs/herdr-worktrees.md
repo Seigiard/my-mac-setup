@@ -200,9 +200,28 @@ contains its tip; otherwise it keeps the branch and says so on stderr. A missing
 path counts as removed; a plain directory is rejected and left untouched.
 
 Claude Code keeps subagent worktrees and never passes them to `WorktreeRemove`.
-Remove a leftover with `git worktree remove --force
-<checkout>/.claude/worktrees/<name>` from the primary checkout, then delete its
-`worktree-<name>` branch if its work is merged.
+The daily `morning-cleanup` job keeps its existing rule for clean worktrees on
+merged branches. In addition, it removes any linked worktree, including
+detached and nested worktrees, after seven days without Git-visible activity
+when no process has its working directory inside it. It skips locked worktrees.
+An idle parent stays while it contains a registered worktree that also stays.
+Before removing uncommitted changes or commits reachable from no local or
+remote branch, it saves a snapshot under `refs/backup/worktrees/<name>`; those
+backup refs expire after 30 days. Restore a snapshot as a worktree with:
+
+```sh
+git worktree add <path> refs/backup/worktrees/<name>
+```
+
+It keeps an idle worktree and logs a skip if it contains any populated
+submodule, or a non-ignored Git repository at any depth under the checkout.
+This applies whether a submodule is clean or has local changes. Ignored nested
+clones do not block removal.
+
+Ignored files are not included in the activity check or snapshot. A directory
+left under `~/.herdr/worktrees/<repo>/` that is not a registered worktree and
+has no `.git` entry is moved to the two-day trash when idle; one containing
+`.git` is only logged.
 
 Setup runs synchronously and can block the child agent for 30–100 seconds. This
 cost is accepted because the child already pays the setup cost later when setup
