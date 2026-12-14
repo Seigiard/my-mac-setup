@@ -1,6 +1,6 @@
 .PHONY: help test-python test-ubuntu test-ubuntu-herdr test-local edit-secrets reencrypt-secrets edit-agent-secrets reencrypt-agent-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi test-my-status-limits test-my-spaces-metrics test-my-spaces-origins test-my-spaces-tree test-my-agents-attention lint clean build-docker shell-ubuntu test-keep-awake-mod
 
-.PHONY: lint-yaml lint-shell install-git-hooks test-my-new-agent-palette test-my-agent-remove
+.PHONY: lint-yaml lint-shell lint-secrets lint-secrets-staged lint-actions lint-typos install-git-hooks test-my-new-agent-palette test-my-agent-remove
 
 help:
 	@echo "Chezmoi Dotfiles - Available commands:"
@@ -30,7 +30,10 @@ help:
 	@echo "  make edit-agent-secrets  Edit the age-encrypted secrets of the agents VM"
 	@echo "  make reencrypt-agent-secrets  Re-encrypt the agents VM secrets for every enrolled role"
 	@echo "  make test-docker      Build and run full Docker test suite"
-	@echo "  make lint             Run shellcheck and YAML validation"
+	@echo "  make lint             Run every static check"
+	@echo "  make lint-secrets     Scan the commit history for secrets"
+	@echo "  make lint-actions     Lint the GitHub Actions workflows"
+	@echo "  make lint-typos       Spell-check source and docs"
 	@echo "  make lint-yaml        Check YAML files and Markdown frontmatter"
 	@echo "  make lint-shell       Run shellcheck and shell assertion checks"
 	@echo "  make install-git-hooks  Enable pre-commit and pre-push checks in this clone"
@@ -166,7 +169,28 @@ install-git-hooks:
 
 # tests/bashunit/*_test.sh: converted test bodies; shellcheck them when the
 # vocabulary is nativized.
-lint: lint-anti-slop lint-dead-code lint-yaml lint-shell
+lint: lint-anti-slop lint-dead-code lint-yaml lint-shell lint-secrets lint-actions lint-typos
+
+# These three are single binaries with no npm package. mise fetches the exact
+# version named here, so a developer machine and CI run the same build.
+BETTERLEAKS_VERSION := 1.10.1
+JACTIONLINT_VERSION := 2.7.2
+TYPOS_VERSION := 1.53.0
+
+# Scans every commit reachable from HEAD, so a secret that was added and then
+# removed still fails. .betterleaksignore lists the findings already published.
+lint-secrets:
+	mise exec betterleaks@$(BETTERLEAKS_VERSION) -- betterleaks git --no-banner --redact .
+
+# The pre-commit form: only what is staged, before it becomes a commit.
+lint-secrets-staged:
+	mise exec betterleaks@$(BETTERLEAKS_VERSION) -- betterleaks git --pre-commit --staged --no-banner --redact .
+
+lint-actions:
+	mise exec jactionlint@$(JACTIONLINT_VERSION) -- jactionlint
+
+lint-typos:
+	mise exec typos@$(TYPOS_VERSION) -- typos
 
 lint-shell:
 	@echo "=== Running shellcheck ==="

@@ -76,15 +76,17 @@ rm -rf ~/.local/share/chezmoi
 
 ## Repository checks
 
-Run `make lint` to check shell scripts, YAML files, and Markdown YAML frontmatter.
-Run `npm ci` first to install the check tools. `make lint-yaml` runs only the YAML
+Run `make lint` to check shell scripts, YAML files, Markdown YAML frontmatter,
+GitHub Actions workflows, spelling, and the commit history for secrets.
+Run `npm ci` first to install the check tools. The secret, workflow, and spelling
+checks are single binaries that `mise` fetches at the versions the `Makefile` names. `make lint-yaml` runs only the YAML
 checks: remark-lint-frontmatter-validation validates Markdown frontmatter, and
 ESLint with eslint-plugin-yml validates YAML files.
 Chezmoi `.tmpl` sources are excluded from these source checks.
 
 `npm ci` installs the Lefthook hooks. Run `make install-git-hooks` to reinstall them.
 Before commit, Lefthook runs the matching checks for staged Markdown and YAML
-paths. Before push, all source YAML and frontmatter checks run against the working
+paths, scans the staged change for secrets, and spell-checks the tree. Before push, all source YAML and frontmatter checks run against the working
 tree. CI runs the same checks through `make lint`. Add new file patterns and
 commands to `lefthook.yml` as checks grow.
 

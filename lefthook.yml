@@ -12,6 +12,10 @@ pre-commit:
       glob: '**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'
       run: ./node_modules/.bin/oxlint --fix --no-error-on-unmatched-pattern {staged_files}
       stage_fixed: true
+    - name: secrets
+      run: make -s lint-secrets-staged
+    - name: typos
+      run: make -s lint-typos
 
 pre-push:
   jobs:
@@ -21,3 +25,9 @@ pre-push:
       run: npm run lint:anti-slop
     - name: dead-code
       run: npm run lint:dead-code
+    - name: secrets
+      run: make lint-secrets
+    - name: actions
+      run: make lint-actions
+    - name: typos
+      run: make lint-typos
