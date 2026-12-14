@@ -54,16 +54,12 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
 
     def finding(self, identifier, severity, sources, verdict="", **fields):
         result = copy.deepcopy(self.template)
-        result.update(
-            id=identifier, severity=severity, sources=sources, verdict=verdict
-        )
+        result.update(id=identifier, severity=severity, sources=sources, verdict=verdict)
         result.update(fields)
         return result
 
     def stage(self, directory, name, findings, **buckets):
-        path = directory / (
-            "findings.json" if name == "final" else f"stages/{name}.json"
-        )
+        path = directory / ("findings.json" if name == "final" else f"stages/{name}.json")
         document = self.load(path)
         document["sources"]["degraded"] = buckets.pop("degraded", [])
         document["findings"] = findings
@@ -76,9 +72,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         self.bench(self.real, "case-alpha", "arm-x-1")
         keep = self.finding("keep", "major", ["bugs+impl-codex"], "refined")
         old = self.finding("old", "major", ["adversarial-claude"])
-        noise = self.finding(
-            "noise", "minor", ["bugs+impl-codex", "adversarial-claude"]
-        )
+        noise = self.finding("noise", "minor", ["bugs+impl-codex", "adversarial-claude"])
         question = self.finding("question", "minor", ["adversarial-claude"])
         gone = self.finding("gone", "minor", ["unknown-agent"])
         dropped = self.finding("dropped", "minor", ["bugs+impl-codex"])
@@ -111,11 +105,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
             encoding="utf-8",
         )
         companion_manifest = self.load(self.companion / "manifest.json")
-        companion_manifest["agents"] = [
-            agent
-            for agent in companion_manifest["agents"]
-            if agent["name"] == "bugs+impl-codex"
-        ]
+        companion_manifest["agents"] = [agent for agent in companion_manifest["agents"] if agent["name"] == "bugs+impl-codex"]
         self.save(self.companion / "manifest.json", companion_manifest)
         self.bench(self.companion, "case-alpha", "opaque-b")
         minor = self.finding("unverified", "minor", ["bugs+impl-codex"], "unverified")
@@ -386,14 +376,8 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         return sorted(normalized, key=lambda item: item["round"]["path"])
 
     def assert_packet_hides(self, packet_directory, identifiers):
-        packet_text = "\n".join(
-            path.read_text(encoding="utf-8")
-            for path in sorted(packet_directory.rglob("*"))
-            if path.is_file()
-        )
-        self.assertEqual(
-            [identifier for identifier in identifiers if identifier in packet_text], []
-        )
+        packet_text = "\n".join(path.read_text(encoding="utf-8") for path in sorted(packet_directory.rglob("*")) if path.is_file())
+        self.assertEqual([identifier for identifier in identifiers if identifier in packet_text], [])
 
     def test_measures_identity_fates_vendors_independent_round_states_and_ignores_prompt_stages(
         self,
@@ -404,9 +388,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         result = self.run_analyzer("--json")
         self.assertEqual(result.returncode, 0)
         measurement = json.loads(result.stdout)
-        rounds = sorted(
-            measurement["rounds"], key=lambda item: json.dumps(item, sort_keys=True)
-        )
+        rounds = sorted(measurement["rounds"], key=lambda item: json.dumps(item, sort_keys=True))
         # #when the analyzer reads bench identities and archive outcomes
         observed = rounds, measurement["aggregates"]
         # #then fates, vendors, unreadable rounds, and independent flags retain their records
@@ -791,9 +773,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         self.configure_blind_export_archive()
         for number in range(4):
             extra_round = self.copy_round(self.companion, f"order-round-{number}")
-            self.bench(
-                extra_round, "case-order", f"arm-order-{number}", repetition=number + 3
-            )
+            self.bench(extra_round, "case-order", f"arm-order-{number}", repetition=number + 3)
         exports = []
         for number in range(2):
             packet_directory = Path(self.temporary_directory.name) / f"packet-{number}"
@@ -805,10 +785,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
             exports.append(
                 (
                     [record["round_code"] for record in packet["rounds"]],
-                    [
-                        key["rounds"][record["round_code"]]["path"]
-                        for record in packet["rounds"]
-                    ],
+                    [key["rounds"][record["round_code"]]["path"] for record in packet["rounds"]],
                 )
             )
         # #when the adjudicator reads records without opening the sealed keys
@@ -837,21 +814,13 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         second_packet = self.load(second_packet_directory / "packet.json")
         first_key = self.load(first_key_path)
         second_key = self.load(second_key_path)
-        first_round_codes = {
-            round_record["round_code"] for round_record in first_packet["rounds"]
-        }
-        second_round_codes = {
-            round_record["round_code"] for round_record in second_packet["rounds"]
-        }
+        first_round_codes = {round_record["round_code"] for round_record in first_packet["rounds"]}
+        second_round_codes = {round_record["round_code"] for round_record in second_packet["rounds"]}
         first_finding_codes = {
-            finding["finding_code"]
-            for round_record in first_packet["rounds"]
-            for finding in round_record.get("findings", [])
+            finding["finding_code"] for round_record in first_packet["rounds"] for finding in round_record.get("findings", [])
         }
         second_finding_codes = {
-            finding["finding_code"]
-            for round_record in second_packet["rounds"]
-            for finding in round_record.get("findings", [])
+            finding["finding_code"] for round_record in second_packet["rounds"] for finding in round_record.get("findings", [])
         }
         identifying_strings = [
             "arm-cobalt",
@@ -919,23 +888,17 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         )
         self.assertFalse(first_round_codes & second_round_codes)
         self.assertFalse(first_finding_codes & second_finding_codes)
-        self.assertEqual(
-            len({code[:8] for code in first_round_codes}), len(first_round_codes)
-        )
+        self.assertEqual(len({code[:8] for code in first_round_codes}), len(first_round_codes))
 
     def test_export_blind_rejects_a_packet_or_key_that_already_exists(self):
         # #given a packet directory and a key file with sentinel contents
         self.configure_blind_export_archive()
-        existing_packet_directory = (
-            Path(self.temporary_directory.name) / "existing-packet"
-        )
+        existing_packet_directory = Path(self.temporary_directory.name) / "existing-packet"
         existing_packet_directory.mkdir()
         packet_sentinel = existing_packet_directory / "sentinel.txt"
         packet_sentinel.write_text("do not replace\n", encoding="utf-8")
         packet_key_path = Path(self.temporary_directory.name) / "packet-key.json"
-        existing_key_packet_directory = (
-            Path(self.temporary_directory.name) / "new-packet"
-        )
+        existing_key_packet_directory = Path(self.temporary_directory.name) / "new-packet"
         existing_key_path = Path(self.temporary_directory.name) / "existing-key.json"
         existing_key_path.write_text("do not replace\n", encoding="utf-8")
         packet_result = self.export_blind(existing_packet_directory, packet_key_path)
@@ -982,9 +945,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
     def test_export_blind_marks_invalid_events_as_an_unreadable_round(self):
         # #given a round with valid findings and one malformed event line
         self.configure_blind_export_archive()
-        (self.real / "events.jsonl").write_text(
-            '{"kind": "dropped", "findings": []}\nnot json\n', encoding="utf-8"
-        )
+        (self.real / "events.jsonl").write_text('{"kind": "dropped", "findings": []}\nnot json\n', encoding="utf-8")
         packet_directory = Path(self.temporary_directory.name) / "packet"
         key_path = Path(self.temporary_directory.name) / "sealed-key.json"
         result = self.export_blind(packet_directory, key_path)
@@ -1066,11 +1027,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         key = self.load(key_path)
         # #when the adjudicator receives the projected round
         normalized = self.normalize_blind_packet(packet, key)
-        real_round = next(
-            record
-            for record in normalized
-            if record["round"]["path"] == "real-round/01-real"
-        )
+        real_round = next(record for record in normalized if record["round"]["path"] == "real-round/01-real")
         findings = {finding["id"]: finding for finding in real_round["findings"]}
         final_finding_ids = (
             "bugs+impl-codex-5",
@@ -1078,10 +1035,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
             "bugs+impl-codex-7",
         )
         observed = (
-            {
-                identifier: (finding["stage_fate"], finding["verdict"])
-                for identifier, finding in findings.items()
-            },
+            {identifier: (finding["stage_fate"], finding["verdict"]) for identifier, finding in findings.items()},
             {
                 identifier: tuple(
                     findings[identifier][field]
@@ -1155,11 +1109,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         # #given found text cites local identifiers and companion text cites a foreign finding identifier
         self.configure_blind_export_archive()
         found = self.load(self.real / "stages/1-found.json")
-        target = next(
-            finding
-            for finding in found["findings"]
-            if finding["id"] == "bugs+impl-codex-2"
-        )
+        target = next(finding for finding in found["findings"] if finding["id"] == "bugs+impl-codex-2")
         raw_ids = ("adversarial-claude-1", "bugs+impl-codex-2", "adversarial-claude-3")
         agent_names = ("adversarial-claude", "bugs+impl-codex")
         target["title"] = "Title cites " + " and ".join(raw_ids + agent_names) + "."
@@ -1178,11 +1128,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         # #when the adjudicator opens packet text and the operator opens the sealed key
         finding_codes = {
             raw_id: next(
-                (
-                    code
-                    for code, identifier in key["findings"].items()
-                    if identifier == raw_id
-                ),
+                (code for code, identifier in key["findings"].items() if identifier == raw_id),
                 f"<missing-{raw_id}>",
             )
             for raw_id in raw_ids
@@ -1192,8 +1138,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
                 (
                     token
                     for token, entry in key.get("agents", {}).items()
-                    if (entry.get("name") if isinstance(entry, dict) else entry)
-                    == agent_name
+                    if (entry.get("name") if isinstance(entry, dict) else entry) == agent_name
                 ),
                 f"<missing-{agent_name}>",
             )
@@ -1208,8 +1153,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         companion_record = next(
             round_record
             for round_record in packet["rounds"]
-            if key["rounds"][round_record["round_code"]]["path"]
-            == "companion-round/01-companion"
+            if key["rounds"][round_record["round_code"]]["path"] == "companion-round/01-companion"
         )
         companion_body = companion_record["findings"][0]["body"]
         references = key.get("references", {})
@@ -1222,11 +1166,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
                 "text": "bugs+impl-codex-2",
             }
         ]
-        reference_token = (
-            reference_tokens[0]
-            if len(reference_tokens) == 1
-            else "<missing-foreign-reference>"
-        )
+        reference_token = reference_tokens[0] if len(reference_tokens) == 1 else "<missing-foreign-reference>"
         packet_text = (packet_directory / "packet.json").read_text(encoding="utf-8")
         expected_text = {
             field: f"{prefix} cites "
@@ -1239,18 +1179,11 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
             + "."
             for field, prefix in (("title", "Title"), ("body", "Body"), ("fix", "Fix"))
         }
-        agent_key_names = {
-            token: entry.get("name") if isinstance(entry, dict) else entry
-            for token, entry in key.get("agents", {}).items()
-        }
+        agent_key_names = {token: entry.get("name") if isinstance(entry, dict) else entry for token, entry in key.get("agents", {}).items()}
         observed = (
             {field: projected[field] for field in expected_text},
             agent_key_names,
-            [
-                identifier
-                for identifier in (*raw_ids, *agent_names)
-                if identifier in packet_text
-            ],
+            [identifier for identifier in (*raw_ids, *agent_names) if identifier in packet_text],
             companion_body,
             references,
             reference_token != finding_codes["bugs+impl-codex-2"],
@@ -1282,9 +1215,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         real_final["findings"][0]["body"] = "Real cites bugs+impl-codex."
         self.save(self.real / "findings.json", real_final)
         companion_final = self.load(self.companion / "findings.json")
-        companion_final["findings"][0]["body"] = (
-            "Companion cites bugs+impl-codex and adversarial-claude."
-        )
+        companion_final["findings"][0]["body"] = "Companion cites bugs+impl-codex and adversarial-claude."
         self.save(self.companion / "findings.json", companion_final)
         packet_directory = Path(self.temporary_directory.name) / "packet"
         key_path = Path(self.temporary_directory.name) / "sealed-key.json"
@@ -1294,22 +1225,13 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         key = self.load(key_path)
         # #when the adjudicator reads both rounds and the operator opens their sealed agent entries
         round_records = {
-            key["rounds"][record["round_code"]]["path"]: record
-            for record in packet["rounds"]
-            if record["state"] == "complete"
+            key["rounds"][record["round_code"]]["path"]: record for record in packet["rounds"] if record["state"] == "complete"
         }
         real_record = round_records["real-round/01-real"]
         companion_record = round_records["companion-round/01-companion"]
-        real_shared_token = (
-            real_record["findings"][0]["body"]
-            .removeprefix("Real cites ")
-            .removesuffix(".")
-        )
+        real_shared_token = real_record["findings"][0]["body"].removeprefix("Real cites ").removesuffix(".")
         companion_shared_token, companion_external_token = (
-            companion_record["findings"][0]["body"]
-            .removeprefix("Companion cites ")
-            .removesuffix(".")
-            .split(" and ")
+            companion_record["findings"][0]["body"].removeprefix("Companion cites ").removesuffix(".").split(" and ")
         )
         expected_agents = {
             real_shared_token: {
@@ -1329,11 +1251,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         observed = (
             real_shared_token != companion_shared_token,
             key.get("agents", {}),
-            [
-                name
-                for name in ("bugs+impl-codex", "adversarial-claude")
-                if name in packet_text
-            ],
+            [name for name in ("bugs+impl-codex", "adversarial-claude") if name in packet_text],
         )
         # #then each round's token is unique and the key records its owning round and source name
         self.assertEqual(observed, (True, expected_agents, []))
@@ -1344,11 +1262,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         task_name = "case-alpha-arm-cobalt-1"
         self.real = self.real.parent.rename(self.archive / task_name) / self.real.name
         found = self.load(self.real / "stages/1-found.json")
-        target = next(
-            finding
-            for finding in found["findings"]
-            if finding["id"] == "bugs+impl-codex-2"
-        )
+        target = next(finding for finding in found["findings"] if finding["id"] == "bugs+impl-codex-2")
         target.update(
             file="src/file.py",
             title="See [adversarial-claude-1](src/file.py)",
@@ -1370,23 +1284,12 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         key = self.load(key_path)
         # #when the adjudicator receives the placeholder-redacted record and the operator opens its key
         real_record = next(
-            record
-            for record in packet["rounds"]
-            if key["rounds"][record["round_code"]]["path"]
-            == "case-alpha-arm-cobalt-1/01-real"
+            record for record in packet["rounds"] if key["rounds"][record["round_code"]]["path"] == "case-alpha-arm-cobalt-1/01-real"
         )
         round_code = real_record["round_code"]
-        agent_tokens = {
-            entry["name"]: token
-            for token, entry in key["agents"].items()
-            if entry["round_code"] == round_code
-        }
+        agent_tokens = {entry["name"]: token for token, entry in key["agents"].items() if entry["round_code"] == round_code}
         finding_codes = {
-            raw_id: next(
-                code
-                for code, identifier in key["findings"].items()
-                if identifier == raw_id
-            )
+            raw_id: next(code for code, identifier in key["findings"].items() if identifier == raw_id)
             for raw_id in ("adversarial-claude-1", "bugs+impl-codex-2")
         }
         projected = next(
@@ -1407,10 +1310,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
             str(self.archive),
         )
         observed = (
-            tuple(
-                projected[field]
-                for field in ("file", "title", "body", "fix", "verdict")
-            ),
+            tuple(projected[field] for field in ("file", "title", "body", "fix", "verdict")),
             [identifier for identifier in identifiers if identifier in packet_text],
         )
         # #then archive identity becomes shared placeholders while finding and agent identities stay opaque
@@ -1441,14 +1341,10 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         )
         for task_name, arm, round_directory in rounds:
             task_directory = round_directory.parent.rename(self.archive / task_name)
-            round_directory = (task_directory / round_directory.name).rename(
-                task_directory / "01-bench"
-            )
+            round_directory = (task_directory / round_directory.name).rename(task_directory / "01-bench")
             self.bench(round_directory, "case-identical", arm)
             final = self.load(round_directory / "findings.json")
-            final["findings"][0]["body"] = (
-                f"The lean helper has mixed line endings. See tasks/{task_name}/01-bench/input/goal.md."
-            )
+            final["findings"][0]["body"] = f"The lean helper has mixed line endings. See tasks/{task_name}/01-bench/input/goal.md."
             self.save(round_directory / "findings.json", final)
         packet_directory = Path(self.temporary_directory.name) / "packet"
         key_path = Path(self.temporary_directory.name) / "sealed-key.json"
@@ -1458,9 +1354,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         key = self.load(key_path)
         # #when the adjudicator reads each matching finding without its sealed key
         bodies = {
-            key["rounds"][round_record["round_code"]]["path"]: round_record["findings"][
-                0
-            ]["body"]
+            key["rounds"][round_record["round_code"]]["path"]: round_record["findings"][0]["body"]
             for round_record in packet["rounds"]
             if round_record["state"] == "complete"
         }
@@ -1468,12 +1362,8 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         self.assertEqual(
             bodies,
             {
-                "case-identical-lean-1/01-bench": (
-                    "The [arm] helper has [arm] line endings. See tasks/[round]/input/goal.md."
-                ),
-                "case-identical-mixed-1/01-bench": (
-                    "The [arm] helper has [arm] line endings. See tasks/[round]/input/goal.md."
-                ),
+                "case-identical-lean-1/01-bench": ("The [arm] helper has [arm] line endings. See tasks/[round]/input/goal.md."),
+                "case-identical-mixed-1/01-bench": ("The [arm] helper has [arm] line endings. See tasks/[round]/input/goal.md."),
             },
         )
 
@@ -1482,9 +1372,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         self.configure_blind_export_archive()
         task_name = "case-identical-lean-1"
         task_directory = self.real.parent.rename(self.archive / task_name)
-        self.real = (task_directory / self.real.name).rename(
-            task_directory / "01-bench"
-        )
+        self.real = (task_directory / self.real.name).rename(task_directory / "01-bench")
         self.bench(self.real, "case-identical", "lean")
         manifest = self.load(self.real / "manifest.json")
         manifest["agents"] = [{"name": "lean"}]
@@ -1494,10 +1382,7 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
             "minor",
             [],
             "confirmed",
-            body=(
-                "Evidence in tasks/case-identical-lean-1/01-bench/stages/1-found.json "
-                "and task case-identical-lean-1; see lean-1."
-            ),
+            body=("Evidence in tasks/case-identical-lean-1/01-bench/stages/1-found.json and task case-identical-lean-1; see lean-1."),
         )
         for name in ("1-found", "2-synthesized", "3-verified", "final"):
             self.stage(self.real, name, [finding])
@@ -1509,16 +1394,9 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         key = self.load(key_path)
         # #when the adjudicator reads a task name containing a finding reference
         round_record = next(
-            record
-            for record in packet["rounds"]
-            if key["rounds"][record["round_code"]]["path"]
-            == "case-identical-lean-1/01-bench"
+            record for record in packet["rounds"] if key["rounds"][record["round_code"]]["path"] == "case-identical-lean-1/01-bench"
         )
-        finding_code = next(
-            code
-            for code, identifier in key["findings"].items()
-            if identifier == "lean-1"
-        )
+        finding_code = next(code for code, identifier in key["findings"].items() if identifier == "lean-1")
         body = round_record["findings"][0]["body"]
         packet_text = (packet_directory / "packet.json").read_text(encoding="utf-8")
         # #then the whole task is opaque before its arm-named finding reference
@@ -1539,19 +1417,11 @@ class RevmuxBenchmarkAnalysisTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         packet = self.load(packet_directory / "packet.json")
         # #when a maintainer inspects the public packet schema
-        complete = next(
-            record for record in packet["rounds"] if record["state"] == "complete"
-        )
+        complete = next(record for record in packet["rounds"] if record["state"] == "complete")
         observed = (
             set(packet),
             {
-                state: set(
-                    next(
-                        record
-                        for record in packet["rounds"]
-                        if record["state"] == state
-                    )
-                )
+                state: set(next(record for record in packet["rounds"] if record["state"] == state))
                 for state in ("complete", "unreadable", "unidentified")
             },
             set(complete["findings"][0]),

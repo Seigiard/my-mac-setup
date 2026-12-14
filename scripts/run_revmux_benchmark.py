@@ -12,9 +12,7 @@ from pathlib import Path
 
 
 def command(arguments, *, cwd=None):
-    result = subprocess.run(
-        arguments, cwd=cwd, check=True, capture_output=True, text=True
-    )
+    result = subprocess.run(arguments, cwd=cwd, check=True, capture_output=True, text=True)
     return result.stdout
 
 
@@ -55,28 +53,15 @@ def main():
     # archive paths so stand-ins and real revmux receive the same location.
     operator_cwd = Path(str(Path.cwd()).replace("/private/var/", "/var/", 1))
     args.case = (operator_cwd / args.case) if not args.case.is_absolute() else args.case
-    args.tasks_dir = (
-        (operator_cwd / args.tasks_dir)
-        if not args.tasks_dir.is_absolute()
-        else args.tasks_dir
-    )
-    args.revmux = (
-        (operator_cwd / args.revmux)
-        if os.sep in str(args.revmux) and not Path(args.revmux).is_absolute()
-        else args.revmux
-    )
+    args.tasks_dir = (operator_cwd / args.tasks_dir) if not args.tasks_dir.is_absolute() else args.tasks_dir
+    args.revmux = (operator_cwd / args.revmux) if os.sep in str(args.revmux) and not Path(args.revmux).is_absolute() else args.revmux
     case = json.loads(args.case.read_text(encoding="utf-8"))
     repository = Path(case["repository"])
     if not repository.is_absolute():
         repository = (operator_cwd / repository).resolve()
 
-    task_names = [
-        f"{case['id']}-{args.arm}-{repetition}"
-        for repetition in range(1, args.repetitions + 1)
-    ]
-    existing = [
-        args.tasks_dir / task for task in task_names if (args.tasks_dir / task).exists()
-    ]
+    task_names = [f"{case['id']}-{args.arm}-{repetition}" for repetition in range(1, args.repetitions + 1)]
+    existing = [args.tasks_dir / task for task in task_names if (args.tasks_dir / task).exists()]
     if existing:
         for path in existing:
             print(f"benchmark task already exists: {path}", file=sys.stderr)
@@ -155,9 +140,7 @@ def main():
                     base,
                 ]
             )
-            command(
-                ["git", "-C", str(worktree), "checkout", "--quiet", "--detach", head]
-            )
+            command(["git", "-C", str(worktree), "checkout", "--quiet", "--detach", head])
             run = subprocess.run(
                 [
                     args.revmux,

@@ -5,6 +5,10 @@
 # the repository's own floor is 3.10.
 target-version = "py310"
 
+# The width home/dot_editorconfig sets for every file, and .oxfmtrc.json for
+# JavaScript and TypeScript.
+line-length = 140
+
 extend-exclude = [
   # Code recorded as review-benchmark input, kept byte for byte.
   "docs/benchmarks",

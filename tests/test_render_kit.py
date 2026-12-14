@@ -35,9 +35,7 @@ class LocalImages(unittest.TestCase):
     def test_local_image_is_inlined_as_a_data_uri(self):
         # #given a draft whose frame points at a file beside it
         draft = self.dir / "page.html"
-        draft.write_text(
-            '<figure><img src="frames/one.gif" alt="one"></figure>', encoding="utf-8"
-        )
+        draft.write_text('<figure><img src="frames/one.gif" alt="one"></figure>', encoding="utf-8")
         # #when
         result = assemble(draft)
         # #then
@@ -49,10 +47,7 @@ class LocalImages(unittest.TestCase):
 
     def test_remote_and_data_sources_stay_as_written(self):
         # #given
-        html = (
-            '<img src="https://example.com/a.png">'
-            '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">'
-        )
+        html = '<img src="https://example.com/a.png"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">'
         draft = self.dir / "page.html"
         draft.write_text(html, encoding="utf-8")
         # #when
@@ -103,9 +98,7 @@ class LocalImages(unittest.TestCase):
     def test_missing_image_stops_the_run(self):
         # #given a frame whose file was never captured, next to one that was
         draft = self.dir / "page.html"
-        draft.write_text(
-            '<img src="frames/one.gif"><img src="frames/two.png">', encoding="utf-8"
-        )
+        draft.write_text('<img src="frames/one.gif"><img src="frames/two.png">', encoding="utf-8")
         out = self.dir / "built.html"
         # #when
         result = subprocess.run(
@@ -125,8 +118,7 @@ class ShippedPages(unittest.TestCase):
 
     PAGES = (
         KIT / "gallery.html",
-        ROOT
-        / "home/private_dot_agents/skills/explain-diff-html/references/template.html",
+        ROOT / "home/private_dot_agents/skills/explain-diff-html/references/template.html",
     )
 
     def test_each_page_assembles_with_every_marker_replaced(self):
@@ -144,14 +136,10 @@ class ShippedPages(unittest.TestCase):
                         part,
                     )
                 meta_tags = [
-                    tag
-                    for tag in re.findall(r"<meta\b[^>]*>", result.stdout)
-                    if re.search(r"\bname=(?:\"kit-build\"|'kit-build')", tag)
+                    tag for tag in re.findall(r"<meta\b[^>]*>", result.stdout) if re.search(r"\bname=(?:\"kit-build\"|'kit-build')", tag)
                 ]
                 self.assertEqual(len(meta_tags), 1)
-                content = re.search(
-                    r"\bcontent=(?:\"([^\"]*)\"|'([^']*)')", meta_tags[0]
-                )
+                content = re.search(r"\bcontent=(?:\"([^\"]*)\"|'([^']*)')", meta_tags[0])
                 self.assertIsNotNone(content)
                 self.assertEqual(
                     next(value for value in content.groups() if value is not None),
@@ -176,11 +164,7 @@ class KitBuild(unittest.TestCase):
         result = assemble(draft)
         # #then
         self.assertEqual(result.returncode, 0, result.stderr)
-        meta_tags = [
-            tag
-            for tag in re.findall(r"<meta\b[^>]*>", result.stdout)
-            if re.search(r"\bname=(?:\"kit-build\"|'kit-build')", tag)
-        ]
+        meta_tags = [tag for tag in re.findall(r"<meta\b[^>]*>", result.stdout) if re.search(r"\bname=(?:\"kit-build\"|'kit-build')", tag)]
         self.assertEqual(len(meta_tags), 1)
         content = re.search(r"\bcontent=(?:\"([^\"]*)\"|'([^']*)')", meta_tags[0])
         self.assertIsNotNone(content)
@@ -227,8 +211,7 @@ class RepeatedHeadings(unittest.TestCase):
         # #given two sections that each carry an "Evidence" heading without an id
         draft = self.dir / "page.html"
         draft.write_text(
-            "<body><h2 id=a>A</h2><h3>Evidence</h3><p>x</p>"
-            "<h2 id=b>B</h2><h3> Evidence </h3><p>y</p></body>",
+            "<body><h2 id=a>A</h2><h3>Evidence</h3><p>x</p><h2 id=b>B</h2><h3> Evidence </h3><p>y</p></body>",
             encoding="utf-8",
         )
         # #when
@@ -244,8 +227,7 @@ class RepeatedHeadings(unittest.TestCase):
         # #given the same headings, each with its own id
         draft = self.dir / "page.html"
         draft.write_text(
-            "<body><h2 id=a>A</h2><h3 id=a-evidence>Evidence</h3><p>x</p>"
-            "<h2 id=b>B</h2><h3 id=b-evidence>Evidence</h3><p>y</p></body>",
+            "<body><h2 id=a>A</h2><h3 id=a-evidence>Evidence</h3><p>x</p><h2 id=b>B</h2><h3 id=b-evidence>Evidence</h3><p>y</p></body>",
             encoding="utf-8",
         )
         # #when

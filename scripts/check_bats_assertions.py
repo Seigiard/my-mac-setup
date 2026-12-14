@@ -13,9 +13,7 @@ CONTROL_FLOW = {"if": "then", "elif": "then", "while": "do", "until": "do"}
 
 def shell_word_at(line, index, word):
     end = index + len(word)
-    return line.startswith(word, index) and (
-        end == len(line) or line[end].isspace() or line[end] == ";"
-    )
+    return line.startswith(word, index) and (end == len(line) or line[end].isspace() or line[end] == ";")
 
 
 def line_state_after(line, state=None, arithmetic_depth=0):
@@ -48,9 +46,7 @@ def line_state_after(line, state=None, arithmetic_depth=0):
         elif character == "<" and not arithmetic_depth:
             match = HEREDOC.match(line, index)
             if match:
-                heredocs.append(
-                    (match.group("delimiter"), bool(match.group("strip_tabs")))
-                )
+                heredocs.append((match.group("delimiter"), bool(match.group("strip_tabs"))))
                 index = match.end() - 1
         elif character in ("'", '"'):
             state = character
@@ -82,19 +78,11 @@ def conditional_command(line, start=0):
             break
         elif character in ("'", '"'):
             state = character
-        elif (
-            command_start
-            and control_terminator
-            and shell_word_at(line, index, control_terminator)
-        ):
+        elif command_start and control_terminator and shell_word_at(line, index, control_terminator):
             index += len(control_terminator) - 1
             control_terminator = None
-        elif command_start and any(
-            shell_word_at(line, index, word) for word in CONTROL_FLOW
-        ):
-            word = next(
-                word for word in CONTROL_FLOW if shell_word_at(line, index, word)
-            )
+        elif command_start and any(shell_word_at(line, index, word) for word in CONTROL_FLOW):
+            word = next(word for word in CONTROL_FLOW if shell_word_at(line, index, word))
             control_terminator = CONTROL_FLOW[word]
             index += len(word) - 1
         elif line.startswith("$((", index):
@@ -170,9 +158,7 @@ def find_violations(path):
             continue
 
         if quote_state:
-            quote_state, arithmetic_depth, _ = line_state_after(
-                line, quote_state, arithmetic_depth
-            )
+            quote_state, arithmetic_depth, _ = line_state_after(line, quote_state, arithmetic_depth)
             index += 1
             continue
 
@@ -184,14 +170,10 @@ def find_violations(path):
             conditional_line = scan_line
             command_end = scan_line
             condition_quote = None
-            closing_column, condition_quote = unquoted_closing(
-                lines[command_end], start_column + len(opening), closing
-            )
+            closing_column, condition_quote = unquoted_closing(lines[command_end], start_column + len(opening), closing)
             while closing_column < 0 and command_end + 1 < len(lines):
                 command_end += 1
-                closing_column, condition_quote = unquoted_closing(
-                    lines[command_end], 0, closing, condition_quote
-                )
+                closing_column, condition_quote = unquoted_closing(lines[command_end], 0, closing, condition_quote)
 
             tail = ""
             if closing_column >= 0:
@@ -210,15 +192,11 @@ def find_violations(path):
 
         if command_end > index:
             for command_line in lines[index : command_end + 1]:
-                quote_state, arithmetic_depth, found_heredocs = line_state_after(
-                    command_line, quote_state, arithmetic_depth
-                )
+                quote_state, arithmetic_depth, found_heredocs = line_state_after(command_line, quote_state, arithmetic_depth)
                 heredocs.extend(found_heredocs)
             index = command_end
         else:
-            quote_state, arithmetic_depth, found_heredocs = line_state_after(
-                line, quote_state, arithmetic_depth
-            )
+            quote_state, arithmetic_depth, found_heredocs = line_state_after(line, quote_state, arithmetic_depth)
             heredocs.extend(found_heredocs)
 
         index += 1
@@ -248,10 +226,7 @@ def main(argv):
     violations = []
     for path in scanned_files(tests_dir):
         for line_number, opening, closing in find_violations(path):
-            violations.append(
-                f"{path}:{line_number}: bare {opening}...{closing} requires "
-                "explicit status handling"
-            )
+            violations.append(f"{path}:{line_number}: bare {opening}...{closing} requires explicit status handling")
 
     if violations:
         print("\n".join(violations))

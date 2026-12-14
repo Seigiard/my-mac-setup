@@ -241,22 +241,16 @@ def simplify_path(path: str) -> str:
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Aggregate Claude Code sessions for a day"
-    )
+    parser = argparse.ArgumentParser(description="Aggregate Claude Code sessions for a day")
     parser.add_argument(
         "date",
         nargs="?",
         default=datetime.now().strftime("%Y-%m-%d"),
         help="Date in YYYY-MM-DD format (default: today)",
     )
-    parser.add_argument(
-        "--project", "-p", help="Filter to project containing this string"
-    )
+    parser.add_argument("--project", "-p", help="Filter to project containing this string")
     parser.add_argument("--json", "-j", action="store_true", help="Output as JSON")
-    parser.add_argument(
-        "--verbose", "-v", action="store_true", help="Show more details"
-    )
+    parser.add_argument("--verbose", "-v", action="store_true", help="Show more details")
 
     args = parser.parse_args()
     target_date = args.date
@@ -328,9 +322,7 @@ def main():
 
         for s in sessions:
             time_range = f"{format_time(s.get('first_timestamp'))}–{format_time(s.get('last_timestamp'))}"
-            duration = format_duration(
-                s.get("first_timestamp"), s.get("last_timestamp")
-            )
+            duration = format_duration(s.get("first_timestamp"), s.get("last_timestamp"))
 
             print(f"  [{time_range}] ({duration}) {s.get('session_type')}")
             print(f"    {s.get('message_count')} msgs, {s.get('tool_calls')} tools")

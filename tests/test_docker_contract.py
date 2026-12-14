@@ -44,9 +44,7 @@ FIXTURE_REFERENCE = re.compile(r'\benv\s+"(MMS_CHEZMOI_FIXTURE_[A-Z0-9_]+)"')
 def inventory_fixture_rows(inventory_path=INVENTORY):
     """Return every inventory source and the fixtures it declares."""
     rows = {}
-    for line_number, line in enumerate(
-        inventory_path.read_text(encoding="utf-8").splitlines(), 1
-    ):
+    for line_number, line in enumerate(inventory_path.read_text(encoding="utf-8").splitlines(), 1):
         if not line or line.startswith("#"):
             continue
         fields = line.split("\t")
@@ -67,11 +65,7 @@ def inventory_fixtures(inventory_path=INVENTORY):
 
 
 def fixture_references(source_path):
-    return set(
-        FIXTURE_REFERENCE.findall(
-            source_path.read_text(encoding="utf-8", errors="ignore")
-        )
-    )
+    return set(FIXTURE_REFERENCE.findall(source_path.read_text(encoding="utf-8", errors="ignore")))
 
 
 def assert_fixture_inventory_matches_templates(inventory_path, repository_root):
@@ -81,9 +75,7 @@ def assert_fixture_inventory_matches_templates(inventory_path, repository_root):
     for source, declared_fixtures in rows.items():
         referenced_fixtures = fixture_references(repository_root / source)
         if declared_fixtures != referenced_fixtures:
-            errors.append(
-                f"{source} declares {sorted(declared_fixtures)} but references {sorted(referenced_fixtures)}"
-            )
+            errors.append(f"{source} declares {sorted(declared_fixtures)} but references {sorted(referenced_fixtures)}")
 
     home = repository_root / "home"
     for source_path in home.rglob("*"):
@@ -92,9 +84,7 @@ def assert_fixture_inventory_matches_templates(inventory_path, repository_root):
         referenced_fixtures = fixture_references(source_path)
         source = source_path.relative_to(repository_root).as_posix()
         if referenced_fixtures and source not in rows:
-            errors.append(
-                f"{source} references {sorted(referenced_fixtures)} but is not registered in the inventory"
-            )
+            errors.append(f"{source} references {sorted(referenced_fixtures)} but is not registered in the inventory")
 
     if errors:
         raise AssertionError("\n".join(errors))
@@ -111,13 +101,9 @@ class TestDockerContract(unittest.TestCase):
         # exactly that set. An empty parse would leave the canary loops below
         # vacuously green, so an empty set fails too.
         if not FIXTURE_CANARIES or set(FIXTURE_CANARIES) != inventory_fixtures():
-            raise AssertionError(
-                "common.bash canaries must match the inventory's required fixtures"
-            )
+            raise AssertionError("common.bash canaries must match the inventory's required fixtures")
 
-    def write_fixture_inventory_tree(
-        self, root, zshenv_fixtures, inventory_rows, extra_sources=None
-    ):
+    def write_fixture_inventory_tree(self, root, zshenv_fixtures, inventory_rows, extra_sources=None):
         home = root / "home"
         zshenv = home / "dot_zshenv.tmpl"
         zshenv.parent.mkdir(parents=True)
@@ -140,9 +126,7 @@ class TestDockerContract(unittest.TestCase):
         inventory = root / "inventory.tsv"
         inventory.write_text(
             "".join(
-                "{}\t~/.ignored\tsecret-template\tomit\t{}\n".format(
-                    source, ",".join(fixtures) if fixtures else "-"
-                )
+                "{}\t~/.ignored\tsecret-template\tomit\t{}\n".format(source, ",".join(fixtures) if fixtures else "-")
                 for source, fixtures in inventory_rows.items()
             ),
             encoding="utf-8",
@@ -153,22 +137,16 @@ class TestDockerContract(unittest.TestCase):
         # given the repository's template references and inventory declaration
         # when their sets are compared at the full-fixture boundary
         # then every listed fixture is read by exactly its registered template
-        self.assertIsNone(
-            assert_fixture_inventory_matches_templates(INVENTORY, REPOSITORY)
-        )
+        self.assertIsNone(assert_fixture_inventory_matches_templates(INVENTORY, REPOSITORY))
 
     def test_fixture_inventory_accepts_a_matching_fixture_tree(self):
         fixtures = ("MMS_CHEZMOI_FIXTURE_A", "MMS_CHEZMOI_FIXTURE_B")
         with tempfile.TemporaryDirectory() as tmp:
             # given a template and its inventory row with the same fixtures
-            inventory = self.write_fixture_inventory_tree(
-                Path(tmp), fixtures, {"home/dot_zshenv.tmpl": fixtures}
-            )
+            inventory = self.write_fixture_inventory_tree(Path(tmp), fixtures, {"home/dot_zshenv.tmpl": fixtures})
             # when the template references are compared to the row
             # then the valid control has no drift
-            self.assertIsNone(
-                assert_fixture_inventory_matches_templates(inventory, Path(tmp))
-            )
+            self.assertIsNone(assert_fixture_inventory_matches_templates(inventory, Path(tmp)))
 
     def test_fixture_inventory_rejects_a_fixture_set_swap(self):
         fixtures = ("MMS_CHEZMOI_FIXTURE_A", "MMS_CHEZMOI_FIXTURE_B")
@@ -179,9 +157,7 @@ class TestDockerContract(unittest.TestCase):
                 fixtures,
                 {
                     "home/dot_zshenv.tmpl": ("MMS_CHEZMOI_FIXTURE_A",),
-                    "home/private_dot_config/secrets/unused": (
-                        "MMS_CHEZMOI_FIXTURE_B",
-                    ),
+                    "home/private_dot_config/secrets/unused": ("MMS_CHEZMOI_FIXTURE_B",),
                 },
             )
             # when the total fixture count remains unchanged
@@ -233,9 +209,7 @@ class TestDockerContract(unittest.TestCase):
             )
             # when all home templates are checked
             # then the unregistered source is named
-            with self.assertRaisesRegex(
-                AssertionError, r"home/private_dot_config/unregistered\.tmpl"
-            ):
+            with self.assertRaisesRegex(AssertionError, r"home/private_dot_config/unregistered\.tmpl"):
                 assert_fixture_inventory_matches_templates(inventory, Path(tmp))
 
     def service_names(self):
@@ -275,9 +249,7 @@ class TestDockerContract(unittest.TestCase):
         # The copied Makefile is the real producer, so this proves the public
         # target still discovers and executes repository Python tests.
         with tempfile.TemporaryDirectory() as tmp:
-            result = self.run_general_python_target(
-                Path(tmp), "        self.assertTrue(True)"
-            )
+            result = self.run_general_python_target(Path(tmp), "        self.assertTrue(True)")
 
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("general-contract-ran", result.stdout)
@@ -289,9 +261,7 @@ class TestDockerContract(unittest.TestCase):
         # that collects nothing, or a recipe that swallowed the exit code,
         # leaves the test above green on the marker alone.
         with tempfile.TemporaryDirectory() as tmp:
-            result = self.run_general_python_target(
-                Path(tmp), "        self.fail('general-contract-failed')"
-            )
+            result = self.run_general_python_target(Path(tmp), "        self.fail('general-contract-failed')")
 
         # make reports a failed recipe as exit 2.
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
@@ -300,9 +270,7 @@ class TestDockerContract(unittest.TestCase):
     def service_block(self, service_name):
         pattern = rf"^  {re.escape(service_name)}:\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\n|^\S|\Z)"
         match = re.search(pattern, self.compose, re.MULTILINE | re.DOTALL)
-        self.assertIsNotNone(
-            match, f"docker-compose.yml must define the {service_name} service"
-        )
+        self.assertIsNotNone(match, f"docker-compose.yml must define the {service_name} service")
         return match.group("body")
 
     def service_command_script(self, service):
@@ -316,15 +284,9 @@ class TestDockerContract(unittest.TestCase):
         return "\n".join(line[8:] for line in match.group("script").splitlines()) + "\n"
 
     def service_env(self, service):
-        block = re.search(
-            r"^    environment:\n(?P<body>(?:^      .*\n)+)", service, re.MULTILINE
-        )
+        block = re.search(r"^    environment:\n(?P<body>(?:^      .*\n)+)", service, re.MULTILINE)
         self.assertIsNotNone(block, "service must declare an environment block")
-        return dict(
-            re.findall(
-                r"^      - ([A-Za-z0-9_]+)=(.*)$", block.group("body"), re.MULTILINE
-            )
-        )
+        return dict(re.findall(r"^      - ([A-Za-z0-9_]+)=(.*)$", block.group("body"), re.MULTILINE))
 
     def service_build_args(self, service):
         block = re.search(
@@ -339,20 +301,12 @@ class TestDockerContract(unittest.TestCase):
             re.MULTILINE,
         )
         self.assertIsNotNone(args, "service build must declare args")
-        return dict(
-            re.findall(
-                r"^        ([A-Za-z0-9_]+):\s*(.*)$", args.group("body"), re.MULTILINE
-            )
-        )
+        return dict(re.findall(r"^        ([A-Za-z0-9_]+):\s*(.*)$", args.group("body"), re.MULTILINE))
 
     def service_volumes(self, service):
-        block = re.search(
-            r"^    volumes:\n(?P<body>(?:^      - .+\n)+)", service, re.MULTILINE
-        )
+        block = re.search(r"^    volumes:\n(?P<body>(?:^      - .+\n)+)", service, re.MULTILINE)
         self.assertIsNotNone(block, "service must declare volume mounts")
-        return re.findall(
-            r"^      - ([^:\n]+):([^:\n]+?)(?::ro)?$", block.group("body"), re.MULTILINE
-        )
+        return re.findall(r"^      - ([^:\n]+):([^:\n]+?)(?::ro)?$", block.group("body"), re.MULTILINE)
 
     def apply_service_names(self):
         names = [
@@ -373,9 +327,7 @@ class TestDockerContract(unittest.TestCase):
         # No compose-text check for idempotent_test.sh: its only matches in
         # docker-compose.yml are comments. Reachability is owned by
         # tests/test_post_apply_suite_contract.py.
-        target = re.search(
-            r"^test-ubuntu:.*\n\t(?P<command>.+)$", self.makefile, re.MULTILINE
-        )
+        target = re.search(r"^test-ubuntu:.*\n\t(?P<command>.+)$", self.makefile, re.MULTILINE)
         self.assertIsNotNone(target, "Makefile must define the test-ubuntu target")
         run = re.search(
             r"docker compose -f docker/docker-compose\.yml run\s+(?:-\S+\s+)*(?P<service>[a-zA-Z0-9_-]+)\s*$",
@@ -456,9 +408,7 @@ class TestDockerContract(unittest.TestCase):
         # The control for the assertion above: without the marker the helper
         # must not answer `run`, so a helper that answered `run` for every
         # environment could not make that assertion pass by accident.
-        self.assertEqual(
-            self.disposable_home_verdict({"MMS_DISPOSABLE_HOME": None}), "skip"
-        )
+        self.assertEqual(self.disposable_home_verdict({"MMS_DISPOSABLE_HOME": None}), "skip")
 
     def test_disposable_services_supply_the_complete_fixture_set(self):
         disposable = []
@@ -493,10 +443,7 @@ class TestDockerContract(unittest.TestCase):
         ),
         (
             "Apply dotfiles",
-            (
-                "tests/helpers/chezmoi-unattended --profile full-fixture -- apply "
-                "--source=./home --verbose"
-            ),
+            ("tests/helpers/chezmoi-unattended --profile full-fixture -- apply --source=./home --verbose"),
         ),
     )
 
@@ -514,15 +461,10 @@ class TestDockerContract(unittest.TestCase):
     def test_ci_apply_jobs_inherit_complete_fixtures_and_use_unsuppressed_launcher(
         self,
     ):
-        top_env = re.search(
-            r"^env:\n(?P<body>.*?)(?=^jobs:)", self.workflow, re.MULTILINE | re.DOTALL
-        )
+        top_env = re.search(r"^env:\n(?P<body>.*?)(?=^jobs:)", self.workflow, re.MULTILINE | re.DOTALL)
         self.assertIsNotNone(top_env, "workflow must declare top-level env")
         workflow_env = {
-            key: value.strip('"')
-            for key, value in re.findall(
-                r"^  ([A-Za-z0-9_]+):\s*(.+)$", top_env.group("body"), re.MULTILINE
-            )
+            key: value.strip('"') for key, value in re.findall(r"^  ([A-Za-z0-9_]+):\s*(.+)$", top_env.group("body"), re.MULTILINE)
         }
         self.assertEqual(workflow_env.get("MMS_CHEZMOI_UNATTENDED"), "1")
         for fixture, canary in FIXTURE_CANARIES.items():
@@ -647,9 +589,7 @@ class TestDockerContract(unittest.TestCase):
         self.populate_launcher_files(home / "tests")
         (home / "tests/lib").mkdir()
         template_marker = root / "template-tests-ran"
-        (home / "tests/lib/bashunit").write_text(
-            '#!/bin/sh\ntouch "$MMS_TEST_TEMPLATE_MARKER"\n'
-        )
+        (home / "tests/lib/bashunit").write_text('#!/bin/sh\ntouch "$MMS_TEST_TEMPLATE_MARKER"\n')
         (home / "tests/lib/bashunit").chmod(0o755)
 
         bin_dir = root / "bin"
@@ -691,9 +631,7 @@ class TestDockerContract(unittest.TestCase):
     def test_template_override_preflights_fixtures_before_init(self):
         missing_fixture = next(iter(FIXTURE_CANARIES))
         with tempfile.TemporaryDirectory() as tmp:
-            failed, calls, template_marker = self.run_template_override(
-                Path(tmp), {missing_fixture: None}
-            )
+            failed, calls, template_marker = self.run_template_override(Path(tmp), {missing_fixture: None})
             self.assertNotEqual(failed.returncode, 0)
             self.assertFalse(calls.exists(), failed.stdout + failed.stderr)
             self.assertFalse(template_marker.exists(), failed.stdout + failed.stderr)
@@ -734,9 +672,7 @@ class TestDockerContract(unittest.TestCase):
         (target / "helpers").mkdir()
         (target / "helpers" / "chezmoi-unattended").write_bytes(LAUNCHER.read_bytes())
         (target / "helpers" / "chezmoi-unattended").chmod(0o755)
-        (target / "helpers" / "chezmoi-unattended-targets.tsv").write_bytes(
-            INVENTORY.read_bytes()
-        )
+        (target / "helpers" / "chezmoi-unattended-targets.tsv").write_bytes(INVENTORY.read_bytes())
 
     def test_staging_lands_the_files_the_container_runs(self):
         # Sources are created where the declared volume mounts put them, so a
@@ -752,27 +688,21 @@ class TestDockerContract(unittest.TestCase):
                         break
                     staging_lines.append(line)
                 staging = "\n".join(staging_lines)
-                self.assertTrue(
-                    staging.strip(), "no staging commands found before the cd"
-                )
+                self.assertTrue(staging.strip(), "no staging commands found before the cd")
 
                 with tempfile.TemporaryDirectory() as tmp:
                     root = Path(tmp)
                     self.stage_service_volumes(
                         service,
                         root,
-                        overrides={
-                            "/home/testuser/tests": self.populate_launcher_files
-                        },
+                        overrides={"/home/testuser/tests": self.populate_launcher_files},
                     )
 
                     result = subprocess.run(
                         [
                             "bash",
                             "-c",
-                            staging.replace(
-                                "/home/testuser", str(root / "home/testuser")
-                            ),
+                            staging.replace("/home/testuser", str(root / "home/testuser")),
                         ],
                         capture_output=True,
                         text=True,
@@ -784,22 +714,12 @@ class TestDockerContract(unittest.TestCase):
                     # issue-tracker directory, so asserting its absence here
                     # could never go red; what remains is the positive half.
                     worktree = root / "home/testuser/worktree"
-                    self.assertTrue(
-                        (worktree / "scripts/check_bats_assertions.py").is_file()
-                    )
+                    self.assertTrue((worktree / "scripts/check_bats_assertions.py").is_file())
                     self.assertTrue((worktree / "Makefile").is_file())
-                    self.assertTrue(
-                        (worktree / "tests/helpers/chezmoi-unattended").is_file()
-                    )
-                    self.assertTrue(
-                        (
-                            worktree / "tests/helpers/chezmoi-unattended-targets.tsv"
-                        ).is_file()
-                    )
+                    self.assertTrue((worktree / "tests/helpers/chezmoi-unattended").is_file())
+                    self.assertTrue((worktree / "tests/helpers/chezmoi-unattended-targets.tsv").is_file())
 
-    def run_apply_service_script(
-        self, service, root, wrapper_exit_code, env_overrides=None, npm_exit_code=0
-    ):
+    def run_apply_service_script(self, service, root, wrapper_exit_code, env_overrides=None, npm_exit_code=0):
         """Run `service`'s complete command script (staging, chezmoi, both
         test gates) against a fake worktree at `root`, under a stubbed PATH.
 
@@ -842,11 +762,7 @@ class TestDockerContract(unittest.TestCase):
             (target / "lib").mkdir()
             (target / "lib" / "bashunit").write_text("#!/bin/sh\nexit 0\n")
             (target / "lib" / "bashunit").chmod(0o755)
-            (target / "run-post-apply.sh").write_text(
-                "#!/bin/sh\n"
-                'touch "$MMS_TEST_POST_APPLY_MARKER"\n'
-                f"exit {wrapper_exit_code}\n"
-            )
+            (target / "run-post-apply.sh").write_text(f'#!/bin/sh\ntouch "$MMS_TEST_POST_APPLY_MARKER"\nexit {wrapper_exit_code}\n')
             (target / "run-post-apply.sh").chmod(0o755)
 
         service_block = self.service_block(service)
@@ -897,9 +813,7 @@ class TestDockerContract(unittest.TestCase):
                 self.assertFalse(calls.exists(), failed.stdout + failed.stderr)
                 self.assertFalse(post_apply.exists(), failed.stdout + failed.stderr)
 
-                passed, calls, post_apply = self.run_apply_service_script(
-                    name, Path(tmp) / "control", wrapper_exit_code=0
-                )
+                passed, calls, post_apply = self.run_apply_service_script(name, Path(tmp) / "control", wrapper_exit_code=0)
                 self.assertEqual(passed.returncode, 0, passed.stderr)
                 self.assertTrue(calls.exists(), passed.stdout + passed.stderr)
                 self.assertTrue(post_apply.exists(), passed.stdout + passed.stderr)
@@ -915,9 +829,7 @@ class TestDockerContract(unittest.TestCase):
                 # "failing somehow" are different contracts, and 1 cannot
                 # tell them apart.
                 with tempfile.TemporaryDirectory() as tmp:
-                    failing, _, _ = self.run_apply_service_script(
-                        name, Path(tmp), wrapper_exit_code=7
-                    )
+                    failing, _, _ = self.run_apply_service_script(name, Path(tmp), wrapper_exit_code=7)
                 self.assertEqual(
                     failing.returncode,
                     7,
@@ -930,9 +842,7 @@ class TestDockerContract(unittest.TestCase):
                 # injected exit code, not by unrelated staging/setup noise
                 # that would fail regardless of run-post-apply.sh's result.
                 with tempfile.TemporaryDirectory() as tmp:
-                    passing, _, _ = self.run_apply_service_script(
-                        name, Path(tmp), wrapper_exit_code=0
-                    )
+                    passing, _, _ = self.run_apply_service_script(name, Path(tmp), wrapper_exit_code=0)
                 self.assertEqual(
                     passing.returncode,
                     0,
@@ -946,25 +856,17 @@ class TestDockerContract(unittest.TestCase):
                 # given an installer failure and an otherwise successful suite
                 with tempfile.TemporaryDirectory() as tmp:
                     # when the real service command script runs
-                    failed, _, post_apply = self.run_apply_service_script(
-                        name, Path(tmp), wrapper_exit_code=0, npm_exit_code=13
-                    )
+                    failed, _, post_apply = self.run_apply_service_script(name, Path(tmp), wrapper_exit_code=0, npm_exit_code=13)
                     # then installation status survives and the suite is not reached
-                    self.assertEqual(
-                        failed.returncode, 13, failed.stdout + failed.stderr
-                    )
+                    self.assertEqual(failed.returncode, 13, failed.stdout + failed.stderr)
                     self.assertFalse(post_apply.exists())
 
                 # given the same pipeline with installation succeeding
                 with tempfile.TemporaryDirectory() as tmp:
                     # when the real service command script runs
-                    passed, _, post_apply = self.run_apply_service_script(
-                        name, Path(tmp), wrapper_exit_code=0, npm_exit_code=0
-                    )
+                    passed, _, post_apply = self.run_apply_service_script(name, Path(tmp), wrapper_exit_code=0, npm_exit_code=0)
                     # then it reaches the suite and exits successfully
-                    self.assertEqual(
-                        passed.returncode, 0, passed.stdout + passed.stderr
-                    )
+                    self.assertEqual(passed.returncode, 0, passed.stdout + passed.stderr)
                     self.assertTrue(post_apply.exists())
 
     # A test that greps docker/Dockerfile.ubuntu for the COPY/ARG/render
@@ -999,9 +901,7 @@ class TestDockerContract(unittest.TestCase):
             env["MMS_BASHUNIT_BIN"] = str(stub)
             suite_dir = Path(tmp) / "suite"
             suite_dir.mkdir()
-            (suite_dir / "control_test.sh").write_text(
-                "#!/usr/bin/env bash\n# post-apply: 10 host-safe\n"
-            )
+            (suite_dir / "control_test.sh").write_text("#!/usr/bin/env bash\n# post-apply: 10 host-safe\n")
             env["MMS_BASHUNIT_SUITE_DIR"] = str(suite_dir)
             failing = subprocess.run(
                 [str(RUNNER), "host-safe"],

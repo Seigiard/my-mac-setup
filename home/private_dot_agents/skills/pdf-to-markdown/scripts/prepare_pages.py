@@ -20,9 +20,7 @@ def selected_pages(value, total):
     for part in value.split(","):
         ends = part.strip().split("-")
         if len(ends) not in (1, 2) or any(not end.isdigit() for end in ends):
-            raise ValueError(
-                "pages must be numbers or inclusive ranges, such as 1-4,20"
-            )
+            raise ValueError("pages must be numbers or inclusive ranges, such as 1-4,20")
         start, stop = int(ends[0]), int(ends[-1])
         if not 1 <= start <= stop <= total:
             raise ValueError(f"page range {part!r} is outside 1–{total}")
@@ -39,31 +37,19 @@ def source_hash(path):
 
 
 def save_json(path, value):
-    path.write_text(
-        json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-    )
+    path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pdf", type=Path)
-    parser.add_argument(
-        "--info", action="store_true", help="print source hash and physical page count"
-    )
-    parser.add_argument(
-        "--pages", help="one-based physical page selection, such as 1-4,20"
-    )
-    parser.add_argument(
-        "--out", type=Path, help="new evidence directory; parent must exist"
-    )
+    parser.add_argument("--info", action="store_true", help="print source hash and physical page count")
+    parser.add_argument("--pages", help="one-based physical page selection, such as 1-4,20")
+    parser.add_argument("--out", type=Path, help="new evidence directory; parent must exist")
     parser.add_argument("--dpi", type=int, choices=(150, 300, 600), default=300)
     parser.add_argument("--ocr", action="store_true", help="also run local Tesseract")
-    parser.add_argument(
-        "--lang", default="eng", help="Tesseract language, e.g. eng or ukr"
-    )
-    parser.add_argument(
-        "--tessdata", type=Path, help="directory containing Tesseract language packs"
-    )
+    parser.add_argument("--lang", default="eng", help="Tesseract language, e.g. eng or ukr")
+    parser.add_argument("--tessdata", type=Path, help="directory containing Tesseract language packs")
     args = parser.parse_args(argv)
     if args.info and (args.pages or args.out or args.ocr):
         parser.error("--info is separate from page preparation")
@@ -156,15 +142,11 @@ def main(argv=None):
                             },
                         )
                         if result.returncode:
-                            raise RuntimeError(
-                                f"Tesseract exited {result.returncode}; see {stem}.ocr-command.json"
-                            )
+                            raise RuntimeError(f"Tesseract exited {result.returncode}; see {stem}.ocr-command.json")
                         for suffix in ("txt", "tsv"):
                             output = Path(f"{prefix}.{suffix}")
                             if not output.is_file():
-                                raise RuntimeError(
-                                    f"Tesseract did not create {output.name}"
-                                )
+                                raise RuntimeError(f"Tesseract did not create {output.name}")
                             record["outputs"][f"ocr_{suffix}"] = output.name
                     record["status"] = "prepared"
                 # Deliberately broad: a failed page is recorded in the manifest, not fatal.
@@ -182,12 +164,8 @@ def main(argv=None):
             changed = source_hash(args.pdf) != before
             manifest["source_unchanged"] = not changed
             if changed:
-                manifest["error"] = (
-                    "Source PDF changed during preparation; discard this batch"
-                )
-            errors = sum(p["status"] == "failed" for p in manifest["pages"]) + int(
-                changed
-            )
+                manifest["error"] = "Source PDF changed during preparation; discard this batch"
+            errors = sum(p["status"] == "failed" for p in manifest["pages"]) + int(changed)
             manifest["status"] = "failed" if errors else "prepared"
             save_json(manifest_path, manifest)
             print(

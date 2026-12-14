@@ -55,9 +55,7 @@ class ClientDiscoveryTests(unittest.TestCase):
         for client_dir in (".claude", ".opencode", ".pi"):
             with self.subTest(client=client_dir):
                 not_ignored = self.check_ignore(client_dir)
-                self.assertEqual(
-                    1, not_ignored.returncode, not_ignored.stdout + not_ignored.stderr
-                )
+                self.assertEqual(1, not_ignored.returncode, not_ignored.stdout + not_ignored.stderr)
                 self.assertNotEqual([], self.tracked_paths(client_dir))
 
                 child_probe = client_dir + "/git-ignore-reachability-probe"

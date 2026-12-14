@@ -16,9 +16,7 @@ FIXTURES = ROOT / "tests/fixtures/document-map"
 def pdf_bytes(outline=True, backwards=False):
     """Five physical pages; parent and child at page 2, next peer at page 4."""
     objects = [
-        b"<< /Type /Catalog /Pages 2 0 R"
-        + (b" /Outlines 8 0 R" if outline else b"")
-        + b" >>",
+        b"<< /Type /Catalog /Pages 2 0 R" + (b" /Outlines 8 0 R" if outline else b"") + b" >>",
         b"<< /Type /Pages /Count 5 /Kids [3 0 R 4 0 R 5 0 R 6 0 R 7 0 R] >>",
     ]
     objects.extend([b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] >>"] * 5)
@@ -28,9 +26,7 @@ def pdf_bytes(outline=True, backwards=False):
                 b"<< /Type /Outlines /First 9 0 R /Last 11 0 R /Count 3 >>",
                 b"<< /Title (Start) /Parent 8 0 R /Dest [4 0 R /Fit] /Next 11 0 R /First 10 0 R /Last 10 0 R /Count 1 >>",
                 b"<< /Title (Child) /Parent 9 0 R /Dest [4 0 R /Fit] >>",
-                b"<< /Title (End) /Parent 8 0 R /Prev 9 0 R /Dest ["
-                + (b"3" if backwards else b"6")
-                + b" 0 R /Fit] >>",
+                b"<< /Title (End) /Parent 8 0 R /Prev 9 0 R /Dest [" + (b"3" if backwards else b"6") + b" 0 R /Fit] >>",
             ]
         )
     data = b"%PDF-1.4\n"
@@ -119,9 +115,7 @@ class DocumentMapTests(unittest.TestCase):
         self.run_cli(path, "--check", status=1)
         self.run_cli(path)
         self.run_cli(path, "--check")
-        self.assertEqual(
-            self.body(index.read_text()), "Preamble — lines 1–1\nFirst — lines 2–3\n"
-        )
+        self.assertEqual(self.body(index.read_text()), "Preamble — lines 1–1\nFirst — lines 2–3\n")
 
     def test_stdout_does_not_create_sidecar(self):
         # given
@@ -149,9 +143,7 @@ class DocumentMapTests(unittest.TestCase):
         result = self.run_cli(path)
         self.run_cli(path, "--check")
         # then
-        self.assertEqual(
-            self.body(Path(str(path) + ".toc").read_text()), "No outline\n"
-        )
+        self.assertEqual(self.body(Path(str(path) + ".toc").read_text()), "No outline\n")
         self.assertEqual(
             result.stderr.splitlines(),
             [
@@ -183,9 +175,7 @@ class DocumentMapTests(unittest.TestCase):
         # when
         result = self.run_cli(bad, good, status=1)
         # then
-        self.assertEqual(
-            self.body(Path(str(good) + ".toc").read_text()), "Fine — lines 1–1\n"
-        )
+        self.assertEqual(self.body(Path(str(good) + ".toc").read_text()), "Fine — lines 1–1\n")
         self.assertEqual(
             result.stderr.splitlines()[-1],
             "Summary: processed=2, updated=1, unchanged=0, stale=0, warnings=0, errors=1",
@@ -193,9 +183,7 @@ class DocumentMapTests(unittest.TestCase):
 
     def test_directory_filters_and_explicit_ignored_file(self):
         # given
-        git = subprocess.run(
-            ["git", "init", "-q", str(self.base)], capture_output=True, check=False
-        )
+        git = subprocess.run(["git", "init", "-q", str(self.base)], capture_output=True, check=False)
         self.assertEqual(git.returncode, 0, git.stderr)
         self.document(".gitignore", b"ignored/\n")
         self.document("visible.md", b"# Visible")
@@ -203,9 +191,7 @@ class DocumentMapTests(unittest.TestCase):
         ignored = self.document("ignored/secret.md", b"# Ignored")
         self.document(".hidden/hidden.md", b"# Hidden")
         (self.base / "linked.md").symlink_to(self.base / "visible.md")
-        (self.base / "linked-dir").symlink_to(
-            self.base / "nested", target_is_directory=True
-        )
+        (self.base / "linked-dir").symlink_to(self.base / "nested", target_is_directory=True)
         # when
         self.run_cli(self.base)
         # then
@@ -214,9 +200,7 @@ class DocumentMapTests(unittest.TestCase):
             ["nested/other.MD.toc", "visible.md.toc"],
         )
         self.run_cli(ignored)
-        self.assertEqual(
-            self.body(Path(str(ignored) + ".toc").read_text()), "Ignored — lines 1–1\n"
-        )
+        self.assertEqual(self.body(Path(str(ignored) + ".toc").read_text()), "Ignored — lines 1–1\n")
 
     def test_non_git_directory_and_duplicate_arguments(self):
         # given

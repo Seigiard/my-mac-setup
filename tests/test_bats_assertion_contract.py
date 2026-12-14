@@ -91,10 +91,8 @@ class TestBatsAssertionContract(unittest.TestCase):
             [
                 self.VIOLATION % ("bashunit/unsafe_test.sh", 8, "[[...]]"),
                 self.VIOLATION % ("nested/bashunit/second_and_test.sh", 2, "[[...]]"),
-                self.VIOLATION
-                % ("nested/bashunit/second_arithmetic_test.sh", 2, "((...))"),
-                self.VIOLATION
-                % ("nested/bashunit/second_conditional_test.sh", 2, "[[...]]"),
+                self.VIOLATION % ("nested/bashunit/second_arithmetic_test.sh", 2, "((...))"),
+                self.VIOLATION % ("nested/bashunit/second_conditional_test.sh", 2, "[[...]]"),
                 self.VIOLATION % ("nested/bashunit/second_or_test.sh", 2, "((...))"),
                 self.VIOLATION % ("nested/bashunit/semicolon_test.sh", 2, "[[...]]"),
                 self.VIOLATION % ("nested/bashunit/unsafe_test.sh", 2, "((...))"),

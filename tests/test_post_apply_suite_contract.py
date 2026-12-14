@@ -46,9 +46,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
         # The same suite, one mode later: only the eligibility word may
         # change the outcome, and the surviving files keep full-mode order.
         invocations = self.wrapper_invocations("host-safe")
-        self.assertEqual(
-            [Path(argv[-1]).name for argv in invocations], HOST_SAFE_MODE_ORDER
-        )
+        self.assertEqual([Path(argv[-1]).name for argv in invocations], HOST_SAFE_MODE_ORDER)
 
     def test_every_real_suite_file_carries_a_usable_declaration(self):
         """The runner rejects a suite file with a missing, malformed or
@@ -109,9 +107,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
             env = self.runner_environment(temp_path)
-            suite_dir = self.write_suite(
-                temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"}
-            )
+            suite_dir = self.write_suite(temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"})
             env["MMS_BASHUNIT_SUITE_DIR"] = str(suite_dir)
 
             control = subprocess.run(
@@ -122,9 +118,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
                 text=True,
                 check=False,
             )
-            (suite_dir / "broken_test.sh").write_text(
-                "#!/usr/bin/env bash\n# post-apply: 20a host-safe\n", encoding="utf-8"
-            )
+            (suite_dir / "broken_test.sh").write_text("#!/usr/bin/env bash\n# post-apply: 20a host-safe\n", encoding="utf-8")
             completed = subprocess.run(
                 [str(RUNNER), "full"],
                 cwd=REPOSITORY,
@@ -147,9 +141,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
             env = self.runner_environment(temp_path)
-            suite_dir = self.write_suite(
-                temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"}
-            )
+            suite_dir = self.write_suite(temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"})
             env["MMS_BASHUNIT_SUITE_DIR"] = str(suite_dir)
 
             control = subprocess.run(
@@ -160,9 +152,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
                 text=True,
                 check=False,
             )
-            (suite_dir / "missing_test.sh").write_text(
-                "#!/usr/bin/env bash\n# no eligibility declaration\n", encoding="utf-8"
-            )
+            (suite_dir / "missing_test.sh").write_text("#!/usr/bin/env bash\n# no eligibility declaration\n", encoding="utf-8")
             completed = subprocess.run(
                 [str(RUNNER), "full"],
                 cwd=REPOSITORY,
@@ -210,9 +200,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
         # make test-suite is host-safe by design: it must reach the wrapper,
         # and must not reach the full mode, which runs real apply tests.
         makefile = MAKEFILE.read_text(encoding="utf-8")
-        recipe = re.search(
-            r"^test-suite:.*?(?=^\S|\Z)", makefile, re.MULTILINE | re.DOTALL
-        )
+        recipe = re.search(r"^test-suite:.*?(?=^\S|\Z)", makefile, re.MULTILINE | re.DOTALL)
         self.assertIsNotNone(recipe, "Makefile must define the test-suite target")
         self.assertEqual(
             [
@@ -249,9 +237,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
             re.MULTILINE | re.DOTALL,
         )
         self.assertIsNotNone(step, f"{step_name} step is missing")
-        run = re.search(
-            r"^        run: (?P<command>.+)$", step.group("body"), re.MULTILINE
-        )
+        run = re.search(r"^        run: (?P<command>.+)$", step.group("body"), re.MULTILINE)
         self.assertIsNotNone(run, f"{step_name} step must declare a run: command")
         return run.group("command").strip()
 
@@ -260,19 +246,14 @@ class TestPostApplySuiteContract(unittest.TestCase):
         suite_dir = root / "suite"
         suite_dir.mkdir()
         for name, declaration in declarations.items():
-            (suite_dir / name).write_text(
-                f"#!/usr/bin/env bash\n{declaration}\n", encoding="utf-8"
-            )
+            (suite_dir / name).write_text(f"#!/usr/bin/env bash\n{declaration}\n", encoding="utf-8")
         return suite_dir
 
     def runner_environment(self, root):
         """An environment whose bashunit records its argv."""
         bashunit = root / "bashunit"
         bashunit.write_text(
-            "#!/bin/sh\n"
-            'printf \'%s\\036\' "$@" >> "$BASHUNIT_ARGV_FILE"\n'
-            "printf '\\037' >> \"$BASHUNIT_ARGV_FILE\"\n"
-            "exit 0\n",
+            '#!/bin/sh\nprintf \'%s\\036\' "$@" >> "$BASHUNIT_ARGV_FILE"\nprintf \'\\037\' >> "$BASHUNIT_ARGV_FILE"\nexit 0\n',
             encoding="utf-8",
         )
         bashunit.chmod(0o755)
@@ -299,9 +280,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
                 text=True,
                 check=False,
             )
-            self.assertEqual(
-                completed.returncode, 0, completed.stdout + completed.stderr
-            )
+            self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
             raw = Path(env["BASHUNIT_ARGV_FILE"]).read_text(encoding="utf-8")
         return [call.split("\036")[:-1] for call in raw.split("\037") if call]
 

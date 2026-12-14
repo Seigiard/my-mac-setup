@@ -54,9 +54,7 @@ def main():
                 "event": "run",
                 "task": task,
                 "run": run,
-                "head": subprocess.check_output(
-                    ["git", "-C", str(workdir), "rev-parse", "HEAD"], text=True
-                ).strip(),
+                "head": subprocess.check_output(["git", "-C", str(workdir), "rev-parse", "HEAD"], text=True).strip(),
                 "scope": scope_path.read_text(encoding="utf-8"),
                 "goal": goal_path.read_text(encoding="utf-8"),
                 "profile": option(arguments, "--profile"),

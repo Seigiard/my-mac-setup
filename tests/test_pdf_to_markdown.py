@@ -8,9 +8,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = (
-    ROOT / "home/private_dot_agents/skills/pdf-to-markdown/scripts/prepare_pages.py"
-)
+SCRIPT = ROOT / "home/private_dot_agents/skills/pdf-to-markdown/scripts/prepare_pages.py"
 
 
 def pdf_fixture(bad_middle=False):
@@ -29,9 +27,7 @@ def pdf_fixture(bad_middle=False):
             + b" 0 R >>"
         )
         stream = f"BT /F1 12 Tf 10 50 Td ({text}) Tj ET".encode()
-        objects.append(
-            f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream"
-        )
+        objects.append(f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream")
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
     data = b"%PDF-1.4\n"
     offsets = []
@@ -86,13 +82,9 @@ class PreparationTests(unittest.TestCase):
             [(p["page"], p["status"]) for p in manifest["pages"]],
             [(1, "prepared"), (3, "prepared")],
         )
-        self.assertEqual(
-            (self.out / "page-0001.native.txt").read_text(), "First: 1d6+2"
-        )
+        self.assertEqual((self.out / "page-0001.native.txt").read_text(), "First: 1d6+2")
         self.assertEqual((self.out / "page-0003.native.txt").read_text(), "Third: 10+")
-        self.assertEqual(
-            (self.out / "page-0001.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n"
-        )
+        self.assertEqual((self.out / "page-0001.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
         words = json.loads((self.out / "page-0003.words.json").read_text())
         self.assertEqual([w["text"] for w in words], ["Third:", "10+"])
         self.assertEqual(words[0]["x0"], 10)
