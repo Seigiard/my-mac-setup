@@ -1,0 +1,15 @@
+# Findings in commits that are already published. A new commit cannot remove
+# them, so each is recorded here by fingerprint and the scan stays red for
+# anything new. One fingerprint per line: <commit>:<file>:<rule>:<line>.
+
+# AWS access keys committed in 2022 and 2023, revoked since; the file left
+# the tree in 950ac562.
+389aba4d4496483c6eeb3d2e6db2a2e452f3efea:.aws/credentials:aws-access-token:2
+5b4b6b3ec80ec0aa7500ee4d2683cea47a0c2384:.aws/credentials:aws-access-token:2
+
+# Weather API key of the MTMR touch bar config, since removed from the tree.
+3ebd5abece81553eb8b26862d5ed2aa4e4688f13:MTMR/items.json:generic-api-key:61
+06f071c2630ec07ebcb99fc16d64018ca3a0941d:configs/MTMR/items.json:generic-api-key:75
+
+# A truncated dummy key that a test planted to prove the former scanner gate.
+c7803bb101ef9a2b3f35ea39243a17b63ad4c0ba:home/private_dot_claude/dot_smithers/workflows/lib/block-effects.test.ts:private-key:84

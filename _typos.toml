@@ -1,0 +1,43 @@
+# Spell check for source and docs (`make lint-typos`). typos flags only known
+# misspellings, so an entry here is a word this repository uses on purpose.
+
+[files]
+extend-exclude = [
+  # Exported from other applications or vendored from upstream; a fix here
+  # would be overwritten by the next export or sync.
+  "browsers/",
+  "configs/*.plist",
+  "home/private_dot_config/yazi/flavors/",
+  "home/private_dot_config/yazi/plugins/",
+  "tests/lib/bashunit",
+  "tools/oxlint/anti-slop/",
+  # Recorded model transcripts, kept byte for byte.
+  "docs/benchmarks/",
+  # Ciphertext.
+  "*.age",
+]
+
+[default]
+extend-ignore-re = [
+  # SSH key fingerprints and abbreviated commit hashes are random letters.
+  "SHA256:[A-Za-z0-9+/]{43}",
+  "`[0-9a-f]{7,40}`",
+]
+
+[default.extend-words]
+# The spelling this repository's docs and tests use throughout.
+unparseable = "unparseable"
+# Prefix in hyphenated words such as mis-composed.
+mis = "mis"
+# karabiner.edn, the EDN data format.
+edn = "edn"
+# `-ot`, the shell test for "older than".
+ot = "ot"
+# Linear's GraphQL "not in" filter.
+nin = "nin"
+# Basic regular expressions, the grep default.
+bre = "bre"
+requeried = "requeried"
+
+[default.extend-identifiers]
+PNGs = "PNGs"

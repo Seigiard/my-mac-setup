@@ -17,6 +17,9 @@ on:
     - cron: "0 4 * * *"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 # A newer commit on the same ref makes the running check obsolete, so cancel it
 # and free the macOS runner slot for the verdict someone will actually read.
 # `main` is included deliberately: its branch protection requires checks only
@@ -78,12 +81,13 @@ jobs:
     timeout-minutes: 12
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The Brewfile-diff step below needs the event's base commit present.
           # 691 commits, so this costs a second or two against the minutes the
           # minimal install saves.
           fetch-depth: 0
+          persist-credentials: false
 
       # The primary key rotates so every successful run saves the downloads it
       # fetched, while the restore keys still find the newest compatible entry.
@@ -91,7 +95,7 @@ jobs:
       # archives still fetch, not only that old archives exist in Actions cache.
       - name: Restore Homebrew downloads cache
         if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/Homebrew/downloads
           key: brew-${{ runner.os }}-${{ hashFiles('home/private_dot_config/brewfiles/Brewfile*') }}-${{ github.run_id }}
@@ -100,7 +104,7 @@ jobs:
             brew-${{ runner.os }}-
 
       - name: Install uv for document-map contract tests
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
 
       - name: Run general Python tests
         run: make test-python
@@ -161,7 +165,7 @@ jobs:
             exit 0
           fi
 
-          if printf '%s\n' "$changed" | grep -q '^home/private_dot_config/brewfiles/'; then
+          if grep -q '^home/private_dot_config/brewfiles/' <<<"$changed"; then
             install_full "the diff touches home/private_dot_config/brewfiles/"
           else
             echo "no Brewfile change; the minimal install stands"
@@ -177,7 +181,11 @@ jobs:
       - name: Install zsh
         run: sudo apt-get update && sudo apt-get install -y zsh
 
+      # The installer always resolves the current chezmoi release, which the
+      # minimum-version gate in tests/helpers/chezmoi-unattended relies on. The
+      # job holds a read-only token and no secrets.
       - name: Install chezmoi
+        # jactionlint ignore=unverified-download
         run: sh -c "$(curl -fsLS get.chezmoi.io)" -- -b ~/.local/bin
 
       - name: Add managed tools to PATH
@@ -189,6 +197,8 @@ jobs:
       # without it. Ubuntu's apt fzf predates --accept-nth, which the palette
       # uses to map a match back to its command, so install the upstream build.
       - name: Install fzf
+        # `shell: bash` runs with pipefail, so a failed download fails the step.
+        shell: bash
         run: |
           curl -fsSL "https://github.com/junegunn/fzf/releases/download/v${FZF_VERSION}/fzf-${FZF_VERSION}-linux_amd64.tar.gz" \
             | sudo tar -xz -C /usr/local/bin fzf
@@ -199,7 +209,7 @@ jobs:
       # Minimal runs have no Linuxbrew packages, so post-apply Pi and TypeScript
       # tests still need bun on the runner-facing PATH.
       - name: Install bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
       - name: Install checkout lint and test dependencies
         run: npm ci
@@ -229,7 +239,7 @@ jobs:
       # seeders without letting a restored archive mask upstream fetch decay.
       - name: Save Homebrew downloads cache
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/Homebrew/downloads
           key: brew-${{ runner.os }}-${{ hashFiles('home/private_dot_config/brewfiles/Brewfile*') }}-${{ github.run_id }}
@@ -241,12 +251,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The Brewfile-diff step below needs the event's base commit present.
           # 691 commits, so this costs a second or two against the minutes the
           # minimal install saves.
           fetch-depth: 0
+          persist-credentials: false
 
       # The primary key rotates so every successful run saves the downloads it
       # fetched, while the restore keys still find the newest compatible entry.
@@ -254,7 +265,7 @@ jobs:
       # archives still fetch, not only that old archives exist in Actions cache.
       - name: Restore Homebrew downloads cache
         if: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/Library/Caches/Homebrew/downloads
           key: brew-${{ runner.os }}-${{ hashFiles('home/private_dot_config/brewfiles/Brewfile*') }}-${{ github.run_id }}
@@ -263,7 +274,7 @@ jobs:
             brew-${{ runner.os }}-
 
       - name: Install uv for document-map contract tests
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
 
       - name: Run general Python tests
         run: make test-python
@@ -324,7 +335,7 @@ jobs:
             exit 0
           fi
 
-          if printf '%s\n' "$changed" | grep -q '^home/private_dot_config/brewfiles/'; then
+          if grep -q '^home/private_dot_config/brewfiles/' <<<"$changed"; then
             install_full "the diff touches home/private_dot_config/brewfiles/"
           else
             echo "no Brewfile change; the minimal install stands"
@@ -361,7 +372,7 @@ jobs:
       # Post-apply Pi and TypeScript tests use the pinned setup action on both
       # platforms rather than depending on Homebrew's shell environment.
       - name: Install bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
 
       - name: Install checkout lint and test dependencies
         run: npm ci
@@ -388,7 +399,7 @@ jobs:
       # seeders without letting a restored archive mask upstream fetch decay.
       - name: Save Homebrew downloads cache
         if: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/Library/Caches/Homebrew/downloads
           key: brew-${{ runner.os }}-${{ hashFiles('home/private_dot_config/brewfiles/Brewfile*') }}-${{ github.run_id }}
@@ -398,15 +409,16 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           # The production issue-migration manifest regression test rebuilds
           # from its bound source commit. Keep that commit available in the
           # lint job too, not only in the platform jobs.
           fetch-depth: 0
 
       - name: Install uv for document-map contract tests
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
 
       - name: Run general Python tests
         run: make test-python
@@ -419,13 +431,20 @@ jobs:
         run: sudo apt-get install -y shellcheck
 
       - name: Install Node.js for lint tools
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
 
       - name: Install lint tools
         run: npm ci
+
+      # `make lint` fetches betterleaks, jactionlint and typos through mise at
+      # the versions the Makefile names.
+      - name: Install mise
+        uses: jdx/mise-action@ea69a564b0fc6275e517b0f8e00bb1c5cb3cbedd # v5.6.1
+        with:
+          install: false
 
       - name: Run linters
         run: make lint
