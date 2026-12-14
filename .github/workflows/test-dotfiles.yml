@@ -423,13 +423,6 @@ jobs:
       - name: Run general Python tests
         run: make test-python
 
-      # See the ubuntu job: the azure mirror hangs apt when it degrades.
-      - name: Drop the azure apt mirror
-        run: sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' /etc/apt/apt-mirrors.txt
-
-      - name: Install shellcheck
-        run: sudo apt-get install -y shellcheck
-
       - name: Install Node.js for lint tools
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
