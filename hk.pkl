@@ -1,0 +1,41 @@
+amends "hk:/Config.pkl"
+
+// Git hooks for this checkout. Each step runs the same command as its
+// `make lint` target, so a hook and CI cannot drift apart.
+hooks {
+  // Fast checks on what is staged.
+  ["pre-commit"] {
+    fix = true
+    steps {
+      ["frontmatter"] {
+        glob = "**/*.md"
+        check = "./node_modules/.bin/remark-lint-frontmatter-validation --frontmatter yaml {{files}}"
+      }
+      ["yaml"] {
+        glob = "**/*.{yaml,yml}"
+        check = "./node_modules/.bin/eslint {{files}}"
+      }
+      ["anti-slop"] {
+        glob = "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
+        fix = "./node_modules/.bin/oxlint --fix --no-error-on-unmatched-pattern {{files}}"
+      }
+      ["secrets"] {
+        check = "make -s lint-secrets-staged"
+      }
+      ["typos"] {
+        check = "make -s lint-typos"
+      }
+    }
+  }
+  // Whole-project checks.
+  ["pre-push"] {
+    steps {
+      ["yaml"] { check = "npm run lint:yaml" }
+      ["anti-slop"] { check = "npm run lint:anti-slop" }
+      ["dead-code"] { check = "npm run lint:dead-code" }
+      ["secrets"] { check = "make -s lint-secrets" }
+      ["actions"] { check = "make -s lint-actions" }
+      ["typos"] { check = "make -s lint-typos" }
+    }
+  }
+}
