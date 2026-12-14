@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Daily cleanup, run by launchd (com.andrew.morning-cleanup): stale .omc
-# runtime state, worktrees/branches of ~/Projects repositories already merged
-# into origin's default branch, Claude Code projects idle past a month, Claude
+# runtime state, idle worktrees and branches of ~/Projects repositories,
+# Claude Code projects idle past a month, Claude
 # Code, Pi and OpenCode sessions idle past one shared retention threshold,
 # agent run directories idle past a month, and the space those OpenCode
 # deletions free in opencode.db.
@@ -19,6 +19,8 @@ PROJECT_MAX_AGE_DAYS="${MORNING_CLEANUP_PROJECT_MAX_AGE_DAYS:-30}"
 ARTIFACT_MAX_AGE_DAYS="${MORNING_CLEANUP_ARTIFACT_MAX_AGE_DAYS:-30}"
 OPENCODE_DB_RECLAIM_MB="${MORNING_CLEANUP_OPENCODE_DB_RECLAIM_MB:-1024}"
 BRANCH_GRACE_DAYS="${MORNING_CLEANUP_BRANCH_GRACE_DAYS:-1}"
+WORKTREE_IDLE_DAYS="${MORNING_CLEANUP_WORKTREE_IDLE_DAYS:-7}"
+BACKUP_MAX_AGE_DAYS="${MORNING_CLEANUP_BACKUP_MAX_AGE_DAYS:-30}"
 CLAUDE_PROJECTS="$HOME/.claude/projects"
 PI_SESSIONS="$HOME/.pi/agent/sessions"
 ARTIFACTS="$HOME/.claude/artifacts"
@@ -42,6 +44,8 @@ claude_count=0
 pi_count=0
 oc_count=0
 artifact_count=0
+idle_wt_count=0
+backup_pruned_count=0
 oc_db_report=""
 
 # 0) Purge trash entries older than the age threshold (default 2 days). ctime
@@ -72,19 +76,17 @@ while IFS= read -r dir; do
   fi
 done < <(find "$HOME/Projects" -maxdepth 3 -type d -name .omc 2>/dev/null)
 
-# 2+3) Linked worktrees and local branches whose work already reached the
+# 2+3) Idle linked worktrees and local branches whose work already reached the
 # default branch on origin, in every repository checked out at ~/Projects/<name>.
-# Herdr worktrees under ~/.herdr/worktrees belong to these repositories, so
-# `worktree list` reaches them; the main checkout is never a candidate.
+# Herdr worktrees under ~/.herdr/worktrees and nested Claude Code worktrees are
+# found by `worktree list`; the main checkout is never a candidate.
 # A branch counts as merged when its tip is an ancestor of origin's default
 # branch, or when GitHub reports a merged pull request whose head is the local
 # tip or contains it: a squash merge leaves no ancestor link. A branch whose
 # ref moved within the grace period (default 1 day) stays, so a new Herdr
 # worktree with no commits yet, whose tip is still an ancestor, is not removed.
-# A worktree goes only with a clean status, and plain `worktree remove` also
-# refuses untracked files and locked checkouts. A branch still checked out in
-# any worktree stays. `branch -D` is used because `-d` compares against HEAD or
-# the upstream, not origin's default branch, and refuses squash-merged work.
+# Idle worktrees are backed up before forced removal. Their activity proxy reads
+# only Git metadata and status-listed files, not ignored build output.
 git_repos() {
   local dir common
   for dir in "$HOME/Projects"/*/; do
@@ -132,8 +134,160 @@ branch_merged() {
 # Linked worktrees only: `worktree list` always prints the main one first.
 linked_worktrees() {
   git -C "$1" worktree list --porcelain | awk '
-    /^worktree / { path = substr($0, 10); n++ }
-    /^branch refs\/heads\// && n > 1 { print path "\t" substr($0, 19) }'
+    function emit() {
+      if (path != "" && n > 1) print path "\t" branch "\t" locked
+    }
+    /^worktree / { emit(); path = substr($0, 10); branch = ""; locked = 0; n++ }
+    /^branch refs\/heads\// { branch = substr($0, 19) }
+    /^locked/ { locked = 1 }
+    END { emit() }'
+}
+
+mtime_epoch() {
+  stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null
+}
+
+worktree_idle() {
+  local wt=$1 admin status_file entry relative parent newest=0 stamp now
+  admin=$(git -C "$wt" rev-parse --path-format=absolute --git-dir 2>/dev/null) || return 1
+  status_file=$(mktemp "${TMPDIR:-/tmp}/morning-cleanup-status.XXXXXX") || return 1
+  for file in "$admin/index" "$admin/HEAD" "$admin/logs/HEAD"; do
+    [[ -e "$file" ]] || continue
+    stamp=$(mtime_epoch "$file") || continue
+    ((stamp > newest)) && newest=$stamp
+  done
+  if ! GIT_OPTIONAL_LOCKS=0 git -C "$wt" status --porcelain -z --untracked-files=all >"$status_file" 2>>"$LOG"; then
+    rm -f "$status_file"
+    return 1
+  fi
+  while IFS= read -r -d '' entry; do
+    relative=${entry:3}
+    if [[ -e "$wt/$relative" ]]; then
+      stamp=$(mtime_epoch "$wt/$relative") || continue
+      ((stamp > newest)) && newest=$stamp
+    else
+      parent="$wt/$(dirname "$relative")"
+      if [[ -d "$parent" ]]; then
+        stamp=$(mtime_epoch "$parent") || continue
+        ((stamp > newest)) && newest=$stamp
+      else
+        now=$(date +%s)
+        ((now > newest)) && newest=$now
+      fi
+    fi
+    if [[ "${entry:0:2}" == *R* || "${entry:0:2}" == *C* ]]; then
+      IFS= read -r -d '' relative || :
+      if [[ -e "$wt/$relative" ]]; then
+        stamp=$(mtime_epoch "$wt/$relative") || continue
+        ((stamp > newest)) && newest=$stamp
+      fi
+    fi
+  done <"$status_file"
+  rm -f "$status_file"
+  now=$(date +%s)
+  ((now - newest >= WORKTREE_IDLE_DAYS * 86400))
+}
+
+worktree_has_live_cwd() {
+  local wt=$1 line cwd
+  while IFS= read -r line; do
+    [[ "$line" == n* ]] || continue
+    cwd=${line#n}
+    [[ "$cwd" == "$wt" || "$cwd" == "$wt/"* ]] && return 0
+  done <<<"$worktree_cwds"
+  return 1
+}
+
+worktree_has_registered_child() {
+  local wt=$1 repo=$2 child branch locked
+  while IFS=$'\t' read -r child branch locked; do
+    [[ "$child" == "$wt/"* ]] && return 0
+  done < <(linked_worktrees "$repo")
+  return 1
+}
+
+worktree_has_unbackable_nested_changes() {
+  local wt=$1 line path submodules marker nested_root nested_rel
+  if ! submodules=$(git -C "$wt" submodule status --recursive 2>>"$LOG"); then
+    log "skip worktree: cannot inspect submodules: $wt"
+    return 0
+  fi
+  while IFS= read -r line; do
+    if [[ -n "$line" && "${line:0:1}" != "-" ]]; then
+      log "skip worktree with populated submodule: $wt/${line#* }"
+      return 0
+    fi
+  done <<<"$submodules"
+  while IFS= read -r -d '' path; do
+    path=${path%/}
+    while IFS= read -r -d '' marker; do
+      nested_root=${marker%/.git}
+      nested_rel=${nested_root#"$wt"/}
+      if git -C "$wt" check-ignore -q -- "$nested_rel"; then
+        continue
+      fi
+      log "skip worktree with embedded repository: $wt/$nested_rel"
+      return 0
+    done < <(find "$wt/$path" \( -type d -o -type f \) -name .git -print0)
+  done < <(git -C "$wt" ls-files --others --exclude-standard --directory -z 2>>"$LOG")
+  return 1
+}
+
+worktree_needs_backup() {
+  local wt=$1 status head
+  status=$(git -C "$wt" status --porcelain 2>>"$LOG") || return 0
+  [[ -n "$status" ]] && return 0
+  git -C "$wt" symbolic-ref -q HEAD >/dev/null 2>&1 && return 1
+  head=$(git -C "$wt" rev-parse HEAD 2>/dev/null) || return 0
+  [[ -z "$(git -C "$wt" for-each-ref --contains "$head" --format='%(refname)' refs/heads refs/remotes 2>/dev/null)" ]]
+}
+
+backup_worktree() {
+  local wt=$1 repo=$2 name ref index tree commit head
+  head=$(git -C "$wt" rev-parse HEAD 2>>"$LOG") || return 1
+  name="$(basename "$repo")-$(printf '%s' "${wt#"$repo"/}" | LC_ALL=C sed 's/[^a-zA-Z0-9_-]/-/g; s/--*/-/g; s/^-//; s/-$//')"
+  name=${name:-worktree}
+  ref="refs/backup/worktrees/$name"
+  git -C "$repo" check-ref-format "$ref" || return 1
+  index=$(mktemp "${TMPDIR:-/tmp}/morning-cleanup-index.XXXXXX") || return 1
+  if ! GIT_INDEX_FILE="$index" git -C "$wt" read-tree "$head" 2>>"$LOG" ||
+    ! GIT_INDEX_FILE="$index" git -C "$wt" add -A 2>>"$LOG" ||
+    ! tree=$(GIT_INDEX_FILE="$index" git -C "$wt" write-tree 2>>"$LOG") ||
+    ! commit=$(git -C "$repo" -c user.name='Morning cleanup' -c user.email='morning-cleanup@localhost' \
+      commit-tree "$tree" -p "$head" -m "Backup of worktree $wt" 2>>"$LOG") ||
+    ! git -C "$repo" update-ref "$ref" "$commit" 2>>"$LOG"; then
+    log "backup failed; kept worktree: $wt"
+    rm -f "$index"
+    return 1
+  fi
+  rm -f "$index"
+  log "backed up worktree: $wt -> $ref"
+}
+
+remove_worktree() {
+  local wt=$1 repo=$2
+  worktree_has_unbackable_nested_changes "$wt" && return 1
+  if worktree_needs_backup "$wt"; then
+    backup_worktree "$wt" "$repo" || return 1
+  fi
+  if git -C "$repo" worktree remove --force "$wt" 2>>"$LOG"; then
+    log "removed idle worktree: $wt"
+    idle_wt_count=$((idle_wt_count + 1))
+  fi
+}
+
+prune_worktree_backups() {
+  local repo=$1 line ref commit stamp now
+  now=$(date +%s)
+  while IFS=' ' read -r ref commit; do
+    [[ -n "$ref" ]] || continue
+    stamp=$(git -C "$repo" show -s --format=%ct "$commit" 2>/dev/null) || continue
+    if ((now - stamp > BACKUP_MAX_AGE_DAYS * 86400)) &&
+      git -C "$repo" update-ref -d "$ref" "$commit" 2>>"$LOG"; then
+      log "pruned worktree backup: $ref"
+      backup_pruned_count=$((backup_pruned_count + 1))
+    fi
+  done < <(git -C "$repo" for-each-ref --format='%(refname) %(objectname)' refs/backup/worktrees)
 }
 have_gh=1
 command -v gh >/dev/null 2>&1 || {
@@ -142,33 +296,50 @@ command -v gh >/dev/null 2>&1 || {
 }
 
 cleanup_repo() {
-  local repo=$1 base gh_repo="" merged="" checked_out branch wt
-  git -C "$repo" config --get remote.origin.url >/dev/null || return 0
-  base=$(git -C "$repo" symbolic-ref --quiet --short refs/remotes/origin/HEAD) || base=origin/main
-  GIT_TERMINAL_PROMPT=0 git -C "$repo" fetch --quiet origin "${base#origin/}" 2>>"$LOG" ||
-    log "fetch failed: $repo — comparing against stale $base"
-  if ! git -C "$repo" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
-    log "skip git cleanup: $repo has no $base"
-    return 0
-  fi
-  ((have_gh)) && gh_repo=$(github_repo "$repo")
-
-  while IFS= read -r branch; do
-    [[ "$branch" == "${base#origin/}" ]] && continue
-    (($(branch_age_days "$repo" "$branch") < BRANCH_GRACE_DAYS)) && continue
-    branch_merged "$repo" "$branch" "$base" "$gh_repo" && merged+="$branch"$'\n'
-  done < <(git -C "$repo" branch --format='%(refname:lstrip=2)')
-  [[ -n "$merged" ]] || return 0
-
-  while IFS=$'\t' read -r wt branch; do
-    grep -qxF -- "$branch" <<<"$merged" || continue
-    [[ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]] && continue
-    if git -C "$repo" worktree remove "$wt" 2>>"$LOG"; then
-      log "removed worktree: $wt ($branch)"
-      wt_count=$((wt_count + 1))
+  local repo=$1 base="" gh_repo="" merged="" checked_out branch wt locked can_check_branches=0
+  if git -C "$repo" config --get remote.origin.url >/dev/null; then
+    base=$(git -C "$repo" symbolic-ref --quiet --short refs/remotes/origin/HEAD) || base=origin/main
+    GIT_TERMINAL_PROMPT=0 git -C "$repo" fetch --quiet origin "${base#origin/}" 2>>"$LOG" ||
+      log "fetch failed: $repo — comparing against stale $base"
+    if git -C "$repo" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+      can_check_branches=1
+      ((have_gh)) && gh_repo=$(github_repo "$repo")
+      while IFS= read -r branch; do
+        [[ "$branch" == "${base#origin/}" ]] && continue
+        (($(branch_age_days "$repo" "$branch") < BRANCH_GRACE_DAYS)) && continue
+        branch_merged "$repo" "$branch" "$base" "$gh_repo" && merged+="$branch"$'\n'
+      done < <(git -C "$repo" for-each-ref --format='%(refname:strip=2)' refs/heads)
+    else
+      log "skip merged-branch cleanup: $repo has no $base"
     fi
-  done < <(linked_worktrees "$repo")
+  fi
+
+  # Innermost paths sort first so removing a parent cannot strand a child.
+  while IFS=$'\t' read -r wt branch locked; do
+    [[ "$locked" == 1 ]] && continue
+    if worktree_has_registered_child "$wt" "$repo"; then
+      log "skip worktree containing registered worktree: $wt"
+      continue
+    fi
+    if ! worktree_has_live_cwd "$wt"; then
+      if worktree_idle "$wt"; then
+        remove_worktree "$wt" "$repo"
+        continue
+      fi
+    else
+      log "skip active worktree: $wt"
+    fi
+    if ((can_check_branches)) && [[ -n "$branch" ]] && grep -qxF -- "$branch" <<<"$merged" &&
+      [[ -z "$(git -C "$wt" status --porcelain 2>/dev/null)" ]]; then
+      if git -C "$repo" worktree remove "$wt" 2>>"$LOG"; then
+        log "removed merged worktree: $wt ($branch)"
+        wt_count=$((wt_count + 1))
+      fi
+    fi
+  done < <(linked_worktrees "$repo" | awk -F '\t' '{ path=$1; depth=gsub(/\//, "/", path); print depth "\t" $0 }' | sort -rn | cut -f2-)
   git -C "$repo" worktree prune 2>>"$LOG"
+  prune_worktree_backups "$repo"
+  ((can_check_branches)) || return 0
 
   checked_out=$(git -C "$repo" worktree list --porcelain | sed -n 's|^branch refs/heads/||p')
   while IFS= read -r branch; do
@@ -180,9 +351,30 @@ cleanup_repo() {
     fi
   done <<<"$merged"
 }
+
+# One process-table scan protects every candidate worktree in this run.
+worktree_cwds=$(lsof -d cwd -Fn 2>/dev/null || true)
 while IFS= read -r repo; do
   cleanup_repo "$repo"
 done < <(git_repos)
+
+# 3a) Move abandoned directories in Herdr's worktree area to the undo trash.
+herdr_worktrees="$HOME/.herdr/worktrees"
+while IFS= read -r dir; do
+  if [[ -e "$dir/.git" ]]; then
+    log "skip orphan candidate with .git: $dir"
+    continue
+  fi
+  if worktree_has_live_cwd "$dir"; then
+    log "skip active orphan directory: $dir"
+    continue
+  fi
+  [[ -n "$(find "$dir" -mtime "-$WORKTREE_IDLE_DAYS" -print -quit 2>/dev/null)" ]] && continue
+  if mv "$dir" "$TRASH/herdr-worktree-$(date +%s)-$RANDOM-$(basename "$dir")"; then
+    log "trashed orphan worktree directory: $dir"
+    idle_wt_count=$((idle_wt_count + 1))
+  fi
+done < <(find "$herdr_worktrees" -mindepth 2 -maxdepth 2 -type d 2>/dev/null)
 
 # 3b) Claude Code projects: one directory per working directory, holding its
 # sessions, their subagent runs and its auto-memory. A project is idle when
@@ -512,13 +704,15 @@ docker_cleanup
 
 echo "$today" >"$STAMP"
 summary="omc: $omc_count, worktrees: $wt_count, branches: $br_count, trash: $trash_count, claude projects: $project_count, claude sessions: $claude_count, pi sessions: $pi_count, opencode sessions: $oc_count, artifacts: $artifact_count"
+((idle_wt_count > 0)) && summary+=", idle worktrees: $idle_wt_count"
+((backup_pruned_count > 0)) && summary+=", worktree backups pruned: $backup_pruned_count"
 [[ -n "$oc_db_report" ]] && summary+=", $oc_db_report"
 if ((docker_success_count > 0)); then
   summary+=", Docker cache: ${docker_cache_report:-error}, Docker images: ${docker_image_report:-error}, Docker networks: ${docker_network_report:-error}"
 fi
 log "done — $summary"
 
-if [[ ( $((omc_count + wt_count + br_count + trash_count + project_count + claude_count + pi_count + oc_count + artifact_count)) -gt 0 || -n "$oc_db_report" || "$docker_deleted" == 1 ) &&
+if [[ ( $((omc_count + wt_count + idle_wt_count + br_count + trash_count + project_count + claude_count + pi_count + oc_count + artifact_count + backup_pruned_count)) -gt 0 || -n "$oc_db_report" || "$docker_deleted" == 1 ) &&
   -z "${MORNING_CLEANUP_NO_NOTIFY:-}" ]] &&
   command -v osascript >/dev/null 2>&1; then
   osascript -e "display notification \"$summary\" with title \"Morning cleanup\"" 2>>"$LOG" || true
