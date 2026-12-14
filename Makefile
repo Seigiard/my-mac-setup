@@ -1,6 +1,6 @@
 .PHONY: help test-python test-ubuntu test-ubuntu-herdr test-local edit-secrets reencrypt-secrets edit-agent-secrets reencrypt-agent-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi test-my-status-limits test-my-spaces-metrics test-my-spaces-origins test-my-spaces-tree test-my-agents-attention lint clean build-docker shell-ubuntu test-keep-awake-mod
 
-.PHONY: lint-yaml lint-shell lint-secrets lint-secrets-staged lint-actions lint-typos install-git-hooks test-my-new-agent-palette test-my-agent-remove
+.PHONY: lint-yaml lint-shell lint-secrets lint-secrets-staged lint-actions lint-typos lint-python format-python install-git-hooks test-my-new-agent-palette test-my-agent-remove
 
 help:
 	@echo "Chezmoi Dotfiles - Available commands:"
@@ -34,6 +34,8 @@ help:
 	@echo "  make lint-secrets     Scan the commit history for secrets"
 	@echo "  make lint-actions     Lint the GitHub Actions workflows"
 	@echo "  make lint-typos       Spell-check source and docs"
+	@echo "  make lint-python      Lint Python and check its formatting with Ruff"
+	@echo "  make format-python    Apply Ruff fixes and formatting"
 	@echo "  make lint-yaml        Check YAML files and Markdown frontmatter"
 	@echo "  make lint-shell       Run shellcheck and shell assertion checks"
 	@echo "  make install-git-hooks  Enable pre-commit and pre-push checks in this clone"
@@ -184,9 +186,9 @@ install-git-hooks:
 
 # tests/bashunit/*_test.sh: converted test bodies; shellcheck them when the
 # vocabulary is nativized.
-lint: lint-anti-slop lint-dead-code lint-yaml lint-shell lint-secrets lint-actions lint-typos
+lint: lint-anti-slop lint-dead-code lint-yaml lint-shell lint-secrets lint-actions lint-typos lint-python
 
-# betterleaks, jactionlint and typos are pinned in mise.toml.
+# betterleaks, jactionlint, typos and ruff are pinned in mise.toml.
 
 # Scans every commit reachable from HEAD, so a secret that was added and then
 # removed still fails. .betterleaksignore lists the findings already published.
@@ -202,6 +204,15 @@ lint-actions:
 
 lint-typos:
 	mise exec -- typos
+
+# Rules and the formatter in check mode; `make format-python` rewrites.
+lint-python:
+	mise exec -- ruff check
+	mise exec -- ruff format --check
+
+format-python:
+	mise exec -- ruff check --fix
+	mise exec -- ruff format
 
 lint-shell:
 	@echo "=== Running shellcheck ==="
