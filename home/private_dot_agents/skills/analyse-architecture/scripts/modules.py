@@ -8,11 +8,11 @@ of scope and ignored.
 """
 
 import argparse
-from collections import Counter, defaultdict
-from itertools import combinations
 import json
 import subprocess
 import sys
+from collections import Counter, defaultdict
+from itertools import combinations
 
 
 def module_mapper(modules, depth, scopes):
@@ -29,7 +29,7 @@ def module_mapper(modules, depth, scopes):
         if scopes and not any(under(path, s) for s in scopes):
             return None
         parts = path.split("/")
-        return "/".join(parts[:min(depth, len(parts) - 1)]) or "(root)"
+        return "/".join(parts[: min(depth, len(parts) - 1)]) or "(root)"
 
     return to_module
 
@@ -38,7 +38,7 @@ def git_commits(repo, since):
     cmd = ["git", "-C", repo, "log", "--no-merges", "--name-only", "--format=%x00%H"]
     if since:
         cmd.append(f"--since={since}")
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if result.returncode != 0:
         sys.exit(f"git log failed: {result.stderr.strip()}")
     for block in result.stdout.split("\0")[1:]:
@@ -133,11 +133,14 @@ def imports(args, to_module):
                 edges[(src, dst)] += 1
 
     adjacency = defaultdict(set)
-    for (a, b) in edges:
+    for a, b in edges:
         adjacency[a].add(b)
     two_way = sorted(
-        ({"a": a, "b": b, "a_to_b": n, "b_to_a": edges[(b, a)]}
-         for (a, b), n in edges.items() if a < b and (b, a) in edges),
+        (
+            {"a": a, "b": b, "a_to_b": n, "b_to_a": edges[(b, a)]}
+            for (a, b), n in edges.items()
+            if a < b and (b, a) in edges
+        ),
         key=lambda p: (p["a"], p["b"]),
     )
     modules = {}
@@ -161,12 +164,16 @@ def imports(args, to_module):
 
 
 def print_cochange(data):
-    print(f"commits analysed: {data['commits_analysed']}, "
-          f"skipped as bulk: {data['commits_skipped_bulk']}")
+    print(
+        f"commits analysed: {data['commits_analysed']}, "
+        f"skipped as bulk: {data['commits_skipped_bulk']}"
+    )
     print("\ncommits per module:")
     for module, count in data["modules"].items():
         print(f"  {count:5}  {module}")
-    print("\npairs changed together (ratio = together / commits of the smaller module):")
+    print(
+        "\npairs changed together (ratio = together / commits of the smaller module):"
+    )
     for p in data["pairs"]:
         print(f"  {p['ratio']:.2f}  {p['together']:4}  {p['a']}  <->  {p['b']}")
 
@@ -174,8 +181,10 @@ def print_cochange(data):
 def print_imports(data):
     print("modules (fan-in, fan-out, internal imports, external imports):")
     for module, m in data["modules"].items():
-        print(f"  {m['fan_in']:3} {m['fan_out']:3} {m['internal_imports']:5} "
-              f"{m['external_imports']:5}  {module}")
+        print(
+            f"  {m['fan_in']:3} {m['fan_out']:3} {m['internal_imports']:5} "
+            f"{m['external_imports']:5}  {module}"
+        )
     print("\nedges (imports from -> to):")
     for e in data["edges"]:
         print(f"  {e['imports']:5}  {e['from']}  ->  {e['to']}")
@@ -192,24 +201,47 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     for name in ("cochange", "imports"):
         p = sub.add_parser(name)
-        p.add_argument("--module", action="append", default=[],
-                       help="module path prefix; repeat for each module")
-        p.add_argument("--depth", type=int, default=2,
-                       help="directory segments that name a module when --module is absent")
-        p.add_argument("--scope", action="append", default=[],
-                       help="in depth mode, only count files under this prefix")
+        p.add_argument(
+            "--module",
+            action="append",
+            default=[],
+            help="module path prefix; repeat for each module",
+        )
+        p.add_argument(
+            "--depth",
+            type=int,
+            default=2,
+            help="directory segments that name a module when --module is absent",
+        )
+        p.add_argument(
+            "--scope",
+            action="append",
+            default=[],
+            help="in depth mode, only count files under this prefix",
+        )
         p.add_argument("--json", action="store_true")
     co = sub.choices["cochange"]
     co.add_argument("--repo", default=".")
     co.add_argument("--since", default="12 months ago")
-    co.add_argument("--max-files", type=int, default=50,
-                    help="skip commits touching more files (renames, formatting)")
+    co.add_argument(
+        "--max-files",
+        type=int,
+        default=50,
+        help="skip commits touching more files (renames, formatting)",
+    )
     co.add_argument("--min-together", type=int, default=3)
-    co.add_argument("--top", type=int, default=0, help="keep only the first N pairs; 0 keeps all")
+    co.add_argument(
+        "--top", type=int, default=0, help="keep only the first N pairs; 0 keeps all"
+    )
     im = sub.choices["imports"]
-    im.add_argument("graph", help="JSON object {file: [imported files]}, as madge --json prints")
-    im.add_argument("--prefix", default="",
-                    help="prepend to every graph path so it matches repository paths")
+    im.add_argument(
+        "graph", help="JSON object {file: [imported files]}, as madge --json prints"
+    )
+    im.add_argument(
+        "--prefix",
+        default="",
+        help="prepend to every graph path so it matches repository paths",
+    )
     args = parser.parse_args()
 
     to_module = module_mapper(args.module, args.depth, args.scope)

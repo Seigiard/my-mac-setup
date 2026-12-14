@@ -11,9 +11,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-
-STAGES = (("found", "stages/1-found.json"), ("synthesized", "stages/2-synthesized.json"),
-          ("verified", "stages/3-verified.json"), ("final", "findings.json"))
+STAGES = (
+    ("found", "stages/1-found.json"),
+    ("synthesized", "stages/2-synthesized.json"),
+    ("verified", "stages/3-verified.json"),
+    ("final", "findings.json"),
+)
 FATES = ("findings", "pre_existing", "immaterial", "open_questions", "gone")
 
 
@@ -43,8 +46,10 @@ def analyze(tasks_dir):
         if not task_dir.is_dir():
             continue
         for round_dir in task_dir.iterdir():
-            if round_dir.is_dir() and any((round_dir / marker).exists()
-                                          for marker in ("manifest.json", "bench.json", "events.jsonl")):
+            if round_dir.is_dir() and any(
+                (round_dir / marker).exists()
+                for marker in ("manifest.json", "bench.json", "events.jsonl")
+            ):
                 round_dirs.add(round_dir)
     for round_dir in sorted(round_dirs):
         relative_round = str(round_dir.relative_to(tasks_dir))
@@ -66,8 +71,10 @@ def analyze(tasks_dir):
             continue
         failed_path = next((path for path in paths.values() if not path.exists()), None)
         if failed_path is not None:
-            item = {"round": relative_round,
-                    "unreadable": str(failed_path.relative_to(round_dir))}
+            item = {
+                "round": relative_round,
+                "unreadable": str(failed_path.relative_to(round_dir)),
+            }
             if bench is not None:
                 item.update(case=case, arm=arm, repetition=repetition)
             rounds.append(item)
@@ -76,19 +83,24 @@ def analyze(tasks_dir):
             documents = {name: load(path) for name, path in paths.items()}
         except (json.JSONDecodeError, OSError):
             # Identify the first invalid stage deterministically.
-            failed_path = next(path for path in paths.values()
-                               if not _valid_json(path))
-            item = {"round": relative_round,
-                    "unreadable": str(failed_path.relative_to(round_dir))}
+            failed_path = next(path for path in paths.values() if not _valid_json(path))
+            item = {
+                "round": relative_round,
+                "unreadable": str(failed_path.relative_to(round_dir)),
+            }
             if bench is not None:
                 item.update(case=case, arm=arm, repetition=repetition)
             rounds.append(item)
             continue
         stages = {}
         for name, document in documents.items():
-            counts = collections.Counter(finding.get("severity", "") for _, finding in records(document))
+            counts = collections.Counter(
+                finding.get("severity", "") for _, finding in records(document)
+            )
             stages[name] = dict(sorted(counts.items()))
-        synthesized = {finding["id"]: finding for _, finding in records(documents["synthesized"])}
+        synthesized = {
+            finding["id"]: finding for _, finding in records(documents["synthesized"])
+        }
         dropped = set()
         events_path = round_dir / "events.jsonl"
         if events_path.exists():
@@ -99,36 +111,72 @@ def analyze(tasks_dir):
         found_fates = collections.Counter()
         for _, finding in records(documents["found"]):
             finding_id = finding.get("id")
-            found_fates["kept" if finding_id in synthesized else
-                        "dropped" if finding_id in dropped else "merged"] += 1
-        verified = {finding["id"]: bucket for bucket, finding in records(documents["verified"])}
+            found_fates[
+                "kept"
+                if finding_id in synthesized
+                else "dropped"
+                if finding_id in dropped
+                else "merged"
+            ] += 1
+        verified = {
+            finding["id"]: bucket for bucket, finding in records(documents["verified"])
+        }
         fates = collections.defaultdict(collections.Counter)
-        agents = {agent.get("name"): agent.get("executor", "unknown")
-                  for agent in manifest.get("agents", [])}
+        agents = {
+            agent.get("name"): agent.get("executor", "unknown")
+            for agent in manifest.get("agents", [])
+        }
         for finding in synthesized.values():
             fate = verified.get(finding["id"], "gone")
-            vendors = sorted({agents.get(source, "unknown") for source in finding.get("sources", [])})
+            vendors = sorted(
+                {agents.get(source, "unknown") for source in finding.get("sources", [])}
+            )
             fates["+".join(vendors)][fate] += 1
-        fates = {vendor: {fate: counts.get(fate, 0) for fate in FATES}
-                 for vendor, counts in fates.items()}
-        rounds.append({"case": case, "arm": arm, "repetition": repetition,
-                       "degraded": bool(documents["found"].get("sources", {}).get("degraded")),
-                       "verify_failed": any(finding.get("verdict") == "unverified"
-                                            for _, finding in records(documents["final"])),
-                       "stages": stages,
-                       "found_fates": {fate: found_fates[fate] for fate in ("kept", "dropped", "merged")},
-                       "fates": {key: value for key, value in sorted(fates.items())}})
-    rounds.sort(key=lambda item: (item.get("case") or "", item.get("arm") or "",
-                                  item.get("repetition") or 0, item.get("round", "")))
+        fates = {
+            vendor: {fate: counts.get(fate, 0) for fate in FATES}
+            for vendor, counts in fates.items()
+        }
+        rounds.append(
+            {
+                "case": case,
+                "arm": arm,
+                "repetition": repetition,
+                "degraded": bool(documents["found"].get("sources", {}).get("degraded")),
+                "verify_failed": any(
+                    finding.get("verdict") == "unverified"
+                    for _, finding in records(documents["final"])
+                ),
+                "stages": stages,
+                "found_fates": {
+                    fate: found_fates[fate] for fate in ("kept", "dropped", "merged")
+                },
+                "fates": {key: value for key, value in sorted(fates.items())},
+            }
+        )
+    rounds.sort(
+        key=lambda item: (
+            item.get("case") or "",
+            item.get("arm") or "",
+            item.get("repetition") or 0,
+            item.get("round", ""),
+        )
+    )
     aggregates = {"by_case": {}, "by_arm": {}}
     for group_name, key in (("by_case", "case"), ("by_arm", "arm")):
         groups = {}
         for round_data in rounds:
             if round_data.get("case") is None or round_data.get("arm") is None:
                 continue
-            group = groups.setdefault(round_data[key], {"rounds": 0, "degraded_rounds": 0,
-                                                         "unreadable_rounds": 0, "verify_failed_rounds": 0,
-                                                         "stages": {name: collections.Counter() for name, _ in STAGES}})
+            group = groups.setdefault(
+                round_data[key],
+                {
+                    "rounds": 0,
+                    "degraded_rounds": 0,
+                    "unreadable_rounds": 0,
+                    "verify_failed_rounds": 0,
+                    "stages": {name: collections.Counter() for name, _ in STAGES},
+                },
+            )
             if "unreadable" in round_data:
                 group["unreadable_rounds"] += 1
                 continue
@@ -137,11 +185,19 @@ def analyze(tasks_dir):
             group["verify_failed_rounds"] += int(round_data["verify_failed"])
             for stage, counts in round_data["stages"].items():
                 group["stages"][stage].update(counts)
-        aggregates[group_name] = {name: {"rounds": value["rounds"], "degraded_rounds": value["degraded_rounds"],
-                                          "unreadable_rounds": value["unreadable_rounds"],
-                                          "verify_failed_rounds": value["verify_failed_rounds"],
-                                          "stages": {stage: dict(sorted(counts.items())) for stage, counts in value["stages"].items()}}
-        for name, value in sorted(groups.items())}
+        aggregates[group_name] = {
+            name: {
+                "rounds": value["rounds"],
+                "degraded_rounds": value["degraded_rounds"],
+                "unreadable_rounds": value["unreadable_rounds"],
+                "verify_failed_rounds": value["verify_failed_rounds"],
+                "stages": {
+                    stage: dict(sorted(counts.items()))
+                    for stage, counts in value["stages"].items()
+                },
+            }
+            for name, value in sorted(groups.items())
+        }
     return {"rounds": rounds, "aggregates": aggregates}
 
 
@@ -160,8 +216,10 @@ def _round_directories(tasks_dir):
         if not task_dir.is_dir():
             continue
         for round_dir in task_dir.iterdir():
-            if round_dir.is_dir() and any((round_dir / marker).exists()
-                                          for marker in ("manifest.json", "bench.json", "events.jsonl")):
+            if round_dir.is_dir() and any(
+                (round_dir / marker).exists()
+                for marker in ("manifest.json", "bench.json", "events.jsonl")
+            ):
                 round_dirs.add(round_dir)
     return sorted(round_dirs)
 
@@ -183,7 +241,9 @@ def export_blind(tasks_dir, output, key_path):
     if key_path.exists():
         raise ValueError(f"refusing to overwrite existing key path: {key_path}")
     if key_resolved == output_resolved or output_resolved in key_resolved.parents:
-        raise ValueError(f"refusing key path {key_path}: it is inside packet path {output}")
+        raise ValueError(
+            f"refusing key path {key_path}: it is inside packet path {output}"
+        )
 
     packet = {"format": "revmux-bench-blind/1", "rounds": []}
     key = {"rounds": {}, "findings": {}, "agents": {}, "references": {}}
@@ -211,10 +271,16 @@ def export_blind(tasks_dir, output, key_path):
             placeholder_values["[arm]"].add(arm)
     placeholder_values["[round]"].update(task_names)
     placeholder_values["[round]"].update(relative_rounds)
-    for form in (str(tasks_dir), os.path.abspath(str(tasks_dir)), str(tasks_dir.resolve())):
+    for form in (
+        str(tasks_dir),
+        os.path.abspath(str(tasks_dir)),
+        str(tasks_dir.resolve()),
+    ):
         if form:
             placeholder_values["[round]"].add(form)
-    key["placeholders"] = {name: sorted(values) for name, values in placeholder_values.items()}
+    key["placeholders"] = {
+        name: sorted(values) for name, values in placeholder_values.items()
+    }
     # Read every readable manifest before projecting any round.  A finding can
     # quote an agent that was not declared by its own round, so redaction must
     # not depend on traversal order.
@@ -237,8 +303,12 @@ def export_blind(tasks_dir, output, key_path):
         except (FileNotFoundError, json.JSONDecodeError, OSError):
             pass
         case, arm, repetition = identity(bench)
-        key["rounds"][round_code] = {"case": case, "arm": arm,
-                                      "repetition": repetition, "path": relative_round}
+        key["rounds"][round_code] = {
+            "case": case,
+            "arm": arm,
+            "repetition": repetition,
+            "path": relative_round,
+        }
         record = {"round_code": round_code}
         if bench is None:
             record["state"] = "unidentified"
@@ -265,21 +335,28 @@ def export_blind(tasks_dir, output, key_path):
         paths = {name: round_dir / path for name, path in STAGES}
         failed_path = next((path for path in paths.values() if not path.exists()), None)
         if failed_path is not None:
-            record.update(state="unreadable", unreadable=str(failed_path.relative_to(round_dir)))
+            record.update(
+                state="unreadable", unreadable=str(failed_path.relative_to(round_dir))
+            )
             packet["rounds"].append(record)
             continue
         try:
             documents = {name: load(path) for name, path in paths.items()}
         except (json.JSONDecodeError, OSError):
             failed_path = next(path for path in paths.values() if not _valid_json(path))
-            record.update(state="unreadable", unreadable=str(failed_path.relative_to(round_dir)))
+            record.update(
+                state="unreadable", unreadable=str(failed_path.relative_to(round_dir))
+            )
             packet["rounds"].append(record)
             continue
 
-        synthesized = {finding.get("id"): finding
-                       for _, finding in records(documents["synthesized"])}
-        final = {finding.get("id"): finding
-                 for _, finding in records(documents["final"])}
+        synthesized = {
+            finding.get("id"): finding
+            for _, finding in records(documents["synthesized"])
+        }
+        final = {
+            finding.get("id"): finding for _, finding in records(documents["final"])
+        }
         final_fates = {}
         for bucket in ("findings", "pre_existing", "immaterial", "open_questions"):
             for finding in documents["final"].get(bucket, []):
@@ -297,7 +374,9 @@ def export_blind(tasks_dir, output, key_path):
                 for line in events_path.read_text(encoding="utf-8").splitlines():
                     event = json.loads(line)
                     if event.get("kind") == "dropped":
-                        dropped.update(item.get("id") for item in event.get("findings", []))
+                        dropped.update(
+                            item.get("id") for item in event.get("findings", [])
+                        )
             except (json.JSONDecodeError, OSError):
                 record.update(state="unreadable", unreadable="events.jsonl")
                 packet["rounds"].append(record)
@@ -337,25 +416,34 @@ def export_blind(tasks_dir, output, key_path):
             patterns = []
             for raw, (replacement, kind) in replacements.items():
                 if kind is True:
-                    boundary = (r"(?<![A-Za-z0-9_])" + re.escape(raw) +
-                                r"(?![A-Za-z0-9_])")
+                    boundary = (
+                        r"(?<![A-Za-z0-9_])" + re.escape(raw) + r"(?![A-Za-z0-9_])"
+                    )
                 elif kind == "reference":
-                    boundary = (r"(?<![A-Za-z0-9_+\-])" + raw +
-                                r"(?![A-Za-z0-9_+\-])")
+                    boundary = r"(?<![A-Za-z0-9_+\-])" + raw + r"(?![A-Za-z0-9_+\-])"
                 else:
-                    boundary = (r"(?<![A-Za-z0-9_+\-])" + re.escape(raw) +
-                                r"(?![A-Za-z0-9_+\-])")
+                    boundary = (
+                        r"(?<![A-Za-z0-9_+\-])"
+                        + re.escape(raw)
+                        + r"(?![A-Za-z0-9_+\-])"
+                    )
                 patterns.append((raw, replacement, kind, re.compile(boundary)))
             patterns.sort(key=lambda item: -len(item[0]))
             if not patterns:
                 return value
-            matcher = re.compile("|".join(
-                f"(?P<blind_target_{index}>{pattern.pattern})"
-                for index, (_, _, _, pattern) in enumerate(patterns)))
+            matcher = re.compile(
+                "|".join(
+                    f"(?P<blind_target_{index}>{pattern.pattern})"
+                    for index, (_, _, _, pattern) in enumerate(patterns)
+                )
+            )
 
             def replace(match):
-                index = next(index for index in range(len(patterns))
-                              if match.group(f"blind_target_{index}") is not None)
+                index = next(
+                    index
+                    for index in range(len(patterns))
+                    if match.group(f"blind_target_{index}") is not None
+                )
                 raw, replacement, kind, _ = patterns[index]
                 matched = match.group(0)
                 if kind == "reference":
@@ -367,7 +455,9 @@ def export_blind(tasks_dir, output, key_path):
                         replacement = _opaque_code(finding_codes)
                         reference_replacements[matched] = replacement
                         key["references"][replacement] = {
-                            "round_code": round_code, "text": matched}
+                            "round_code": round_code,
+                            "text": matched,
+                        }
                 if raw in agent_replacements:
                     key["agents"][replacement] = {"round_code": round_code, "name": raw}
                 return replacement
@@ -378,28 +468,51 @@ def export_blind(tasks_dir, output, key_path):
             finding_id = finding.get("id")
             fate = final_fates.get(finding_id)
             if fate is None:
-                fate = ("dropped" if finding_id in dropped else
-                        "merged" if finding_id not in synthesized else
-                        "gone")
+                fate = (
+                    "dropped"
+                    if finding_id in dropped
+                    else "merged"
+                    if finding_id not in synthesized
+                    else "gone"
+                )
             finding_code = finding_token_by_id[finding_id]
             key["findings"][finding_code] = finding_id
-            source = final.get(finding_id, finding) if finding_id in final_fates else finding
-            projected = {field: source.get(field) for field in
-                         ("file", "line", "end_line", "severity", "confidence",
-                          "title", "body", "fix")}
-            projected = {field: (value if field == "file" else redact(value))
-                         for field, value in projected.items()}
+            source = (
+                final.get(finding_id, finding) if finding_id in final_fates else finding
+            )
+            projected = {
+                field: source.get(field)
+                for field in (
+                    "file",
+                    "line",
+                    "end_line",
+                    "severity",
+                    "confidence",
+                    "title",
+                    "body",
+                    "fix",
+                )
+            }
+            projected = {
+                field: (value if field == "file" else redact(value))
+                for field, value in projected.items()
+            }
             projected["verdict"] = redact(source.get("verdict", ""))
             projected.update(finding_code=finding_code, stage_fate=fate)
             findings.append(projected)
-        record.update(state="complete", base=bench.get("base"), head=bench.get("head"),
-                      findings=findings)
+        record.update(
+            state="complete",
+            base=bench.get("base"),
+            head=bench.get("head"),
+            findings=findings,
+        )
         packet["rounds"].append(record)
 
     def atomic_write(path, content):
         path.parent.mkdir(parents=True, exist_ok=True)
-        descriptor, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp",
-                                                  dir=path.parent, text=True)
+        descriptor, temporary = tempfile.mkstemp(
+            prefix=f".{path.name}.", suffix=".tmp", dir=path.parent, text=True
+        )
         try:
             with os.fdopen(descriptor, "w", encoding="utf-8") as stream:
                 stream.write(content)
@@ -422,7 +535,9 @@ def export_blind(tasks_dir, output, key_path):
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "export-blind":
-        parser = argparse.ArgumentParser(description="Export an opaque adjudication packet.")
+        parser = argparse.ArgumentParser(
+            description="Export an opaque adjudication packet."
+        )
         parser.add_argument("export_blind", help=argparse.SUPPRESS)
         parser.add_argument("--tasks-dir", type=Path, required=True)
         parser.add_argument("--out", type=Path, required=True)
@@ -453,10 +568,14 @@ def main():
                 if item.get("case") is None or item.get("arm") is None:
                     print("unidentified | unidentified | unidentified | unidentified")
                 else:
-                    print(f"{item['case']} | {item['arm']} | {item['repetition']} | {'yes' if item['degraded'] else 'no'}")
+                    print(
+                        f"{item['case']} | {item['arm']} | {item['repetition']} | {'yes' if item['degraded'] else 'no'}"
+                    )
         unreadable = sum("unreadable" in item for item in measurement["rounds"])
-        unidentified = sum(item.get("case") is None or item.get("arm") is None
-                           for item in measurement["rounds"])
+        unidentified = sum(
+            item.get("case") is None or item.get("arm") is None
+            for item in measurement["rounds"]
+        )
         print(f"unreadable: {unreadable}, unidentified: {unidentified}")
     return 0
 

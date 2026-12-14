@@ -2,14 +2,15 @@
 
 import hashlib
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "home/private_dot_agents/skills/pdf-to-markdown/scripts/prepare_pages.py"
+SCRIPT = (
+    ROOT / "home/private_dot_agents/skills/pdf-to-markdown/scripts/prepare_pages.py"
+)
 
 
 def pdf_fixture(bad_middle=False):
@@ -20,11 +21,17 @@ def pdf_fixture(bad_middle=False):
     ]
     for index, text in enumerate(("First: 1d6+2", "Second: -1", "Third: 10+")):
         box = b"[0 0 0 0]" if bad_middle and index == 1 else b"[0 0 200 100]"
-        objects.append(b"<< /Type /Page /Parent 2 0 R /MediaBox " + box
-                       + b" /Resources << /Font << /F1 9 0 R >> >> /Contents "
-                       + str(4 + 2 * index).encode() + b" 0 R >>")
+        objects.append(
+            b"<< /Type /Page /Parent 2 0 R /MediaBox "
+            + box
+            + b" /Resources << /Font << /F1 9 0 R >> >> /Contents "
+            + str(4 + 2 * index).encode()
+            + b" 0 R >>"
+        )
         stream = f"BT /F1 12 Tf 10 50 Td ({text}) Tj ET".encode()
-        objects.append(f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream")
+        objects.append(
+            f"<< /Length {len(stream)} >>\nstream\n".encode() + stream + b"\nendstream"
+        )
     objects.append(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>")
     data = b"%PDF-1.4\n"
     offsets = []
@@ -48,8 +55,12 @@ class PreparationTests(unittest.TestCase):
         self.out = self.base / "batch"
 
     def run_cli(self, *args, status=0):
-        result = subprocess.run(["uv", "run", "--script", str(SCRIPT), str(self.pdf), *map(str, args)],
-                                capture_output=True, text=True)
+        result = subprocess.run(
+            ["uv", "run", "--script", str(SCRIPT), str(self.pdf), *map(str, args)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
         self.assertEqual(result.returncode, status, result.stderr)
         return result
 
@@ -71,10 +82,17 @@ class PreparationTests(unittest.TestCase):
         # then
         manifest = json.loads((self.out / "manifest.json").read_text())
         self.assertEqual(manifest["requested_pages"], [1, 3])
-        self.assertEqual([(p["page"], p["status"]) for p in manifest["pages"]], [(1, "prepared"), (3, "prepared")])
-        self.assertEqual((self.out / "page-0001.native.txt").read_text(), "First: 1d6+2")
+        self.assertEqual(
+            [(p["page"], p["status"]) for p in manifest["pages"]],
+            [(1, "prepared"), (3, "prepared")],
+        )
+        self.assertEqual(
+            (self.out / "page-0001.native.txt").read_text(), "First: 1d6+2"
+        )
         self.assertEqual((self.out / "page-0003.native.txt").read_text(), "Third: 10+")
-        self.assertEqual((self.out / "page-0001.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertEqual(
+            (self.out / "page-0001.png").read_bytes()[:8], b"\x89PNG\r\n\x1a\n"
+        )
         words = json.loads((self.out / "page-0003.words.json").read_text())
         self.assertEqual([w["text"] for w in words], ["Third:", "10+"])
         self.assertEqual(words[0]["x0"], 10)
@@ -105,8 +123,10 @@ class PreparationTests(unittest.TestCase):
         # then
         manifest = json.loads((self.out / "manifest.json").read_text())
         self.assertEqual(manifest["status"], "failed")
-        self.assertEqual([(p["page"], p["status"]) for p in manifest["pages"]],
-                         [(1, "prepared"), (2, "failed"), (3, "prepared")])
+        self.assertEqual(
+            [(p["page"], p["status"]) for p in manifest["pages"]],
+            [(1, "prepared"), (2, "failed"), (3, "prepared")],
+        )
         self.assertEqual((self.out / "page-0003.native.txt").read_text(), "Third: 10+")
 
 
