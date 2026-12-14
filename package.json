@@ -7,13 +7,16 @@
     "lint:frontmatter": "remark-lint-frontmatter-validation --frontmatter yaml '**/*.md' '!**/node_modules/**' '!.worktrees/**' '!.claude/worktrees/**' '!.context/**' '!archive/**'",
     "lint:yaml-files": "eslint '**/*.{yaml,yml}'",
     "lint:yaml": "npm run lint:frontmatter && npm run lint:yaml-files",
-    "prepare": "if [ -z \"$CI\" ] && command -v mise >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then make -s install-git-hooks; fi"
+    "prepare": "if [ -z \"$CI\" ] && command -v mise >/dev/null 2>&1 && git rev-parse --git-dir >/dev/null 2>&1; then make -s install-git-hooks; fi",
+    "lint:format": "oxfmt --check '**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'",
+    "format": "oxfmt '**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}' && oxlint --fix ."
   },
   "devDependencies": {
     "@oxlint/plugins": "1.87.0",
     "eslint": "10.12.0",
     "eslint-plugin-yml": "3.8.1",
     "fallow": "3.56.0",
+    "oxfmt": "0.82.0",
     "oxlint": "1.87.0",
     "remark-lint-frontmatter-validation": "1.0.4",
     "zod": "4.3.6"

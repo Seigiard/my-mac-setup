@@ -34,6 +34,8 @@ help:
 	@echo "  make lint-secrets     Scan the commit history for secrets"
 	@echo "  make lint-actions     Lint the GitHub Actions workflows"
 	@echo "  make lint-typos       Spell-check source and docs"
+	@echo "  make lint-format      Check JavaScript and TypeScript formatting"
+	@echo "  make format           Format JavaScript and TypeScript"
 	@echo "  make lint-python      Lint Python and check its formatting with Ruff"
 	@echo "  make format-python    Apply Ruff fixes and formatting"
 	@echo "  make lint-yaml        Check YAML files and Markdown frontmatter"
@@ -186,7 +188,7 @@ install-git-hooks:
 
 # tests/bashunit/*_test.sh: converted test bodies; shellcheck them when the
 # vocabulary is nativized.
-lint: lint-anti-slop lint-dead-code lint-yaml lint-shell lint-secrets lint-actions lint-typos lint-python
+lint: lint-anti-slop lint-format lint-dead-code lint-yaml lint-shell lint-secrets lint-actions lint-typos lint-python
 
 # betterleaks, jactionlint, typos and ruff are pinned in mise.toml.
 
@@ -228,6 +230,16 @@ lint-shell:
 .PHONY: lint-anti-slop
 lint-anti-slop:
 	npm run lint:anti-slop
+
+# JavaScript and TypeScript formatting (oxfmt), over the files oxlint owns.
+# `make format` rewrites, then lets oxlint add the blank lines its spacing
+# rule wants around statements the formatter spread over several lines.
+.PHONY: lint-format format
+lint-format:
+	npm run lint:format
+
+format:
+	npm run format
 
 .PHONY: lint-dead-code
 lint-dead-code:

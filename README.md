@@ -77,7 +77,8 @@ rm -rf ~/.local/share/chezmoi
 ## Repository checks
 
 Run `make lint` to check shell scripts, YAML files, Markdown YAML frontmatter,
-GitHub Actions workflows, spelling, Python, and the commit history for secrets.
+GitHub Actions workflows, spelling, Python, JavaScript and TypeScript formatting,
+and the commit history for secrets.
 Run `npm ci` first to install the check tools. The secret, workflow, and spelling
 checks, and hk itself, are single binaries that `mise` installs at the versions
 `mise.toml` names. `make lint-yaml` runs only the YAML
@@ -87,8 +88,8 @@ Chezmoi `.tmpl` sources are excluded from these source checks.
 
 `npm ci` installs the git hooks through [hk](https://hk.jdx.dev). Run
 `make install-git-hooks` to reinstall them. Before commit, hk runs the matching
-checks for staged Markdown and YAML paths, fixes and formats staged Python with
-Ruff, scans the staged change for secrets, and spell-checks the tree. Before push, the whole-project checks run against the
+checks for staged Markdown and YAML paths, formats staged JavaScript and
+TypeScript with oxfmt and staged Python with Ruff, scans the staged change for secrets, and spell-checks the tree. Before push, the whole-project checks run against the
 working tree. CI runs the same checks through `make lint`. Add new file patterns
 and commands to `hk.pkl` as checks grow. `HK=0 git commit` skips the hooks.
 
