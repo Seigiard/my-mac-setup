@@ -30,6 +30,16 @@
 #
 # Must stay bash-3.2-clean: no declare -A, no ${var,,}, no readarray.
 
+# A test that swaps HOME still reaches tools through the mise shims on PATH.
+# mise then meets the developer's ~/.config/mise as the config of a parent
+# directory rather than as its global one, and refuses it as untrusted, so the
+# shimmed tool exits 1 before it runs. Trusting that directory by path keeps a
+# shimmed tool resolving the same way under a substitute HOME. This file is
+# sourced before any test changes HOME, so $HOME here is the real one.
+if [[ -d "${HOME:-}/.config/mise" ]]; then
+  export MISE_TRUSTED_CONFIG_PATHS="${MISE_TRUSTED_CONFIG_PATHS:+$MISE_TRUSTED_CONFIG_PATHS:}$HOME/.config/mise"
+fi
+
 status=0
 output=""
 lines=()
