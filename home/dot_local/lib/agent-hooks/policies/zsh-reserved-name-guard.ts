@@ -42,8 +42,7 @@ const RESERVED = new Set([...READONLY_NAMES, ...TIED_NAMES]);
 /** Separators that start a new command, i.e. a new assignment position. */
 const COMMAND_SEPARATORS = /[;&|(){}`]/g;
 
-const DECLARATION_KEYWORDS =
-  /^(local|typeset|declare|export|readonly|integer|float|if|then|else|elif|while|until|do)[ \t]+/;
+const DECLARATION_KEYWORDS = /^(local|typeset|declare|export|readonly|integer|float|if|then|else|elif|while|until|do)[ \t]+/;
 
 const SHORT_OPTION = /^-[A-Za-z]+[ \t]+/;
 
@@ -56,14 +55,57 @@ const HEREDOC_DELIMITER = /^[^ \t;&|<>()]+/;
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
 const INERT_COMMANDS = new Set([
-  "grep", "rg", "echo", "printf", "jq", "curl", "sed", "cd", "cat", "head",
-  "tail", "wc", "sort", "uniq", "cut", "tr", "ls", "git", "gh",
+  "grep",
+  "rg",
+  "echo",
+  "printf",
+  "jq",
+  "curl",
+  "sed",
+  "cd",
+  "cat",
+  "head",
+  "tail",
+  "wc",
+  "sort",
+  "uniq",
+  "cut",
+  "tr",
+  "ls",
+  "git",
+  "gh",
 ]);
 
 const LAUNCHERS = new Set([
-  "zsh", "bash", "sh", "dash", "ksh", "eval", "source", ".", "exec", "env", "xargs",
-  "sudo", "nohup", "timeout", "time", "command", "builtin", "hc", "hc-run", "herdr-run",
-  "find", "parallel", "fd", "watch", "entr", "script", "ssh", "tmux", "osascript",
+  "zsh",
+  "bash",
+  "sh",
+  "dash",
+  "ksh",
+  "eval",
+  "source",
+  ".",
+  "exec",
+  "env",
+  "xargs",
+  "sudo",
+  "nohup",
+  "timeout",
+  "time",
+  "command",
+  "builtin",
+  "hc",
+  "hc-run",
+  "herdr-run",
+  "find",
+  "parallel",
+  "fd",
+  "watch",
+  "entr",
+  "script",
+  "ssh",
+  "tmux",
+  "osascript",
 ]);
 
 const ASSIGNMENT_WORD = /^[A-Za-z_][A-Za-z0-9_]*=/;
@@ -71,9 +113,7 @@ const ASSIGNMENT_WORD = /^[A-Za-z_][A-Za-z0-9_]*=/;
 const CONTROL_PREFIX =
   /(?:^[ \t]*|[;&|][ \t]*|[({][ \t]*|\b(?:while|until|do|then|else)[ \t]+|(?:[A-Za-z_][A-Za-z0-9_]*=(?:[^ \t;&|]*)?[ \t]+)+)/;
 
-const LOOP_VARIABLE = new RegExp(
-  `${CONTROL_PREFIX.source}(?:for|select)[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?=[ \t]*(?:in\\b|;|$))`,
-);
+const LOOP_VARIABLE = new RegExp(`${CONTROL_PREFIX.source}(?:for|select)[ \t]+([A-Za-z_][A-Za-z0-9_]*)(?=[ \t]*(?:in\\b|;|$))`);
 
 const READ_COMMAND = new RegExp(`${CONTROL_PREFIX.source}read\\b([^\n;&|]*)`);
 
@@ -83,8 +123,7 @@ const MAX_SHOWN = 120;
 const READONLY_SENTENCE =
   "readonly. The assignment fails AND leaves $? at 1, so a following `exit $status` or `FINAL_EXIT:$status` marker reports a fabricated failure for a command that actually succeeded.";
 
-const TIED_SENTENCE =
-  "to PATH and the positional parameters. Assigning it silently destroys them for the rest of the command.";
+const TIED_SENTENCE = "to PATH and the positional parameters. Assigning it silently destroys them for the rest of the command.";
 
 const FIX =
   'Fix: rename the variable — `rc`, `st`, `exit_code`, `dir`. Reading $status is legal zsh and is not blocked, only assignment is. If this assignment genuinely runs under bash rather than this zsh, add a "zsh-ok:" comment to the command and retry.';
@@ -206,7 +245,7 @@ function maskInert(command: string): string | null {
       const close = command.indexOf("'", i + 1);
 
       if (close === -1) return null;
-      out.push("'", ...Array.from(command.slice(i + 1, close), (part) => part === "\n" ? "\n" : "x"), "'");
+      out.push("'", ...Array.from(command.slice(i + 1, close), (part) => (part === "\n" ? "\n" : "x")), "'");
       i = close + 1;
       continue;
     }
@@ -294,7 +333,10 @@ function flattenQuotedNewlines(masked: string): string {
 
 function commandWordsAreInert(masked: string): boolean {
   for (const simple of masked.split(/\|\||&&|\|&|[;&|\n]/)) {
-    const words = simple.trim().split(/[ \t]+/).filter((word) => word !== "");
+    const words = simple
+      .trim()
+      .split(/[ \t]+/)
+      .filter((word) => word !== "");
 
     if (words.length === 0) continue;
 
@@ -354,10 +396,7 @@ function evaluate(event: NormalizedEvent): Decision {
   const readonlyHits = names.filter((name) => READONLY_NAMES.includes(name));
   const tiedHits = names.filter((name) => TIED_NAMES.includes(name));
 
-  const parts = [
-    `${NAME}: this command assigns to a parameter zsh reserves:`,
-    ...found.map((hit) => hit.text),
-  ];
+  const parts = [`${NAME}: this command assigns to a parameter zsh reserves:`, ...found.map((hit) => hit.text)];
 
   if (readonlyHits.length > 0) parts.push(`zsh makes ${readonlyHits.join(" ")} ${READONLY_SENTENCE}`);
 

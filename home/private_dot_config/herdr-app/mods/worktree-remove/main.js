@@ -11,9 +11,7 @@ export default class WorktreeRemove extends View {
       const space = current?.space ? spaces().find((s) => s.id === current.space) : null;
       const tabs = new Set((space?.tabs ?? []).map((tab) => tab.id));
 
-      const folder = space
-        ? panes().find((pane) => tabs.has(pane.tab) && pane.cwd)?.cwd || space.folder || null
-        : null;
+      const folder = space ? panes().find((pane) => tabs.has(pane.tab) && pane.cwd)?.cwd || space.folder || null : null;
 
       let checked = false;
       let linked = false;
@@ -40,11 +38,12 @@ export default class WorktreeRemove extends View {
 
       if (!space || !folder || !checked || !linked) {
         notify({
-          title: !space || !folder
-            ? "No focused space to remove."
-            : !checked
-              ? "Couldn't check the focused space."
-              : `${space.name} is the repository's main checkout, not a worktree.`,
+          title:
+            !space || !folder
+              ? "No focused space to remove."
+              : !checked
+                ? "Couldn't check the focused space."
+                : `${space.name} is the repository's main checkout, not a worktree.`,
           body: !space || !folder || checked ? undefined : failure,
           level: "warning",
         });

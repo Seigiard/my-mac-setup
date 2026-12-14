@@ -3,8 +3,7 @@ import { chmodSync, cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, r
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const CORE_DIR =
-  process.env.AGENT_HOOKS_CORE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks");
+const CORE_DIR = process.env.AGENT_HOOKS_CORE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks");
 
 const core: any = await import(join(CORE_DIR, "index.ts"));
 
@@ -133,9 +132,7 @@ describe("normalization of the three arg dialects", () => {
     // The whole fixture-to-dialect map first: every assertion below sits inside
     // two nested loops over it, so a corpus that lost a fixture -- or a fixture
     // that lost a client -- would run fewer assertions and stay green.
-    expect(
-      corpus.DIALECT_FIXTURES.map((fixture: any) => `${fixture.name}: ${Object.keys(fixture.raw).join(" ")}`),
-    ).toEqual([
+    expect(corpus.DIALECT_FIXTURES.map((fixture: any) => `${fixture.name}: ${Object.keys(fixture.raw).join(" ")}`)).toEqual([
       "write with content only: claude opencode pi",
       "single edit replacement: claude opencode pi",
       "multi-edit aggregation: claude opencode pi",
@@ -168,9 +165,7 @@ describe("normalization of the three arg dialects", () => {
     expect(Object.keys(fixture.raw).sort()).toEqual([...CLIENTS].sort());
 
     // #when each dialect is normalized
-    const contents = CLIENTS.map(
-      (client) => normalize.normalizeEvent(client, fixture.raw[client], TEST_REGISTRY).content,
-    );
+    const contents = CLIENTS.map((client) => normalize.normalizeEvent(client, fixture.raw[client], TEST_REGISTRY).content);
 
     // #then all three carry the same non-empty content
     expect(contents[0]).toBe(fixture.payload.content);
@@ -188,12 +183,7 @@ describe("normalization of the three arg dialects", () => {
   });
 
   for (const [name, raw, tool, payload] of [
-    [
-      "shell",
-      OPENCODE_V2_CAPTURED_EVENTS.shell,
-      "bash",
-      { ...EMPTY_PAYLOAD, command: "printf 'shell-control\\n' > shell-effect.txt" },
-    ],
+    ["shell", OPENCODE_V2_CAPTURED_EVENTS.shell, "bash", { ...EMPTY_PAYLOAD, command: "printf 'shell-control\\n' > shell-effect.txt" }],
     [
       "write",
       OPENCODE_V2_CAPTURED_EVENTS.write,
@@ -206,12 +196,7 @@ describe("normalization of the three arg dialects", () => {
       "edit",
       { ...EMPTY_PAYLOAD, filePath: "/tmp/agent-hooks-v2/edit-effect.txt", content: "edit-after\n" },
     ],
-    [
-      "nested FFF grep",
-      OPENCODE_V2_CAPTURED_EVENTS.nestedFffGrep,
-      "fff-grep",
-      { ...EMPTY_PAYLOAD, query: "TDD_FFF_CONTROL" },
-    ],
+    ["nested FFF grep", OPENCODE_V2_CAPTURED_EVENTS.nestedFffGrep, "fff-grep", { ...EMPTY_PAYLOAD, query: "TDD_FFF_CONTROL" }],
   ] as const) {
     test(`the captured V2 ${name} input preserves its canonical policy fields`, () => {
       // #given a native or nested event captured from OpenCode 2.0.28
@@ -422,9 +407,7 @@ describe("applicability derivation", () => {
     const fixture = corpus.fixture("bash command");
 
     // #when the same command is dispatched through each client
-    const decisions = CLIENTS.map((client) =>
-      core.dispatch(client, fixture.raw[client], { registry, env: {} }),
-    );
+    const decisions = CLIENTS.map((client) => core.dispatch(client, fixture.raw[client], { registry, env: {} }));
 
     // #then only the profile that supports context runs it at all
     expect(decisions[0].verdict).toBe("context");
@@ -515,7 +498,6 @@ const R9_ALTERNATIVES = {
   "worktree-setup-guard": "mise exec -- make setup",
 };
 
-
 describe("reason contract (R9)", () => {
   // The exact reason text of every shipped policy is owned by the corpus loop
   // below. What R9 adds here is the two properties that hold for any policy:
@@ -544,8 +526,7 @@ describe("reason contract (R9)", () => {
           // #then every route denies, names itself, and names its alternative
           const alternative = R9_ALTERNATIVES[policy.name];
 
-          const named =
-            alternative === undefined ? "unlisted" : String(decision.reason?.includes(alternative));
+          const named = alternative === undefined ? "unlisted" : String(decision.reason?.includes(alternative));
 
           observed.push(
             `${policy.name}@${client}: ${decision.verdict}` +
@@ -644,9 +625,7 @@ describe("selfcheck canary", () => {
     const results = selfcheck.runCanaries(registryWith([live, dead]));
 
     // #then every route of the live policy blocks and every dead route is named
-    expect(
-      results.map((result: any) => `${result.policy}@${result.client}: ${result.ok} ${result.detail}`),
-    ).toEqual([
+    expect(results.map((result: any) => `${result.policy}@${result.client}: ${result.ok} ${result.detail}`)).toEqual([
       "fixture-reserved-guard@claude: true blocked",
       "fixture-reserved-guard@opencode: true blocked",
       "fixture-reserved-guard@pi: true blocked",
@@ -674,9 +653,7 @@ describe("selfcheck canary", () => {
 
       // #then the disable was live in this process, and the canary blocked anyway
       expect(withProcessEnv).toEqual({ verdict: "allow" });
-      expect(
-        results.map((result: any) => `${result.policy}@${result.client}: ${result.ok} ${result.detail}`),
-      ).toEqual([
+      expect(results.map((result: any) => `${result.policy}@${result.client}: ${result.ok} ${result.detail}`)).toEqual([
         "fixture-reserved-guard@claude: true blocked",
         "fixture-reserved-guard@opencode: true blocked",
         "fixture-reserved-guard@pi: true blocked",
@@ -713,27 +690,40 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
     // #given a marker naming a different start of a PID that is alive now
     const stateDir = temporaryDir("agent-hooks-state-");
     const marker = selfcheck.writeMarker("opencode", { stateDir, hash: DEPLOYED });
-    writeFileSync(join(stateDir, readdirSync(stateDir)[0]), JSON.stringify({
-      ...marker, processStartedAt: "Mon Jan  1 00:00:00 2001",
-    }));
+    writeFileSync(
+      join(stateDir, readdirSync(stateDir)[0]),
+      JSON.stringify({
+        ...marker,
+        processStartedAt: "Mon Jan  1 00:00:00 2001",
+      }),
+    );
 
     // #when the actual OS process identity is inspected
     const report = selfcheck.inspectIdentity({ stateDir, deployedHash: DEPLOYED });
 
     // #then the old marker proves no live OpenCode session
     expect(statusOf(report, "opencode")).toEqual({
-      client: "opencode", status: "unknown", live: [], stale: [], uncertain: [],
+      client: "opencode",
+      status: "unknown",
+      live: [],
+      stale: [],
+      uncertain: [],
     });
   });
 
   test("startup collects a marker whose PID now belongs to a different process", () => {
     // #given an old marker under a live parent's PID
     const stateDir = temporaryDir("agent-hooks-state-");
-    writeFileSync(join(stateDir, `opencode-${process.ppid}.json`), JSON.stringify({
-      client: "opencode", pid: process.ppid, hash: OLD,
-      processStartedAt: "Mon Jan  1 00:00:00 2001",
-      identityFormat: "ps-lstart-c-utc-v1",
-    }));
+    writeFileSync(
+      join(stateDir, `opencode-${process.ppid}.json`),
+      JSON.stringify({
+        client: "opencode",
+        pid: process.ppid,
+        hash: OLD,
+        processStartedAt: "Mon Jan  1 00:00:00 2001",
+        identityFormat: "ps-lstart-c-utc-v1",
+      }),
+    );
 
     // #when a new session starts
     selfcheck.writeMarker("opencode", { stateDir, hash: DEPLOYED });
@@ -745,15 +735,25 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
   test("cleanup cannot delete a replacement session published during the start-time probe", () => {
     // #given an old marker and a replacement that publishes at the cleanup boundary
     const stateDir = temporaryDir("agent-hooks-state-");
-    writeFileSync(join(stateDir, "opencode-4242.json"), JSON.stringify({
-      client: "opencode", pid: 4242, hash: OLD, processStartedAt: "old-start",
-      identityFormat: "ps-lstart-c-utc-v1",
-    }));
+    writeFileSync(
+      join(stateDir, "opencode-4242.json"),
+      JSON.stringify({
+        client: "opencode",
+        pid: 4242,
+        hash: OLD,
+        processStartedAt: "old-start",
+        identityFormat: "ps-lstart-c-utc-v1",
+      }),
+    );
 
     const getProcessStart = (pid: number) => {
       if (pid === 4242) {
         selfcheck.writeMarker("opencode", {
-          stateDir, pid, hash: OLD, isAlive: () => true, getProcessStart: () => "new-start",
+          stateDir,
+          pid,
+          hash: OLD,
+          isAlive: () => true,
+          getProcessStart: () => "new-start",
         });
 
         return "new-start";
@@ -764,19 +764,33 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
 
     // #when another startup collects the old record after the replacement publishes
     selfcheck.writeMarker("opencode", {
-      stateDir, pid: 4243, hash: DEPLOYED, isAlive: () => true, getProcessStart,
+      stateDir,
+      pid: 4243,
+      hash: DEPLOYED,
+      isAlive: () => true,
+      getProcessStart,
     });
 
     // #then both active sessions keep their identity evidence
-    expect(selfcheck.readMarkers(stateDir).map((marker: any) => marker.pid).sort()).toEqual([4242, 4243]);
+    expect(
+      selfcheck
+        .readMarkers(stateDir)
+        .map((marker: any) => marker.pid)
+        .sort(),
+    ).toEqual([4242, 4243]);
   });
 
   test("restarting replaces the process's own legacy marker with verified evidence", () => {
     // #given an unverifiable record under this process's PID
     const stateDir = temporaryDir("agent-hooks-state-");
-    writeFileSync(join(stateDir, `opencode-${process.pid}.json`), JSON.stringify({
-      client: "opencode", pid: process.pid, hash: OLD,
-    }));
+    writeFileSync(
+      join(stateDir, `opencode-${process.pid}.json`),
+      JSON.stringify({
+        client: "opencode",
+        pid: process.pid,
+        hash: OLD,
+      }),
+    );
 
     // #when the process publishes its verified identity again
     selfcheck.writeMarker("opencode", { stateDir, hash: DEPLOYED });
@@ -805,9 +819,12 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
 
       // #then missing evidence is neither current nor a deletion authorization
       expect(statusOf(report, "opencode").status).toBe("unknown");
-      expect(selfcheck.readMarkers(stateDir).map((marker: any) => marker.pid).sort()).toEqual([
-        process.pid, process.ppid,
-      ].sort());
+      expect(
+        selfcheck
+          .readMarkers(stateDir)
+          .map((marker: any) => marker.pid)
+          .sort(),
+      ).toEqual([process.pid, process.ppid].sort());
     });
   }
 
@@ -830,11 +847,18 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
     selfcheck.writeMarker("opencode", { stateDir, hash: OLD });
 
     // #when a diagnostic process cannot execute ps
-    const result = Bun.spawnSync([process.execPath, "-e", `
+    const result = Bun.spawnSync(
+      [
+        process.execPath,
+        "-e",
+        `
       const { inspectIdentity } = await import(${JSON.stringify(join(CORE_DIR, "selfcheck.ts"))});
       const report = inspectIdentity({stateDir: ${JSON.stringify(stateDir)}, deployedHash: ${JSON.stringify(DEPLOYED)}});
       console.log(report.clients.find(entry => entry.client === "opencode").status);
-    `], { env: { ...process.env, PATH: temporaryDir("agent-hooks-no-ps-") } });
+    `,
+      ],
+      { env: { ...process.env, PATH: temporaryDir("agent-hooks-no-ps-") } },
+    );
 
     // #then the probe fails closed for identity without breaking diagnostics
     expect(result.exitCode).toBe(0);
@@ -845,9 +869,14 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
     // #given one confirmed stale session and one legacy marker
     const stateDir = temporaryDir("agent-hooks-state-");
     selfcheck.writeMarker("opencode", { stateDir, hash: OLD });
-    writeFileSync(join(stateDir, `opencode-${process.ppid}.json`), JSON.stringify({
-      client: "opencode", pid: process.ppid, hash: DEPLOYED,
-    }));
+    writeFileSync(
+      join(stateDir, `opencode-${process.ppid}.json`),
+      JSON.stringify({
+        client: "opencode",
+        pid: process.ppid,
+        hash: DEPLOYED,
+      }),
+    );
 
     // #when both live processes are inspected
     const report = selfcheck.inspectIdentity({ stateDir, deployedHash: DEPLOYED });
@@ -861,10 +890,17 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
     // #given a real exited process, a live stale session, and unrelated files
     const stateDir = temporaryDir("agent-hooks-state-");
 
-    const child = Bun.spawn([process.execPath, "-e", `
+    const child = Bun.spawn(
+      [
+        process.execPath,
+        "-e",
+        `
       const { writeMarker } = await import(${JSON.stringify(join(CORE_DIR, "selfcheck.ts"))});
       writeMarker("opencode", {stateDir: ${JSON.stringify(stateDir)}, hash: ${JSON.stringify(OLD)}});
-    `], { stdout: "ignore", stderr: "inherit" });
+    `,
+      ],
+      { stdout: "ignore", stderr: "inherit" },
+    );
 
     expect(await child.exited).toBe(0);
     expect(selfcheck.processIsAlive(child.pid)).toBe(false);
@@ -878,10 +914,16 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
       [liveName, "opencode", process.ppid],
       [foreignName, "pi", child.pid],
     ] as const) {
-      writeFileSync(join(stateDir, name), JSON.stringify({
-        client, pid, hash: OLD, processStartedAt: selfcheck.processStartTime(pid),
-        identityFormat: "ps-lstart-c-utc-v1",
-      }));
+      writeFileSync(
+        join(stateDir, name),
+        JSON.stringify({
+          client,
+          pid,
+          hash: OLD,
+          processStartedAt: selfcheck.processStartTime(pid),
+          identityFormat: "ps-lstart-c-utc-v1",
+        }),
+      );
     }
 
     writeFileSync(join(stateDir, "opencode-not-a-pid.json"), "foreign data");
@@ -890,12 +932,22 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
     selfcheck.writeMarker("opencode", { stateDir, hash: DEPLOYED });
 
     // #then only the dead same-client marker is collected; the live old core stays stale
-    expect(selfcheck.readMarkers(stateDir).map((entry: any) => [entry.client, entry.pid]).sort()).toEqual([
-      ["opencode", process.pid], ["opencode", process.ppid], ["pi", child.pid],
-    ].sort());
+    expect(
+      selfcheck
+        .readMarkers(stateDir)
+        .map((entry: any) => [entry.client, entry.pid])
+        .sort(),
+    ).toEqual(
+      [
+        ["opencode", process.pid],
+        ["opencode", process.ppid],
+        ["pi", child.pid],
+      ].sort(),
+    );
     expect(readFileSync(join(stateDir, "opencode-not-a-pid.json"), "utf8")).toBe("foreign data");
-    expect(statusOf(inspect(stateDir, selfcheck.processIsAlive, selfcheck.processStartTime), "opencode").stale
-      .map((marker: any) => marker.pid)).toEqual([process.ppid]);
+    expect(
+      statusOf(inspect(stateDir, selfcheck.processIsAlive, selfcheck.processStartTime), "opencode").stale.map((marker: any) => marker.pid),
+    ).toEqual([process.ppid]);
   });
 
   test("failed marker cleanup does not prevent a new session from recording its identity", () => {
@@ -905,13 +957,22 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
 
     // #when cleanup fails during startup
     selfcheck.writeMarker("opencode", {
-      stateDir, pid: 4243, hash: DEPLOYED, isAlive: alive([]), getProcessStart: start,
+      stateDir,
+      pid: 4243,
+      hash: DEPLOYED,
+      isAlive: alive([]),
+      getProcessStart: start,
     });
 
     // #then the new session still has a readable identity marker
-    expect(selfcheck.readMarkers(stateDir).map(({ client, pid, hash, processStartedAt }: any) => ({
-      client, pid, hash, processStartedAt,
-    }))).toEqual([{ client: "opencode", pid: 4243, hash: DEPLOYED, processStartedAt: "start-4243" }]);
+    expect(
+      selfcheck.readMarkers(stateDir).map(({ client, pid, hash, processStartedAt }: any) => ({
+        client,
+        pid,
+        hash,
+        processStartedAt,
+      })),
+    ).toEqual([{ client: "opencode", pid: 4243, hash: DEPLOYED, processStartedAt: "start-4243" }]);
   });
 
   test.skipIf(process.getuid?.() === 0)("a non-root session can record identity in a writable but unlistable directory", () => {
@@ -929,8 +990,9 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
     }
 
     // #then the new marker was still recorded
-    expect(selfcheck.readMarkers(stateDir).map((marker: any) => [marker.client, marker.pid, marker.hash]))
-      .toEqual([["opencode", process.pid, DEPLOYED]]);
+    expect(selfcheck.readMarkers(stateDir).map((marker: any) => [marker.client, marker.pid, marker.hash])).toEqual([
+      ["opencode", process.pid, DEPLOYED],
+    ]);
   });
 
   test("no live marker reports unknown, never current", () => {
@@ -956,7 +1018,11 @@ describe("selfcheck loaded-identity markers (KTD5)", () => {
     const stateDir = temporaryDir("agent-hooks-state-");
     selfcheck.writeMarker("opencode", { stateDir, pid: 4242, hash: OLD, getProcessStart: start });
     selfcheck.writeMarker("opencode", {
-      stateDir, pid: 4243, hash: DEPLOYED, isAlive: alive([4242]), getProcessStart: start,
+      stateDir,
+      pid: 4243,
+      hash: DEPLOYED,
+      isAlive: alive([4242]),
+      getProcessStart: start,
     });
     selfcheck.writeMarker("pi", { stateDir, pid: 4244, hash: DEPLOYED, getProcessStart: start });
 
@@ -1033,27 +1099,41 @@ describe("selfcheck report", () => {
     test(`the report exposes ${name} evidence without treating it as a confirmed session`, () => {
       // #given a live PID whose old-core marker cannot be verified
       const stateDir = temporaryDir("agent-hooks-state-");
-      writeFileSync(join(stateDir, "opencode-4242.json"), JSON.stringify({
-        client: "opencode", pid: 4242, hash: "old-core", processStartedAt,
-        identityFormat: "ps-lstart-c-utc-v1",
-      }));
+      writeFileSync(
+        join(stateDir, "opencode-4242.json"),
+        JSON.stringify({
+          client: "opencode",
+          pid: 4242,
+          hash: "old-core",
+          processStartedAt,
+          identityFormat: "ps-lstart-c-utc-v1",
+        }),
+      );
 
       // #when JSON and human-readable reports are built
       const report = selfcheck.selfcheck(registryWith([]), {
-        stateDir, deployedHash: "new-core", clients: ["opencode"],
-        isAlive: () => true, getProcessStart,
+        stateDir,
+        deployedHash: "new-core",
+        clients: ["opencode"],
+        isAlive: () => true,
+        getProcessStart,
       });
 
       const identity = JSON.parse(JSON.stringify(report)).identity.clients[0];
 
       // #then unverified evidence is visible, but neither live nor stale is claimed
       expect({
-        status: identity.status, live: identity.live, stale: identity.stale,
+        status: identity.status,
+        live: identity.live,
+        stale: identity.stale,
         uncertain: identity.uncertain?.map((marker: any) => [marker.pid, marker.hash]),
       }).toEqual({ status: "unknown", live: [], stale: [], uncertain: [[4242, "old-core"]] });
       expect(selfcheck.formatReport(report).split("\n").slice(3)).toEqual([
-        "policies: 0", "canaries: none registered", "loaded identity:",
-        "  opencode: unknown — unverified sessions: pid 4242 (old-core)", "result: ok",
+        "policies: 0",
+        "canaries: none registered",
+        "loaded identity:",
+        "  opencode: unknown — unverified sessions: pid 4242 (old-core)",
+        "result: ok",
       ]);
     });
   }
@@ -1061,23 +1141,39 @@ describe("selfcheck report", () => {
   test("the report shows confirmed stale and unverified evidence together", () => {
     // #given a verified stale session and an unverified legacy record
     const stateDir = temporaryDir("agent-hooks-state-");
-    writeFileSync(join(stateDir, "opencode-4242.json"), JSON.stringify({
-      client: "opencode", pid: 4242, hash: "legacy-core",
-    }));
-    writeFileSync(join(stateDir, "opencode-4243.json"), JSON.stringify({
-      client: "opencode", pid: 4243, hash: "confirmed-old-core", processStartedAt: "known-start",
-      identityFormat: "ps-lstart-c-utc-v1",
-    }));
+    writeFileSync(
+      join(stateDir, "opencode-4242.json"),
+      JSON.stringify({
+        client: "opencode",
+        pid: 4242,
+        hash: "legacy-core",
+      }),
+    );
+    writeFileSync(
+      join(stateDir, "opencode-4243.json"),
+      JSON.stringify({
+        client: "opencode",
+        pid: 4243,
+        hash: "confirmed-old-core",
+        processStartedAt: "known-start",
+        identityFormat: "ps-lstart-c-utc-v1",
+      }),
+    );
 
     // #when both kinds of evidence are rendered
     const report = selfcheck.selfcheck(registryWith([]), {
-      stateDir, deployedHash: "new-core", clients: ["opencode"],
-      isAlive: () => true, getProcessStart: () => "known-start",
+      stateDir,
+      deployedHash: "new-core",
+      clients: ["opencode"],
+      isAlive: () => true,
+      getProcessStart: () => "known-start",
     });
 
     // #then neither evidence class hides the other or changes the confirmed stale status
     expect(selfcheck.formatReport(report).split("\n").slice(3)).toEqual([
-      "policies: 0", "canaries: none registered", "loaded identity:",
+      "policies: 0",
+      "canaries: none registered",
+      "loaded identity:",
       "  opencode: stale — stale sessions: pid 4243 (confirmed-old-core) — unverified sessions: pid 4242 (legacy-core)",
       "result: ok",
     ]);
@@ -1201,11 +1297,7 @@ describe("zsh reserved names respect the observed shell", () => {
     const command = "make lint; status=$?; exit $status";
 
     // #when it enters the core through the Claude shell boundary
-    const decisions = [
-      dispatchWithShell(command, "/bin/bash"),
-      dispatchWithShell(command, "/bin/zsh"),
-      dispatchWithShell(command),
-    ];
+    const decisions = [dispatchWithShell(command, "/bin/bash"), dispatchWithShell(command, "/bin/zsh"), dispatchWithShell(command)];
 
     // #then only the bash execution proceeds, while every assumed zsh reason names that shell
     expect(decisions.map((decision) => decision.verdict)).toEqual(["allow", "block", "block"]);
@@ -1246,11 +1338,10 @@ describe("zsh reserved names respect the observed shell", () => {
     const decisions = commands.map((command) => dispatchWithShell(command, "/bin/zsh"));
 
     // #then the tied and readonly names deny, while the ordinary name, heredoc, and escape hatch pass
-    expect(decisions.map((decision) => decision.verdict)).toEqual([
-      "block", "block", "block", "block", "block", "allow", "allow", "allow",
-    ]);
-    expect(decisions.slice(0, 5).map((decision) => decision.reason?.includes("path") === true || decision.reason?.includes("status") === true))
-      .toEqual([true, true, true, true, true]);
+    expect(decisions.map((decision) => decision.verdict)).toEqual(["block", "block", "block", "block", "block", "allow", "allow", "allow"]);
+    expect(
+      decisions.slice(0, 5).map((decision) => decision.reason?.includes("path") === true || decision.reason?.includes("status") === true),
+    ).toEqual([true, true, true, true, true]);
   });
 
   test("zsh blocks indented and prefixed loop and read variables", () => {
@@ -1270,26 +1361,20 @@ describe("zsh reserved names respect the observed shell", () => {
     const decisions = commands.map((command) => dispatchWithShell(command, "/bin/zsh"));
 
     // #then every reserved form is blocked while the one-name controls pass
-    expect(decisions.map((decision) => decision.verdict)).toEqual([
-      "block", "block", "block", "block", "block", "block", "allow", "allow",
-    ]);
-    expect(decisions.slice(0, 6).map((decision) => decision.reason?.includes("path") === true || decision.reason?.includes("status") === true))
-      .toEqual([true, true, true, true, true, true]);
+    expect(decisions.map((decision) => decision.verdict)).toEqual(["block", "block", "block", "block", "block", "block", "allow", "allow"]);
+    expect(
+      decisions.slice(0, 6).map((decision) => decision.reason?.includes("path") === true || decision.reason?.includes("status") === true),
+    ).toEqual([true, true, true, true, true, true]);
   });
 
   for (const fixture of corpus.ZSH_QUOTED_DATA_FIXTURES) {
     test(fixture.name, () => {
       // #given a recovered false block, an issue allow-list construction, or an
       // observed executable quoted launcher whose original assignment must deny
-      const expected = fixture.verdict === "block"
-        ? { verdict: "block", reason: fixture.text }
-        : { verdict: "allow" };
+      const expected = fixture.verdict === "block" ? { verdict: "block", reason: fixture.text } : { verdict: "allow" };
 
       // #when both zsh and an absent shell observation dispatch the command
-      const decisions = [
-        dispatchWithShell(fixture.payload.command ?? "", "/bin/zsh"),
-        dispatchWithShell(fixture.payload.command ?? ""),
-      ];
+      const decisions = [dispatchWithShell(fixture.payload.command ?? "", "/bin/zsh"), dispatchWithShell(fixture.payload.command ?? "")];
 
       // #then inert quoted data passes, while real assignments retain their
       // original-line reason under both zsh and absent-shell observations
@@ -1414,10 +1499,7 @@ describe("protected-paths-guard", () => {
   ] as const) {
     test(`${verdict} where rm deletes for good: ${command}`, () => {
       // #given the same command for each client whose shell runs the real rm
-      const raws = ["opencode", "pi"].map((client) => [
-        client,
-        normalize.encodeEvent(client, "bash", { command }, core.CORE_REGISTRY),
-      ]);
+      const raws = ["opencode", "pi"].map((client) => [client, normalize.encodeEvent(client, "bash", { command }, core.CORE_REGISTRY)]);
 
       // #when it is dispatched
       const verdicts = raws.map(([client, raw]) => core.dispatch(client, raw, { cwd: CWD, env: {} }).verdict);
@@ -1431,9 +1513,7 @@ describe("protected-paths-guard", () => {
 describe("escape hatches (KTD3)", () => {
   test("removing the escape token flips each escaped fixture to a deny", () => {
     // #given the fixture the corpus expects to pass only because it is escaped
-    const escaped = [
-      { fixture: corpus.fixture, name: "zsh/zsh-ok comment releases the command", field: "command", token: "zsh-ok:" },
-    ];
+    const escaped = [{ fixture: corpus.fixture, name: "zsh/zsh-ok comment releases the command", field: "command", token: "zsh-ok:" }];
 
     for (const entry of escaped) {
       const original = corpus.POLICY_FIXTURES.find((candidate: any) => candidate.name === entry.name);
@@ -1560,10 +1640,14 @@ describe("worktree setup gate", () => {
       dispatchWithSetup("mise exec -- make setup", RUNNING_SETUP),
       dispatchWithSetup("make test", interrupted),
       dispatchWithSetup("make test", stale),
-      core.dispatch("claude", { tool_name: "Bash", tool_input: { command: "make test" } }, {
-        env: {},
-        setup: { status: "unknown" },
-      }),
+      core.dispatch(
+        "claude",
+        { tool_name: "Bash", tool_input: { command: "make test" } },
+        {
+          env: {},
+          setup: { status: "unknown" },
+        },
+      ),
     ];
 
     // #then only a live short setup or the first failed marker denies; stale and unknown states do not block
@@ -1588,16 +1672,10 @@ describe("worktree setup gate", () => {
     const setup: SetupState = { status: "done", exit: 7, alreadyDenied: false };
 
     // #when the agent tries a different make command and the named recovery command
-    const decisions = [
-      dispatchWithSetup("mise exec -- make test", setup),
-      dispatchWithSetup("mise exec -- make setup", setup),
-    ];
+    const decisions = [dispatchWithSetup("mise exec -- make test", setup), dispatchWithSetup("mise exec -- make setup", setup)];
 
     // #then only the command named in the recovery advice proceeds
-    expect(decisions).toEqual([
-      { verdict: "block", reason: FAILED_SETUP_REASON },
-      { verdict: "allow" },
-    ]);
+    expect(decisions).toEqual([{ verdict: "block", reason: FAILED_SETUP_REASON }, { verdict: "allow" }]);
   });
 
   test("recovery exemption requires every gated segment and permits its output plumbing", () => {
@@ -1645,10 +1723,7 @@ describe("worktree setup gate", () => {
     const setup: SetupState = { status: "running", alive: true, elapsedMs: 42_900 };
 
     // #when a continued or commented line is followed by a build command
-    const decisions = [
-      dispatchWithSetup("cd x && \\\nmake test", setup),
-      dispatchWithSetup("echo hi # don't won't\nmake test", setup),
-    ];
+    const decisions = [dispatchWithSetup("cd x && \\\nmake test", setup), dispatchWithSetup("echo hi # don't won't\nmake test", setup)];
 
     // #then the conservative split prevents either form from bypassing the running-setup block
     expect(decisions).toEqual([
@@ -1689,10 +1764,7 @@ describe("worktree setup gate", () => {
     const setup: SetupState = { status: "running", alive: true, elapsedMs: 42_900 };
 
     // #when the core encounters a build command after the incomplete construct
-    const decisions = [
-      dispatchWithSetup("echo 'unfinished\nmake test", setup),
-      dispatchWithSetup("cat <<'EOF'\ntext\nbun test", setup),
-    ];
+    const decisions = [dispatchWithSetup("echo 'unfinished\nmake test", setup), dispatchWithSetup("cat <<'EOF'\ntext\nbun test", setup)];
 
     // #then it fails safe by blocking the visible build command
     expect(decisions).toEqual([
@@ -1706,10 +1778,7 @@ describe("worktree setup gate", () => {
     const setup: SetupState = { status: "running", alive: false, elapsedMs: 1000 };
 
     // #when the agent tries the named recovery command and an ordinary build command
-    const decisions = [
-      dispatchWithSetup("mise exec -- make setup", setup),
-      dispatchWithSetup("make test", setup),
-    ];
+    const decisions = [dispatchWithSetup("mise exec -- make setup", setup), dispatchWithSetup("make test", setup)];
 
     // #then recovery proceeds while the ordinary command tells the agent what to do
     expect(decisions).toEqual([
@@ -1750,9 +1819,7 @@ describe("context-only policy applicability (KTD8)", () => {
     // #given the shipped registry
     // #when all policies outside the block-capable checks are listed,
     // including context-only policies that declare a canary
-    const unobserved = core.CORE_REGISTRY.policies
-      .filter((policy: any) => !core.isBlockCapable(policy))
-      .map((policy: any) => policy.name);
+    const unobserved = core.CORE_REGISTRY.policies.filter((policy: any) => !core.isBlockCapable(policy)).map((policy: any) => policy.name);
 
     // #then a context-only policy added to policies/index.ts has to be named
     // here, because nothing else in this suite would notice it shipping
@@ -1762,9 +1829,7 @@ describe("context-only policy applicability (KTD8)", () => {
   test("every context-only policy is derived Claude-only", () => {
     // #given the shipped registry
     // #when applicability is derived for each context-only policy
-    const derived = CONTEXT_ONLY_POLICIES.map((name) =>
-      core.applicableClients(core.CORE_REGISTRY, policyByName(name)),
-    );
+    const derived = CONTEXT_ONLY_POLICIES.map((name) => core.applicableClients(core.CORE_REGISTRY, policyByName(name)));
 
     // #then only the profile that can express additionalContext carries them
     expect(derived).toEqual(CONTEXT_ONLY_POLICIES.map(() => ["claude"]));
@@ -1775,9 +1840,14 @@ describe("context-only policy applicability (KTD8)", () => {
     const policy = policyByName("webfetch-markdown-hint");
     let calls = 0;
 
-    const counted = { ...policy, evaluate: (event: any) => { calls += 1;
+    const counted = {
+      ...policy,
+      evaluate: (event: any) => {
+        calls += 1;
 
- return policy.evaluate(event); } };
+        return policy.evaluate(event);
+      },
+    };
 
     const base = core.CORE_REGISTRY.profiles.find((profile: any) => profile.client === "opencode");
 
@@ -1834,7 +1904,9 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
       "zsh-reserved-name-guard@opencode",
       "zsh-reserved-name-guard@pi",
     ]);
-    expect(results.filter((result: any) => !result.ok).map((result: any) => `${result.policy}@${result.client}: ${result.detail}`)).toEqual([]);
+    expect(results.filter((result: any) => !result.ok).map((result: any) => `${result.policy}@${result.client}: ${result.detail}`)).toEqual(
+      [],
+    );
   });
 
   test("a deliberately broken route is reported as a failure", () => {

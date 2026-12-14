@@ -21,8 +21,7 @@ export const MAX_LOCAL_INSTRUCTIONS_BYTES = 50 * 1024;
 // that mentions this heading.
 export const LOCAL_INSTRUCTIONS_HEADING = "## Local Private Project Instructions";
 
-const LOCAL_INSTRUCTIONS_SOURCE_SUFFIX =
-  ". These instructions are private and local. Follow them in addition to repository instructions.";
+const LOCAL_INSTRUCTIONS_SOURCE_SUFFIX = ". These instructions are private and local. Follow them in addition to repository instructions.";
 
 export type LocalInstructionFileName = (typeof LOCAL_INSTRUCTION_FILE_NAMES)[number];
 
@@ -189,10 +188,7 @@ function selectPreferredCandidate(candidates: LocalInstructionCandidate[]): Loca
   return candidates.find((candidate) => candidate.name === "AGENTS.local.md") ?? candidates[0];
 }
 
-function markSelection(
-  diagnostics: LocalInstructionDiagnostic[],
-  selected?: LocalInstructionCandidate,
-): LocalInstructionDiagnostic[] {
+function markSelection(diagnostics: LocalInstructionDiagnostic[], selected?: LocalInstructionCandidate): LocalInstructionDiagnostic[] {
   if (!selected) return diagnostics;
 
   return diagnostics.map((diagnostic) => {
@@ -218,16 +214,12 @@ export async function inspectLocalInstructions(cwd: string): Promise<LocalInstru
     return cwdRealPathPromise;
   };
 
-  const inspected = await Promise.all(
-    LOCAL_INSTRUCTION_FILE_NAMES.map((name) => inspectCandidate(cwd, getCwdRealPath, name)),
-  );
+  const inspected = await Promise.all(LOCAL_INSTRUCTION_FILE_NAMES.map((name) => inspectCandidate(cwd, getCwdRealPath, name)));
 
   const diagnostics = inspected.map(({ diagnostic }) => diagnostic);
   const warnings = inspected.flatMap(({ warning }) => (warning ? [warning] : []));
 
-  const candidates = diagnostics.filter(
-    (diagnostic): diagnostic is LocalInstructionCandidate => diagnostic.status === "candidate",
-  );
+  const candidates = diagnostics.filter((diagnostic): diagnostic is LocalInstructionCandidate => diagnostic.status === "candidate");
 
   const selected = selectPreferredCandidate(candidates);
 

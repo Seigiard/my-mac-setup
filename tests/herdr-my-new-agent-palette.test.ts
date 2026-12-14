@@ -44,7 +44,12 @@ test("machine groups sort local first and keep first appearance order within eac
 
   // #then
   expect(result.rows.map((row: { key: string }) => row.key)).toEqual([
-    "local:project", "scratch", "local:orphan", "alpha", "alpha-second", "zeta",
+    "local:project",
+    "scratch",
+    "local:orphan",
+    "alpha",
+    "alpha-second",
+    "zeta",
   ]);
 });
 
@@ -53,17 +58,12 @@ test("search matches names and folders without case and a blank search keeps all
   const input = spaces.filter((space) => space.machine === null || space.id === "alpha");
 
   // #when
-  const results = ["REMOTE a", "/HOME", "", "missing"].map(
-    (query) => paletteRows(input, origins, query, null).rows.map((row: { key: string }) => row.key),
+  const results = ["REMOTE a", "/HOME", "", "missing"].map((query) =>
+    paletteRows(input, origins, query, null).rows.map((row: { key: string }) => row.key),
   );
 
   // #then
-  expect(results).toEqual([
-    ["alpha"],
-    ["scratch"],
-    ["local:project", "scratch", "local:orphan", "alpha"],
-    [],
-  ]);
+  expect(results).toEqual([["alpha"], ["scratch"], ["local:project", "scratch", "local:orphan", "alpha"], []]);
 });
 
 test("selection follows a linked or standalone current space and falls back when hidden or empty", () => {

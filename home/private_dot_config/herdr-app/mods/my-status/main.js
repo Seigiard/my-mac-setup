@@ -4,7 +4,9 @@ import { spaces, agents, theme, run, window, keys, exec, home, readTextFile, wri
 import { loadLimits } from "./limits.js";
 
 function sameLimits(previous, next) {
-  return previous?.length === next.length && previous.every((limit, i) => limit.provider === next[i].provider && limit.text === next[i].text);
+  return (
+    previous?.length === next.length && previous.every((limit, i) => limit.provider === next[i].provider && limit.text === next[i].text)
+  );
 }
 
 export default class WorkspaceStatus extends View {
@@ -35,8 +37,10 @@ export default class WorkspaceStatus extends View {
 
         this.limits = limits;
         cx.notify();
-      } catch {}
-      finally { this.refreshing = false; }
+      } catch {
+      } finally {
+        this.refreshing = false;
+      }
     });
   }
 
@@ -44,7 +48,15 @@ export default class WorkspaceStatus extends View {
   // binding the hint stays useful ("commands") instead of lying.
   hint(_t) {
     const mac = window()?.platform === "macos";
-    const mod = { cmd: mac ? "⌘" : "Ctrl+", ctrl: mac ? "⌃" : "Ctrl+", shift: mac ? "⇧" : "Shift+", alt: mac ? "⌥" : "Alt+", option: mac ? "⌥" : "Alt+" };
+
+    const mod = {
+      cmd: mac ? "⌘" : "Ctrl+",
+      ctrl: mac ? "⌃" : "Ctrl+",
+      shift: mac ? "⇧" : "Shift+",
+      alt: mac ? "⌥" : "Alt+",
+      option: mac ? "⌥" : "Alt+",
+    };
+
     const b = keys().find((k) => k.section === "global" && k.action === "app.palette");
     const parts = b && b.keys.endsWith("--") ? [...b.keys.slice(0, -2).split("-"), "-"] : b?.keys.split("-");
     const key = parts && parts.map((p) => mod[p.toLowerCase()] ?? p.toUpperCase()).join("");
@@ -54,9 +66,9 @@ export default class WorkspaceStatus extends View {
 
   render() {
     const t = theme();
-    const space = spaces().find(s => s.active);
+    const space = spaces().find((s) => s.active);
     const list = agents();
-    const needs = list.filter(a => a.status === "blocked").length;
+    const needs = list.filter((a) => a.status === "blocked").length;
 
     const providerIcon = (provider) => {
       const program = this.programs.get(provider);
@@ -66,19 +78,60 @@ export default class WorkspaceStatus extends View {
       return program.tint ? svg(program.icon).size(12).flex_none().text_color(t.muted) : image(program.icon).w(12).h(12).flex_none();
     };
 
-    const label = (icon, text) => h_flex().gap(6).items_center().child(svg(`mods/workspace-chrome/${icon}.svg`).size(13)).child(text);
+    const label = (icon, text) =>
+      h_flex()
+        .gap(6)
+        .items_center()
+        .child(svg(`mods/workspace-chrome/${icon}.svg`).size(13))
+        .child(text);
 
-    return h_flex().size_full().px(14).gap(16).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(11.8).text_color(t.muted)
+    return h_flex()
+      .size_full()
+      .px(14)
+      .gap(16)
+      .items_center()
+      .bg(t.chrome)
+      .border_t(1)
+      .border_color(t.border)
+      .text_size(11.8)
+      .text_color(t.muted)
       .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer"))
-      .when(Boolean(space?.branch), el => el.child(label("branch", space.branch)))
-      .child(h_flex().gap(6).items_center().child(div().size(6).rounded(3).bg(t.dim)).child(`${list.length} agents`)
-        .when(needs > 0, el => el.child(div().text_color(t.blocked).child(`· ${needs} needs you`))))
+      .when(Boolean(space?.branch), (el) => el.child(label("branch", space.branch)))
+      .child(
+        h_flex()
+          .gap(6)
+          .items_center()
+          .child(div().size(6).rounded(3).bg(t.dim))
+          .child(`${list.length} agents`)
+          .when(needs > 0, (el) => el.child(div().text_color(t.blocked).child(`· ${needs} needs you`))),
+      )
       .child(div().flex_1())
-      .when(Boolean(this.limits?.length), el => el.child(h_flex().gap(10).items_center().children(this.limits.map(({ provider, text }) =>
-        h_flex().gap(4).items_center()
-          .child(providerIcon(provider))
-          .child(div().text_color(text.includes("⊘") ? t.blocked : t.muted).child(text)),
-      ))))
-      .child(div().id("palette").text_color(t.dim).on_click(() => run("app.palette")).child(this.hint(t)));
+      .when(Boolean(this.limits?.length), (el) =>
+        el.child(
+          h_flex()
+            .gap(10)
+            .items_center()
+            .children(
+              this.limits.map(({ provider, text }) =>
+                h_flex()
+                  .gap(4)
+                  .items_center()
+                  .child(providerIcon(provider))
+                  .child(
+                    div()
+                      .text_color(text.includes("⊘") ? t.blocked : t.muted)
+                      .child(text),
+                  ),
+              ),
+            ),
+        ),
+      )
+      .child(
+        div()
+          .id("palette")
+          .text_color(t.dim)
+          .on_click(() => run("app.palette"))
+          .child(this.hint(t)),
+      );
   }
 }

@@ -4,11 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
 const PLUGIN_PATH =
-  process.env.AGENT_HOOKS_OPENCODE_PLUGIN_PATH ??
-  join(import.meta.dir, "../home/private_dot_config/opencode/plugins/agent-hooks.ts");
+  process.env.AGENT_HOOKS_OPENCODE_PLUGIN_PATH ?? join(import.meta.dir, "../home/private_dot_config/opencode/plugins/agent-hooks.ts");
 
-const CORE_DIR =
-  process.env.AGENT_HOOKS_CORE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks");
+const CORE_DIR = process.env.AGENT_HOOKS_CORE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks");
 
 const core: any = await import(join(CORE_DIR, "index.ts"));
 
@@ -69,8 +67,7 @@ async function loadV2Plugin(
   const module = await importV2Plugin(home, pluginPath);
   const host = await setupV2Plugin(module, home, sessionDirectory, getSession);
 
-  const coreModule =
-    coreDir === undefined ? undefined : await import(join(coreDir, "index.ts")).catch(() => undefined);
+  const coreModule = coreDir === undefined ? undefined : await import(join(coreDir, "index.ts")).catch(() => undefined);
 
   return { hooks: host.hooks, coreModule };
 }
@@ -93,12 +90,7 @@ async function importV2Plugin(home: string, pluginPath = PLUGIN_PATH): Promise<a
   return withHome(home, () => import(copy));
 }
 
-async function setupV2Plugin(
-  module: any,
-  home: string,
-  sessionDirectory = home,
-  getSession?: V2SessionGet,
-): Promise<Host> {
+async function setupV2Plugin(module: any, home: string, sessionDirectory = home, getSession?: V2SessionGet): Promise<Host> {
   const hooks: Record<string, Function> = {};
 
   await withHome(home, async () => {
@@ -164,20 +156,19 @@ describe("OpenCode V2 execute.before translation", () => {
 
     // #when the native shell event carries the worktree directory before and after marker removal
     const blocked = await callBeforeV2(host, {
-      tool: "shell", input: { command: "make test", workdir: worktree.directory },
+      tool: "shell",
+      input: { command: "make test", workdir: worktree.directory },
     });
 
     rmSync(worktree.marker);
 
     const allowed = await callBeforeV2(host, {
-      tool: "shell", input: { command: "make test", workdir: worktree.directory },
+      tool: "shell",
+      input: { command: "make test", workdir: worktree.directory },
     });
 
     // #then only the marked invocation reaches OpenCode's rejection transport
-    expect([blocked, allowed]).toEqual([
-      "worktree-setup-guard: worktree setup is running for 0 s; wait and retry.",
-      undefined,
-    ]);
+    expect([blocked, allowed]).toEqual(["worktree-setup-guard: worktree setup is running for 0 s; wait and retry.", undefined]);
   });
 
   test("a failed setup denies once without a harmless command consuming the marker", async () => {
@@ -297,7 +288,8 @@ describe("OpenCode V2 execute.before translation", () => {
 
     // #when OpenCode carries the working directory in the shell input
     const result = await callBeforeV2(host, {
-      tool: "shell", input: { command: "bun test", workdir: worktree.directory },
+      tool: "shell",
+      input: { command: "bun test", workdir: worktree.directory },
     });
 
     // #then the interrupted setup gives the documented recovery denial
@@ -382,13 +374,9 @@ describe("OpenCode V2 execute.before translation", () => {
 
   test("a nested FFF deny and its single-identifier control keep the shipped verdicts", async () => {
     // #given the pre-port FFF deny and allow queries under the captured nested tool name
-    const denied = corpus
-      .policyFixtures("fff-grep-guard")
-      .find((candidate) => candidate.name === "fff/multi-token bare query is denied");
+    const denied = corpus.policyFixtures("fff-grep-guard").find((candidate) => candidate.name === "fff/multi-token bare query is denied");
 
-    const allowed = corpus
-      .policyFixtures("fff-grep-guard")
-      .find((candidate) => candidate.name === "fff/single identifier passes");
+    const allowed = corpus.policyFixtures("fff-grep-guard").find((candidate) => candidate.name === "fff/single identifier passes");
 
     const host = await loadV2Plugin(CORE_DIR);
 
@@ -425,16 +413,11 @@ describe("OpenCode V2 execute.before translation", () => {
   test("a V2 dispatch exception fails open without swallowing an explicit denial", async () => {
     // #given one throwing core and one real core denial
     const throwing = temporaryDir("agent-hooks-v2-throwing-core-");
-    await Bun.write(
-      join(throwing, "index.ts"),
-      "export function dispatch() { throw new Error('policy exploded'); }\n",
-    );
+    await Bun.write(join(throwing, "index.ts"), "export function dispatch() { throw new Error('policy exploded'); }\n");
     const throwingHost = await loadV2Plugin(throwing);
     const denyingHost = await loadV2Plugin(CORE_DIR);
 
-    const denied = corpus
-      .policyFixtures("zsh-reserved-name-guard")
-      .find((candidate) => candidate.name === "zsh/blocks status");
+    const denied = corpus.policyFixtures("zsh-reserved-name-guard").find((candidate) => candidate.name === "zsh/blocks status");
 
     const raw = { tool: "shell", input: denied.payload };
 
@@ -460,9 +443,7 @@ describe("OpenCode V2 execute.before translation", () => {
 });
 
 describe("OpenCode V2 resident core identity (R1, KTD5)", () => {
-  const denied = corpus
-    .policyFixtures("zsh-reserved-name-guard")
-    .find((candidate) => candidate.name === "zsh/blocks status");
+  const denied = corpus.policyFixtures("zsh-reserved-name-guard").find((candidate) => candidate.name === "zsh/blocks status");
 
   type ResidentIdentity = {
     status: "current" | "stale";
@@ -507,10 +488,14 @@ describe("OpenCode V2 resident core identity (R1, KTD5)", () => {
     const source = await Bun.file(guard).text();
     await Bun.write(guard, source.replace("if (found.length === 0) return ALLOW;", "return ALLOW;"));
 
-    const result = Bun.spawnSync([process.execPath, "-e", `
+    const result = Bun.spawnSync([
+      process.execPath,
+      "-e",
+      `
       const { dispatch } = await import(${JSON.stringify(join(coreDir, "index.ts"))});
       console.log(dispatch("opencode", { tool: "shell", input: { command: ${JSON.stringify(denied.payload.command)} } }).verdict);
-    `]);
+    `,
+    ]);
 
     expect(result.exitCode).toBe(0);
     expect(result.stdout.toString().trim()).toBe("allow");
@@ -577,9 +562,7 @@ describe("opencode V2 input dialect reaches Claude's verdicts (R3, KTD8)", () =>
     // #given each policy fixture opencode has a wire shape for
     const host = await loadV2Plugin(CORE_DIR);
 
-    const shared = corpus.POLICY_FIXTURES.filter(
-      (fixture: any) => opencodeRawFor(fixture) !== undefined,
-    );
+    const shared = corpus.POLICY_FIXTURES.filter((fixture: any) => opencodeRawFor(fixture) !== undefined);
 
     let denials = 0;
     let clearances = 0;
@@ -623,9 +606,7 @@ describe("opencode V2 input dialect reaches Claude's verdicts (R3, KTD8)", () =>
 
   test("a tool opencode's profile does not map is left alone, its mapped spelling is denied", async () => {
     // #given a known-bad command and the host's two spellings of the tool
-    const fixture = corpus
-      .policyFixtures("zsh-reserved-name-guard")
-      .find((candidate: any) => candidate.name === "zsh/blocks status");
+    const fixture = corpus.policyFixtures("zsh-reserved-name-guard").find((candidate: any) => candidate.name === "zsh/blocks status");
 
     const host = await loadV2Plugin(CORE_DIR);
 

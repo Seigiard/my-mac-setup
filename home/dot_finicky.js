@@ -26,10 +26,7 @@ export default {
               team = "T028H30HP63";
               break;
             default:
-              console.warn(
-                `No Slack team ID found for ${url.host}`,
-                `Add the team ID to ~/.finicky.js to allow direct linking to Slack.`,
-              );
+              console.warn(`No Slack team ID found for ${url.host}`, `Add the team ID to ~/.finicky.js to allow direct linking to Slack.`);
 
               return url;
           }

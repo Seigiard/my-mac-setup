@@ -21,12 +21,7 @@ function stripAssignments(input: string): string {
 }
 
 function hereDocumentAt(command: string, index: number): HereDocument | undefined {
-  if (
-    command[index] !== "<" ||
-    command[index - 1] === "<" ||
-    command[index + 1] !== "<" ||
-    command[index + 2] === "<"
-  ) return undefined;
+  if (command[index] !== "<" || command[index - 1] === "<" || command[index + 1] !== "<" || command[index + 2] === "<") return undefined;
 
   let cursor = index + 2;
   let stripTabs = false;
@@ -54,11 +49,7 @@ function hereDocumentAt(command: string, index: number): HereDocument | undefine
   return cursor === start ? undefined : { delimiter: command.slice(start, cursor), stripTabs };
 }
 
-function skipHereDocuments(
-  command: string,
-  start: number,
-  documents: HereDocument[],
-): HereDocumentSkip {
+function skipHereDocuments(command: string, start: number, documents: HereDocument[]): HereDocumentSkip {
   let cursor = start;
 
   for (const document of documents) {
@@ -69,9 +60,7 @@ function skipHereDocuments(
         const line = command.slice(cursor).replace(/\r$/, "");
         const comparable = document.stripTabs ? line.replace(/^\t+/, "") : line;
 
-        return comparable === document.delimiter
-          ? { end: command.length, completed: true }
-          : { end: command.length, completed: false };
+        return comparable === document.delimiter ? { end: command.length, completed: true } : { end: command.length, completed: false };
       }
 
       const line = command.slice(cursor, lineEnd).replace(/\r$/, "");

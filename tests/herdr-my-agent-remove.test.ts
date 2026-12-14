@@ -73,7 +73,8 @@ test.each([
   {
     name: "multiple commits and files",
     input: { ...facts, commits: 3, files: 2 },
-    expected: 'Stops "Fix login" and deletes the worktree /trees/fix-login and the branch fix-login. 3 commits and 2 files not on origin will be lost.',
+    expected:
+      'Stops "Fix login" and deletes the worktree /trees/fix-login and the branch fix-login. 3 commits and 2 files not on origin will be lost.',
   },
   {
     name: "one commit",
@@ -88,7 +89,8 @@ test.each([
   {
     name: "multiple commits and one changed file",
     input: { ...facts, commits: 2, files: 1 },
-    expected: 'Stops "Fix login" and deletes the worktree /trees/fix-login and the branch fix-login. 2 commits and 1 file not on origin will be lost.',
+    expected:
+      'Stops "Fix login" and deletes the worktree /trees/fix-login and the branch fix-login. 2 commits and 1 file not on origin will be lost.',
   },
   {
     name: "detached HEAD",

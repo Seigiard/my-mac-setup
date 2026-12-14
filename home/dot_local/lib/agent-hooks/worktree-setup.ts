@@ -30,11 +30,11 @@ function processIsAlive(pid: number): boolean {
 
 function markerPathFor(directory: string): string | undefined {
   try {
-    const path = execFileSync(
-      "git",
-      ["rev-parse", "--path-format=absolute", "--git-path", MARKER_NAME],
-      { cwd: directory, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
-    ).trim();
+    const path = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-path", MARKER_NAME], {
+      cwd: directory,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "ignore"],
+    }).trim();
 
     return path === "" ? undefined : resolve(path);
   } catch {
@@ -110,9 +110,7 @@ export function readSetupObservation(directory: string | undefined): SetupObserv
 
     const state = withDenialState(base, markerPath, markerLine);
 
-    return state === undefined
-      ? { state: { status: "unknown" } }
-      : { state, markerPath, markerLine };
+    return state === undefined ? { state: { status: "unknown" } } : { state, markerPath, markerLine };
   }
 
   const done = /^done (-?\d+) ([0-9]+)$/.exec(markerLine);
@@ -126,9 +124,7 @@ export function readSetupObservation(directory: string | undefined): SetupObserv
 
   const state = withDenialState({ status: "done", exit, alreadyDenied: false }, markerPath, markerLine);
 
-  return state === undefined
-    ? { state: { status: "unknown" } }
-    : { state, markerPath, markerLine };
+  return state === undefined ? { state: { status: "unknown" } } : { state, markerPath, markerLine };
 }
 
 /** Record that a failed setup denial reached the client transport. */
@@ -149,11 +145,8 @@ export function acknowledgeSetupFailure(observation: SetupObservation): boolean 
  * transport is ready to show it. Other policy denials must not consume it.
  */
 export function shouldDeliverSetupDecision(observation: SetupObservation, decision: Decision): boolean {
-  if (
-    decision.verdict !== "block" ||
-    !decision.reason.startsWith("worktree-setup-guard:") ||
-    !isFailedSetup(observation.state)
-  ) return true;
+  if (decision.verdict !== "block" || !decision.reason.startsWith("worktree-setup-guard:") || !isFailedSetup(observation.state))
+    return true;
 
   return acknowledgeSetupFailure(observation);
 }

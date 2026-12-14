@@ -18,7 +18,13 @@ export function parseLinuxMem(meminfo) {
 
 // Linux CPU busy share between two `cpu` lines of /proc/stat.
 export function cpuFromProcStat(previous, next) {
-  const counters = (line) => String(line ?? "").trim().split(/\s+/).slice(1).map(Number);
+  const counters = (line) =>
+    String(line ?? "")
+      .trim()
+      .split(/\s+/)
+      .slice(1)
+      .map(Number);
+
   const a = counters(previous);
   const b = counters(next);
 
@@ -47,7 +53,12 @@ export function parseDarwinMem(vmStat, memsize) {
 // macOS CPU: every process's share of one core, over all cores.
 export function darwinCpu(psOutput, ncpu) {
   const cores = number(ncpu);
-  const sum = String(psOutput ?? "").split("\n").map(number).filter((v) => !Number.isNaN(v)).reduce((s, v) => s + v, 0);
+
+  const sum = String(psOutput ?? "")
+    .split("\n")
+    .map(number)
+    .filter((v) => !Number.isNaN(v))
+    .reduce((s, v) => s + v, 0);
 
   if (!(cores > 0)) return null;
 
@@ -55,11 +66,14 @@ export function darwinCpu(psOutput, ncpu) {
 }
 
 // One shell command that prints everything a sample needs, by OS.
-export const SAMPLE = 'os=$(uname -s); echo "$os"; echo @@; if [ "$os" = Darwin ]; then ps -A -o %cpu=; echo @@; sysctl -n hw.ncpu; echo @@; sysctl -n hw.memsize; echo @@; vm_stat; else head -1 /proc/stat; echo @@; cat /proc/meminfo; fi';
+export const SAMPLE =
+  'os=$(uname -s); echo "$os"; echo @@; if [ "$os" = Darwin ]; then ps -A -o %cpu=; echo @@; sysctl -n hw.ncpu; echo @@; sysctl -n hw.memsize; echo @@; vm_stat; else head -1 /proc/stat; echo @@; cat /proc/meminfo; fi';
 
 // Reads SAMPLE's output. `previous`: the last reading on that machine (Linux CPU needs two).
 export function readSample(stdout, previous) {
-  const [os, ...parts] = String(stdout ?? "").split("@@\n").map((s) => s.trim());
+  const [os, ...parts] = String(stdout ?? "")
+    .split("@@\n")
+    .map((s) => s.trim());
 
   if (os === "Darwin") {
     const [ps, ncpu, memsize, vmStat] = parts;

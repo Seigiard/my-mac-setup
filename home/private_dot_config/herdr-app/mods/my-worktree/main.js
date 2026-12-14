@@ -22,18 +22,69 @@ const slug = (branch) => branch.replace(/[^A-Za-z0-9._-]+/g, "-").replace(/^-+|-
 
 // Generated branches look like Herdr's own: worktree/<adjective>-<noun>-<4 hex>.
 // Only generated names receive the marker that permits a later identity rename.
-const ADJECTIVES = ["amber", "bold", "brisk", "calm", "clear", "crisp", "eager", "gentle", "golden", "keen", "lucky", "mellow", "nimble", "quiet", "rapid", "silver", "steady", "sunny", "swift", "warm"];
+const ADJECTIVES = [
+  "amber",
+  "bold",
+  "brisk",
+  "calm",
+  "clear",
+  "crisp",
+  "eager",
+  "gentle",
+  "golden",
+  "keen",
+  "lucky",
+  "mellow",
+  "nimble",
+  "quiet",
+  "rapid",
+  "silver",
+  "steady",
+  "sunny",
+  "swift",
+  "warm",
+];
 
-const NOUNS = ["brook", "canyon", "cedar", "cliff", "cloud", "coast", "dune", "field", "forest", "grove", "harbor", "meadow", "mesa", "peak", "pine", "river", "ridge", "stone", "valley", "willow"];
+const NOUNS = [
+  "brook",
+  "canyon",
+  "cedar",
+  "cliff",
+  "cloud",
+  "coast",
+  "dune",
+  "field",
+  "forest",
+  "grove",
+  "harbor",
+  "meadow",
+  "mesa",
+  "peak",
+  "pine",
+  "river",
+  "ridge",
+  "stone",
+  "valley",
+  "willow",
+];
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
 
-const generated = () => `worktree/${pick(ADJECTIVES)}-${pick(NOUNS)}-${Math.floor(Math.random() * 0x10000).toString(16).padStart(4, "0")}`;
+const generated = () =>
+  `worktree/${pick(ADJECTIVES)}-${pick(NOUNS)}-${Math.floor(Math.random() * 0x10000)
+    .toString(16)
+    .padStart(4, "0")}`;
 
 const ago = (s) => {
   const d = Date.now() / 1000 - s;
 
-  return d < 3600 ? `${Math.max(1, Math.round(d / 60))}m` : d < 86400 ? `${Math.round(d / 3600)}h` : d < 86400 * 60 ? `${Math.round(d / 86400)}d` : `${Math.round(d / 86400 / 30)}mo`;
+  return d < 3600
+    ? `${Math.max(1, Math.round(d / 60))}m`
+    : d < 86400
+      ? `${Math.round(d / 3600)}h`
+      : d < 86400 * 60
+        ? `${Math.round(d / 86400)}d`
+        : `${Math.round(d / 86400 / 30)}mo`;
 };
 
 // Every checkout of a repo (`git worktree list`), the main one first, then
@@ -43,7 +94,14 @@ async function checkouts(repo, on) {
 
   if (!list.ok) return [];
   const refs = await git(repo.main, ["for-each-ref", "--format=%(refname:short)%09%(committerdate:unix)", "refs/heads"], on);
-  const when = new Map(refs.out.split("\n").map((l) => l.split("\t")).map(([b, at]) => [b, Number(at) || 0]));
+
+  const when = new Map(
+    refs.out
+      .split("\n")
+      .map((l) => l.split("\t"))
+      .map(([b, at]) => [b, Number(at) || 0]),
+  );
+
   const out = [];
 
   for (const block of list.out.split(/\n\n+/)) {
@@ -51,7 +109,13 @@ async function checkouts(repo, on) {
     const path = lines.find((l) => l.startsWith("worktree "))?.slice(9);
 
     if (!path || lines.some((l) => l === "bare" || l.startsWith("prunable"))) continue;
-    const branch = lines.find((l) => l.startsWith("branch "))?.slice(7).replace(/^refs\/heads\//, "") ?? null;
+
+    const branch =
+      lines
+        .find((l) => l.startsWith("branch "))
+        ?.slice(7)
+        .replace(/^refs\/heads\//, "") ?? null;
+
     out.push({ path, branch, main: out.length === 0, at: branch ? (when.get(branch) ?? 0) : 0 });
   }
 
@@ -62,15 +126,18 @@ async function checkouts(repo, on) {
 function placed(on) {
   const ps = panes();
 
-  return spaces().filter((s) => (s.machine ?? null) === (on ?? null)).map((s) => ({ s, at: place(s, ps)?.replace(/\\/g, "/") }));
+  return spaces()
+    .filter((s) => (s.machine ?? null) === (on ?? null))
+    .map((s) => ({ s, at: place(s, ps)?.replace(/\\/g, "/") }));
 }
 
 // The space showing a checkout: its first terminal is in it (the deepest checkout wins).
 function spaceOf(path, all, live) {
   const inside = (p, dir) => p === dir || p.startsWith(dir + "/");
 
-  return live.find(({ at }) => at && inside(at, path)
-    && !all.some((c) => c.path !== path && c.path.length > path.length && inside(at, c.path)))?.s;
+  return live.find(
+    ({ at }) => at && inside(at, path) && !all.some((c) => c.path !== path && c.path.length > path.length && inside(at, c.path)),
+  )?.s;
 }
 
 async function git(cwd, args, on) {
@@ -98,7 +165,8 @@ async function modules(gitDir, config, on, out = [], parent = "") {
     // Names are only unique within their parent: nested ones carry its name.
     out.push({ name: parent + name, dir, pinned: pinned.ok ? pinned.out : "" });
 
-    if ((await git(gitDir, ["--git-dir", dir, "cat-file", "-e", "HEAD:.gitmodules"], on)).ok) await modules(dir, ["--blob", "HEAD:.gitmodules"], on, out, `${parent + name}/`);
+    if ((await git(gitDir, ["--git-dir", dir, "cat-file", "-e", "HEAD:.gitmodules"], on)).ok)
+      await modules(dir, ["--blob", "HEAD:.gitmodules"], on, out, `${parent + name}/`);
   }
 
   return out;
@@ -115,7 +183,11 @@ async function submodules(top, on) {
   const unpushed = [];
 
   for (const m of mods) {
-    const local = await git(gitDir.out, ["--git-dir", m.dir, "rev-list", "-n1", "--all", "--not", "--remotes", ...(m.pinned ? [m.pinned] : [])], on);
+    const local = await git(
+      gitDir.out,
+      ["--git-dir", m.dir, "rev-list", "-n1", "--all", "--not", "--remotes", ...(m.pinned ? [m.pinned] : [])],
+      on,
+    );
 
     if (!local.ok) throw new Error(local.err || `Couldn't check submodule ${m.name}.`);
 
@@ -148,11 +220,22 @@ export default class Worktree extends View {
     this.list = undefined; // open: the checkouts, once read
     this.at = 0;
     this.input = InputState.new({ value: this.text, placeholder: this.opening ? "filter worktrees" : "branch name" });
-    this.input.on("change", (_e, cx) => { this.text = this.input.value(); this.error = ""; this.at = 0; cx.notify(); });
+    this.input.on("change", (_e, cx) => {
+      this.text = this.input.value();
+      this.error = "";
+      this.at = 0;
+      cx.notify();
+    });
     this.input.on("submit", (_e, cx) => this.go(cx));
     this.inputFocused = true;
-    this.input.on("focus", (_e, cx) => { this.inputFocused = true; cx.notify(); });
-    this.input.on("blur", (_e, cx) => { this.inputFocused = false; cx.notify(); });
+    this.input.on("focus", (_e, cx) => {
+      this.inputFocused = true;
+      cx.notify();
+    });
+    this.input.on("blur", (_e, cx) => {
+      this.inputFocused = false;
+      cx.notify();
+    });
 
     if (props()?.action !== "remove") {
       this.input.focus();
@@ -172,9 +255,12 @@ export default class Worktree extends View {
         if (this.on) {
           let result;
 
-          try { result = await exec("sh", ["-c", 'printf %s "$HOME"'], { on: this.on }); } catch {}
+          try {
+            result = await exec("sh", ["-c", 'printf %s "$HOME"'], { on: this.on });
+          } catch {}
 
-          if (!result || result.code !== 0 || !result.stdout.trim()) result = await exec("powershell.exe", ["-NoProfile", "-Command", "[Console]::Write($HOME)"], { on: this.on });
+          if (!result || result.code !== 0 || !result.stdout.trim())
+            result = await exec("powershell.exe", ["-NoProfile", "-Command", "[Console]::Write($HOME)"], { on: this.on });
 
           if (result.code !== 0 || !result.stdout.trim()) throw new Error("Could not find the remote home folder.");
           this.userHome = result.stdout.trim().replace(/\\/g, "/");
@@ -185,7 +271,8 @@ export default class Worktree extends View {
         const repo = await repoOf(this.folder, this.on);
 
         if (repo && props().action === "remove") {
-          this.dirty = (await git(repo.top, ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"], this.on)).out !== "";
+          this.dirty =
+            (await git(repo.top, ["--no-optional-locks", "-c", "core.fsmonitor=false", "status", "--porcelain"], this.on)).out !== "";
           this.unpushed = (await submodules(repo.top, this.on)).unpushed;
         }
 
@@ -194,7 +281,11 @@ export default class Worktree extends View {
         cx.notify();
 
         if (props().branch || this.auto) await this.work(cx);
-      } catch (error) { this.repo = null; this.error = String(error); cx.notify(); }
+      } catch (error) {
+        this.repo = null;
+        this.error = String(error);
+        cx.notify();
+      }
     });
   }
 
@@ -220,8 +311,11 @@ export default class Worktree extends View {
     this.error = "";
     cx.notify();
 
-    try { this.error = props().action === "remove" ? await this.remove() : await this.create(cx); }
-    catch (error) { this.error = String(error); }
+    try {
+      this.error = props().action === "remove" ? await this.remove() : await this.create(cx);
+    } catch (error) {
+      this.error = String(error);
+    }
 
     this.busy = false;
 
@@ -365,12 +459,25 @@ export default class Worktree extends View {
           h_flex()
             .gap(8)
             .items_center()
-            .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(c.branch ?? "detached"))
+            .child(
+              div()
+                .flex_1()
+                .min_w(0)
+                .truncate()
+                .text_color(t.foreground)
+                .child(c.branch ?? "detached"),
+            )
             .when(c.main, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child("main checkout")))
             .when(Boolean(there), (el) => el.child(div().flex_none().text_size(11).text_color(t.accent).child("open")))
             .when(!there && c.at > 0, (el) => el.child(div().flex_none().text_size(11).text_color(t.dim).child(ago(c.at)))),
         )
-        .child(div().truncate().text_size(11.5).text_color(t.dim).child(tilde(c.path, this.userHome ?? "")));
+        .child(
+          div()
+            .truncate()
+            .text_size(11.5)
+            .text_color(t.dim)
+            .child(tilde(c.path, this.userHome ?? "")),
+        );
     };
 
     const count = rows.length === all.length ? `${all.length} checkouts` : `${rows.length}/${all.length} checkouts`;
@@ -384,12 +491,43 @@ export default class Worktree extends View {
       .gap(10)
       .bg(t.popover)
       .text_size(13)
-      .child(h_flex().child(div().flex_1().font_semibold().text_color(t.foreground).child(`Open worktree${r ? ` of ${r.name}` : ""}`)).child(div().text_size(11).text_color(t.dim).child(r ? count : "")))
+      .child(
+        h_flex()
+          .child(
+            div()
+              .flex_1()
+              .font_semibold()
+              .text_color(t.foreground)
+              .child(`Open worktree${r ? ` of ${r.name}` : ""}`),
+          )
+          .child(
+            div()
+              .text_size(11)
+              .text_color(t.dim)
+              .child(r ? count : ""),
+          ),
+      )
       .when(r === undefined || (r && this.list === undefined), (el) => el.child(div().text_color(t.muted).child("\u2026")))
-      .when(r === null, (el) => el.child(div().text_color(t.muted).child(`${this.folder ? tilde(this.folder, this.userHome ?? "") : "This folder"} is not in a git repository.`)))
+      .when(r === null, (el) =>
+        el.child(
+          div()
+            .text_color(t.muted)
+            .child(`${this.folder ? tilde(this.folder, this.userHome ?? "") : "This folder"} is not in a git repository.`),
+        ),
+      )
       .when(Boolean(r && this.list), (el) =>
         el
-          .child(Input.new(this.input).h(32).px(10).items_center().rounded(6).border(1).border_color(this.inputFocused ? t.accent : t.input).bg(t.background).text_color(t.foreground))
+          .child(
+            Input.new(this.input)
+              .h(32)
+              .px(10)
+              .items_center()
+              .rounded(6)
+              .border(1)
+              .border_color(this.inputFocused ? t.accent : t.input)
+              .bg(t.background)
+              .text_color(t.foreground),
+          )
           .child(
             div()
               .relative()
@@ -445,7 +583,13 @@ export default class Worktree extends View {
       .child(div().font_semibold().text_color(t.foreground).child(title))
       .child(div().text_color(t.muted).child(detail))
       .when(remove && this.dirty, (el) => el.child(div().text_color(t.blocked).child("It has uncommitted changes: they will be lost.")))
-      .when(remove && this.unpushed.length > 0, (el) => el.child(div().text_color(t.blocked).child(`Submodule ${this.unpushed.join(", ")} has commits that aren't pushed anywhere: they will be lost.`)))
+      .when(remove && this.unpushed.length > 0, (el) =>
+        el.child(
+          div()
+            .text_color(t.blocked)
+            .child(`Submodule ${this.unpushed.join(", ")} has commits that aren't pushed anywhere: they will be lost.`),
+        ),
+      )
       .when(!remove && !blocked && !this.auto, (el) =>
         el.child(
           Input.new(this.input)

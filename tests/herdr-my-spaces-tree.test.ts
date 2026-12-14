@@ -17,11 +17,18 @@ test("a linked space with one agent joins its primary checkout as one agent row"
   const groups = buildSidebar(spaces, { main: ["main-agent"], branch: ["branch-agent"] });
 
   // #then
-  expect(groups).toEqual([{
-    kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-    name: "Project", main: "main", mainAgents: ["main-agent"],
-    rows: [{ kind: "agent", space: "branch", agent: "branch-agent" }],
-  }]);
+  expect(groups).toEqual([
+    {
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "Project",
+      main: "main",
+      mainAgents: ["main-agent"],
+      rows: [{ kind: "agent", space: "branch", agent: "branch-agent" }],
+    },
+  ]);
 });
 
 test("a linked space with zero agents keeps a worktree row", () => {
@@ -32,11 +39,18 @@ test("a linked space with zero agents keeps a worktree row", () => {
   const groups = buildSidebar(spaces, { empty: [] });
 
   // #then
-  expect(groups).toEqual([{
-    kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-    name: "Project", main: "main", mainAgents: [],
-    rows: [{ kind: "worktree", space: "empty", agents: [] }],
-  }]);
+  expect(groups).toEqual([
+    {
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "Project",
+      main: "main",
+      mainAgents: [],
+      rows: [{ kind: "worktree", space: "empty", agents: [] }],
+    },
+  ]);
 });
 
 test("a linked space with multiple agents keeps a worktree row with both agents", () => {
@@ -47,11 +61,18 @@ test("a linked space with multiple agents keeps a worktree row with both agents"
   const groups = buildSidebar(spaces, { busy: ["first", "second"] });
 
   // #then
-  expect(groups).toEqual([{
-    kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-    name: "Project", main: "main", mainAgents: [],
-    rows: [{ kind: "worktree", space: "busy", agents: ["first", "second"] }],
-  }]);
+  expect(groups).toEqual([
+    {
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "Project",
+      main: "main",
+      mainAgents: [],
+      rows: [{ kind: "worktree", space: "busy", agents: ["first", "second"] }],
+    },
+  ]);
 });
 
 test("a repository without a primary checkout space uses its folder name and has no main", () => {
@@ -62,11 +83,18 @@ test("a repository without a primary checkout space uses its folder name and has
   const groups = buildSidebar(spaces, { branch: ["worker"] });
 
   // #then
-  expect(groups).toEqual([{
-    kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-    name: "project", main: null, mainAgents: [],
-    rows: [{ kind: "agent", space: "branch", agent: "worker" }],
-  }]);
+  expect(groups).toEqual([
+    {
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "project",
+      main: null,
+      mainAgents: [],
+      rows: [{ kind: "agent", space: "branch", agent: "worker" }],
+    },
+  ]);
 });
 
 test("groups follow primary checkout order and keep same-named repositories on different machines apart", () => {
@@ -81,20 +109,34 @@ test("groups follow primary checkout order and keep same-named repositories on d
 
   // #when
   const groups = buildSidebar(spaces, {
-    "linked-first": ["first"], standalone: ["scratch-agent"], remote: ["remote-agent"],
-    "main-later": ["local-agent"], "linked-later": ["last"],
+    "linked-first": ["first"],
+    standalone: ["scratch-agent"],
+    remote: ["remote-agent"],
+    "main-later": ["local-agent"],
+    "linked-later": ["last"],
   });
 
   // #then
   expect(groups).toEqual([
     { kind: "space", space: "standalone", agents: ["scratch-agent"] },
     {
-      kind: "repo", repo: "server:project", machine: "server", folder: "/srv/project",
-      name: "Remote", main: "remote", mainAgents: ["remote-agent"], rows: [],
+      kind: "repo",
+      repo: "server:project",
+      machine: "server",
+      folder: "/srv/project",
+      name: "Remote",
+      main: "remote",
+      mainAgents: ["remote-agent"],
+      rows: [],
     },
     {
-      kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-      name: "Local", main: "main-later", mainAgents: ["local-agent"],
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "Local",
+      main: "main-later",
+      mainAgents: ["local-agent"],
       rows: [
         { kind: "agent", space: "linked-first", agent: "first" },
         { kind: "agent", space: "linked-later", agent: "last" },
@@ -111,11 +153,18 @@ test("a second primary checkout space keeps its agent as a row under the first",
   const groups = buildSidebar(spaces, { main: ["main-agent"], other: ["other-agent"] });
 
   // #then
-  expect(groups).toEqual([{
-    kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-    name: "Project", main: "main", mainAgents: ["main-agent"],
-    rows: [{ kind: "agent", space: "other", agent: "other-agent" }],
-  }]);
+  expect(groups).toEqual([
+    {
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "Project",
+      main: "main",
+      mainAgents: ["main-agent"],
+      rows: [{ kind: "agent", space: "other", agent: "other-agent" }],
+    },
+  ]);
 });
 
 test("Needs you lists blocked before done in their original order and excludes other statuses", () => {
@@ -143,8 +192,13 @@ test("working agents and the rows that hold them move to the top and keep their 
   const groups = [
     { kind: "space", space: "scratch", agents: ["quiet-loose", "busy-loose"] },
     {
-      kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-      name: "Project", main: "main", mainAgents: ["quiet-main", "busy-main"],
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "Project",
+      main: "main",
+      mainAgents: ["quiet-main", "busy-main"],
       rows: [
         { kind: "agent", space: "a", agent: "quiet-row" },
         { kind: "worktree", space: "b", agents: [] },
@@ -161,8 +215,13 @@ test("working agents and the rows that hold them move to the top and keep their 
   expect(sorted).toEqual([
     { kind: "space", space: "scratch", agents: ["busy-loose", "quiet-loose"] },
     {
-      kind: "repo", repo: "laptop:project", machine: "laptop", folder: "/code/project",
-      name: "Project", main: "main", mainAgents: ["busy-main", "quiet-main"],
+      kind: "repo",
+      repo: "laptop:project",
+      machine: "laptop",
+      folder: "/code/project",
+      name: "Project",
+      main: "main",
+      mainAgents: ["busy-main", "quiet-main"],
       rows: [
         { kind: "agent", space: "c", agent: "busy-row" },
         { kind: "worktree", space: "d", agents: ["busy-in-tree", "quiet-in-tree"] },

@@ -49,13 +49,11 @@ export function createAttention(saved) {
   function toggleUnread(address) {
     if (unread.has(address)) {
       unread.delete(address);
-    }
-    else if (asking.has(address) && statuses.get(address) !== "blocked") {
+    } else if (asking.has(address) && statuses.get(address) !== "blocked") {
       asking.delete(address);
 
       if (held?.address === address && held.status === "blocked") held = null;
-    }
-    else unread.add(address);
+    } else unread.add(address);
   }
 
   function isUnread(address) {

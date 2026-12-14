@@ -4,11 +4,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
 const EXTENSION_PATH =
-  process.env.AGENT_HOOKS_PI_EXTENSION_PATH ??
-  join(import.meta.dir, "../home/dot_pi/private_agent/extensions/agent-hooks.ts");
+  process.env.AGENT_HOOKS_PI_EXTENSION_PATH ?? join(import.meta.dir, "../home/dot_pi/private_agent/extensions/agent-hooks.ts");
 
-const CORE_DIR =
-  process.env.AGENT_HOOKS_CORE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks");
+const CORE_DIR = process.env.AGENT_HOOKS_CORE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks");
 
 const core: any = await import(join(CORE_DIR, "index.ts"));
 
@@ -151,15 +149,25 @@ describe("tool_call deny and allow (R3)", () => {
     const host = await loadExtension(CORE_DIR);
 
     // #when pi sends the build call before and after the marker is removed
-    const blocked = await callToolCall(host, {
-      toolName: "bash", input: { command: "make test" },
-    }, { cwd: worktree.directory });
+    const blocked = await callToolCall(
+      host,
+      {
+        toolName: "bash",
+        input: { command: "make test" },
+      },
+      { cwd: worktree.directory },
+    );
 
     rmSync(worktree.marker);
 
-    const allowed = await callToolCall(host, {
-      toolName: "bash", input: { command: "make test" },
-    }, { cwd: worktree.directory });
+    const allowed = await callToolCall(
+      host,
+      {
+        toolName: "bash",
+        input: { command: "make test" },
+      },
+      { cwd: worktree.directory },
+    );
 
     // #then only the marked call returns pi's block envelope
     expect([blocked, allowed]).toEqual([
@@ -218,16 +226,29 @@ describe("tool_call deny and allow (R3)", () => {
     const reason = "worktree-setup-guard: worktree setup is running for 0 s; wait and retry.";
 
     // #when Pi targets the marked checkout through each shell-capable wire shape
-    const exec = await callToolCall(host, {
-      toolName: "exec_command", input: { cmd: "make test", workdir },
-    }, { cwd: context.directory });
+    const exec = await callToolCall(
+      host,
+      {
+        toolName: "exec_command",
+        input: { cmd: "make test", workdir },
+      },
+      { cwd: context.directory },
+    );
 
-    const bash = await callToolCall(host, {
-      toolName: "bash", input: { command: "make test", workdir },
-    }, { cwd: context.directory });
+    const bash = await callToolCall(
+      host,
+      {
+        toolName: "bash",
+        input: { command: "make test", workdir },
+      },
+      { cwd: context.directory },
+    );
 
     // #then both calls use the command's resolved directory, not the session directory
-    expect([exec, bash]).toEqual([{ block: true, reason }, { block: true, reason }]);
+    expect([exec, bash]).toEqual([
+      { block: true, reason },
+      { block: true, reason },
+    ]);
   });
 
   test("a relative removal is judged from the directory pi runs it in", async () => {
@@ -251,9 +272,14 @@ describe("tool_call deny and allow (R3)", () => {
     const host = await loadExtension(CORE_DIR);
 
     // #when a build command reaches tool_call
-    const result = await callToolCall(host, {
-      toolName: "bash", input: { command: "bun test" },
-    }, { cwd: worktree.directory });
+    const result = await callToolCall(
+      host,
+      {
+        toolName: "bash",
+        input: { command: "bun test" },
+      },
+      { cwd: worktree.directory },
+    );
 
     // #then a bad marker does not become a block
     expect(result).toBeUndefined();
@@ -353,18 +379,17 @@ describe("tool_call deny and allow (R3)", () => {
       // #when model-chosen zsh and bash shells reach the exec_command wire shape
       const decisions = [
         await callToolCall(configuredBash, {
-          toolName: "exec_command", input: { cmd: command, shell: "/bin/zsh" },
+          toolName: "exec_command",
+          input: { cmd: command, shell: "/bin/zsh" },
         }),
         await callToolCall(hostZsh, {
-          toolName: "exec_command", input: { cmd: command, shell: "/bin/bash" },
+          toolName: "exec_command",
+          input: { cmd: command, shell: "/bin/bash" },
         }),
       ];
 
       // #then the zsh call blocks despite shellPath, while bash clears despite the host shell
-      expect(decisions).toEqual([
-        { block: true, reason: expect.stringContaining("zsh") },
-        undefined,
-      ]);
+      expect(decisions).toEqual([{ block: true, reason: expect.stringContaining("zsh") }, undefined]);
     } finally {
       if (previousShell === undefined) delete process.env.SHELL;
       else process.env.SHELL = previousShell;
@@ -388,10 +413,7 @@ describe("tool_call deny and allow (R3)", () => {
 
   test("the valid control differing only in the variable name is not denied", async () => {
     // #given the same idiom written with a name zsh does not reserve
-    const fixture = policyFixture(
-      "zsh-reserved-name-guard",
-      "zsh/an ordinary name zsh accepts is not blocked",
-    );
+    const fixture = policyFixture("zsh-reserved-name-guard", "zsh/an ordinary name zsh accepts is not blocked");
 
     const host = await loadExtension(CORE_DIR, "/bin/zsh");
 
@@ -449,10 +471,7 @@ describe("openai-codex tool_call dialect (R3)", () => {
 
   test("exec_command allows the nearby ordinary-variable control", async () => {
     // #given the same codex wire shape with a name zsh does not reserve
-    const policy = policyFixture(
-      "zsh-reserved-name-guard",
-      "zsh/an ordinary name zsh accepts is not blocked",
-    );
+    const policy = policyFixture("zsh-reserved-name-guard", "zsh/an ordinary name zsh accepts is not blocked");
 
     const fixture = corpus.fixture("codex exec command");
     const raw = { ...fixture.raw.pi, input: { cmd: policy.payload.command } };
@@ -566,10 +585,7 @@ describe("fail-open when the core cannot be imported (R4, KTD5)", () => {
   test("a dispatch that throws at call time still lets the tool call proceed", async () => {
     // #given a core that imports cleanly but whose dispatch throws
     const throwing = temporaryDir("agent-hooks-throwing-core-");
-    await Bun.write(
-      join(throwing, "index.ts"),
-      "export function dispatch() { throw new Error('policy exploded'); }\n",
-    );
+    await Bun.write(join(throwing, "index.ts"), "export function dispatch() { throw new Error('policy exploded'); }\n");
     const host = await loadExtension(throwing);
 
     // #when a known-bad command reaches the registered handler

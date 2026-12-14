@@ -21,7 +21,7 @@ function fixture(visibleAfter: number) {
 
   mock.module("herdr", () => ({
     props: () => ({ folder, machine: "mbp2026", argv: ["claude"] }),
-    spaces: () => created && elapsed >= visibleAfter ? [space] : [],
+    spaces: () => (created && elapsed >= visibleAfter ? [space] : []),
     panes: () => [],
     focused: () => null,
     home: () => "/Users/local",
@@ -50,7 +50,10 @@ function fixture(visibleAfter: number) {
   mock.module("gpui-kit", () => ({ View: class {}, div: () => ({}) }));
   mock.module("gpui-base", () => ({
     InputState: { new: () => ({ on: () => {}, focus: () => {}, value: () => "" }) },
-    Input: {}, Scrollbar: {}, v_flex: () => ({}), h_flex: () => ({}),
+    Input: {},
+    Scrollbar: {},
+    v_flex: () => ({}),
+    h_flex: () => ({}),
   }));
   mock.module("../home/private_dot_config/herdr-app/mods/my-worktree/shared.js", () => ({ place: () => undefined }));
 
@@ -65,7 +68,9 @@ function fixture(visibleAfter: number) {
       if (ms <= 0 || elapsed + ms > 15000) throw new Error("Wait exceeded fake clock cap");
       elapsed += ms;
     },
-    spawn: (fn: (context: typeof cx) => Promise<void>) => { spawned = fn(cx); },
+    spawn: (fn: (context: typeof cx) => Promise<void>) => {
+      spawned = fn(cx);
+    },
   };
 
   return { calls, notifications, cx, completion: () => spawned, elapsed: () => elapsed };
@@ -93,7 +98,7 @@ function hcCallsAfterSetup(argv: string[], code: number): string {
   const runner = stub("setup-runner", `exit ${code}`);
 
   try {
-    const [command, ...args] = argv.map((arg) => arg.endsWith("/herdr-worktree-setup-run") ? runner : arg);
+    const [command, ...args] = argv.map((arg) => (arg.endsWith("/herdr-worktree-setup-run") ? runner : arg));
     Bun.spawnSync([command, ...args], { env: { PATH: `${bin}:/usr/bin:/bin`, HC_TERMINAL_ID: "t42" } });
 
     return existsSync(log) ? readFileSync(log, "utf8") : "";
@@ -118,8 +123,29 @@ test("remote setup opens in the space that appears after the creation call", asy
   // #then
   expect({ calls: host.calls.map(withoutWrapper), notifications: host.notifications }).toEqual({
     calls: [
-      { command: "space.new", args: { folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", machine: "mbp2026", tab: undefined, argv: ["claude"] } },
-      { command: "tab.new", args: { name: "setup", space: "mbp2026/space-42", folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", argv: ["/Users/remote/.local/bin/herdr-worktree-setup-run", "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", "worktree/amber-brook-0000"], focus: false } },
+      {
+        command: "space.new",
+        args: {
+          folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000",
+          machine: "mbp2026",
+          tab: undefined,
+          argv: ["claude"],
+        },
+      },
+      {
+        command: "tab.new",
+        args: {
+          name: "setup",
+          space: "mbp2026/space-42",
+          folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000",
+          argv: [
+            "/Users/remote/.local/bin/herdr-worktree-setup-run",
+            "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000",
+            "worktree/amber-brook-0000",
+          ],
+          focus: false,
+        },
+      },
     ],
     notifications: [],
   });
@@ -135,12 +161,28 @@ test("remote setup warns once after waiting for a space that never appears", asy
   await host.completion();
 
   // #then
-  expect({ calls: host.calls, notifications: host.notifications, waitedAboutTenSeconds: host.elapsed() >= 9500 && host.elapsed() <= 11000 }).toEqual({
+  expect({
+    calls: host.calls,
+    notifications: host.notifications,
+    waitedAboutTenSeconds: host.elapsed() >= 9500 && host.elapsed() <= 11000,
+  }).toEqual({
     calls: [
-      { command: "space.new", args: { folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000", machine: "mbp2026", tab: undefined, argv: ["claude"] } },
+      {
+        command: "space.new",
+        args: {
+          folder: "/Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000",
+          machine: "mbp2026",
+          tab: undefined,
+          argv: ["claude"],
+        },
+      },
     ],
     notifications: [
-      { title: "Worktree setup skipped", body: "Created /Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000, but Herdr could not place its setup tab on mbp2026.", level: "warning" },
+      {
+        title: "Worktree setup skipped",
+        body: "Created /Users/remote/.herdr/worktrees/project/worktree-amber-brook-0000, but Herdr could not place its setup tab on mbp2026.",
+        level: "warning",
+      },
     ],
     waitedAboutTenSeconds: true,
   });

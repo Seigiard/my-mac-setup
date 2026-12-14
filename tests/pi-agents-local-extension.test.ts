@@ -9,9 +9,7 @@ const extensionPath =
 
 const coreDir = process.env.AGENT_HOOKS_CORE_PATH ?? join(import.meta.dir, "../home/dot_local/lib/agent-hooks");
 
-const { inspectLocalInstructions, MAX_LOCAL_INSTRUCTIONS_BYTES } = await import(
-  join(coreDir, "local-instructions.ts")
-);
+const { inspectLocalInstructions, MAX_LOCAL_INSTRUCTIONS_BYTES } = await import(join(coreDir, "local-instructions.ts"));
 
 // The extension resolves the shared selection module from $HOME once, at
 // import time, so it has to be loaded under a home pointing at the core under
