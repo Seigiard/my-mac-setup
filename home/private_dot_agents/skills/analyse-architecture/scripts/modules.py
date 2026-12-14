@@ -136,11 +136,7 @@ def imports(args, to_module):
     for a, b in edges:
         adjacency[a].add(b)
     two_way = sorted(
-        (
-            {"a": a, "b": b, "a_to_b": n, "b_to_a": edges[(b, a)]}
-            for (a, b), n in edges.items()
-            if a < b and (b, a) in edges
-        ),
+        ({"a": a, "b": b, "a_to_b": n, "b_to_a": edges[(b, a)]} for (a, b), n in edges.items() if a < b and (b, a) in edges),
         key=lambda p: (p["a"], p["b"]),
     )
     modules = {}
@@ -154,26 +150,18 @@ def imports(args, to_module):
         }
     return {
         "modules": modules,
-        "edges": [
-            {"from": a, "to": b, "imports": n}
-            for (a, b), n in sorted(edges.items(), key=lambda kv: (-kv[1], kv[0]))
-        ],
+        "edges": [{"from": a, "to": b, "imports": n} for (a, b), n in sorted(edges.items(), key=lambda kv: (-kv[1], kv[0]))],
         "two_way": two_way,
         "cycles": strongly_connected(nodes, adjacency),
     }
 
 
 def print_cochange(data):
-    print(
-        f"commits analysed: {data['commits_analysed']}, "
-        f"skipped as bulk: {data['commits_skipped_bulk']}"
-    )
+    print(f"commits analysed: {data['commits_analysed']}, skipped as bulk: {data['commits_skipped_bulk']}")
     print("\ncommits per module:")
     for module, count in data["modules"].items():
         print(f"  {count:5}  {module}")
-    print(
-        "\npairs changed together (ratio = together / commits of the smaller module):"
-    )
+    print("\npairs changed together (ratio = together / commits of the smaller module):")
     for p in data["pairs"]:
         print(f"  {p['ratio']:.2f}  {p['together']:4}  {p['a']}  <->  {p['b']}")
 
@@ -181,10 +169,7 @@ def print_cochange(data):
 def print_imports(data):
     print("modules (fan-in, fan-out, internal imports, external imports):")
     for module, m in data["modules"].items():
-        print(
-            f"  {m['fan_in']:3} {m['fan_out']:3} {m['internal_imports']:5} "
-            f"{m['external_imports']:5}  {module}"
-        )
+        print(f"  {m['fan_in']:3} {m['fan_out']:3} {m['internal_imports']:5} {m['external_imports']:5}  {module}")
     print("\nedges (imports from -> to):")
     for e in data["edges"]:
         print(f"  {e['imports']:5}  {e['from']}  ->  {e['to']}")
@@ -230,13 +215,9 @@ def main():
         help="skip commits touching more files (renames, formatting)",
     )
     co.add_argument("--min-together", type=int, default=3)
-    co.add_argument(
-        "--top", type=int, default=0, help="keep only the first N pairs; 0 keeps all"
-    )
+    co.add_argument("--top", type=int, default=0, help="keep only the first N pairs; 0 keeps all")
     im = sub.choices["imports"]
-    im.add_argument(
-        "graph", help="JSON object {file: [imported files]}, as madge --json prints"
-    )
+    im.add_argument("graph", help="JSON object {file: [imported files]}, as madge --json prints")
     im.add_argument(
         "--prefix",
         default="",

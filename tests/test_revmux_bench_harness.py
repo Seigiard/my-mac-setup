@@ -48,9 +48,7 @@ class RevmuxBenchmarkHarnessTest(unittest.TestCase):
 
     def write_case(self, **updates):
         case = json.loads((FIXTURE / "case.json").read_text(encoding="utf-8"))
-        case.update(
-            {"repository": str(self.repository), "base": self.base, "head": self.head}
-        )
+        case.update({"repository": str(self.repository), "base": self.base, "head": self.head})
         case.update(updates)
         self.case_path.write_text(json.dumps(case), encoding="utf-8")
 
@@ -95,34 +93,22 @@ class RevmuxBenchmarkHarnessTest(unittest.TestCase):
     def events(self, kind):
         if not self.log_path.exists():
             return []
-        return [
-            json.loads(line)
-            for line in self.log_path.read_text(encoding="utf-8").splitlines()
-            if json.loads(line)["event"] == kind
-        ]
+        return [json.loads(line) for line in self.log_path.read_text(encoding="utf-8").splitlines() if json.loads(line)["event"] == kind]
 
     def test_isolates_findings_rounds_and_records_their_identity(self):
         # #given two normal-findings arms from a base checkout
         results = [self.run_harness("opaque-a", 2), self.run_harness("opaque-b", 1)]
         self.assertEqual([result.returncode for result in results], [0, 0])
         new, runs = self.events("new"), self.events("run")
-        records = [
-            json.loads((Path(event["output"]["round_dir"]) / "bench.json").read_text())
-            for event in new
-        ]
+        records = [json.loads((Path(event["output"]["round_dir"]) / "bench.json").read_text()) for event in new]
         # #when every review exits with revmux's findings status
         observed = {
             "tasks": [event["task"] for event in new],
             "heads": [event["head"] for event in runs],
-            "inputs": [
-                (event["scope"], event["goal"], event["profile"], event["no_tui"])
-                for event in runs
-            ],
+            "inputs": [(event["scope"], event["goal"], event["profile"], event["no_tui"]) for event in runs],
             "isolated": [
                 not event["refs"]
-                and (Path(event["workdir"]) / event["git_common_dir"])
-                .resolve()
-                .is_relative_to(Path(event["workdir"]).resolve())
+                and (Path(event["workdir"]) / event["git_common_dir"]).resolve().is_relative_to(Path(event["workdir"]).resolve())
                 for event in runs
             ],
             "review_cwds": [event["cwd"] == event["workdir"] for event in runs],
@@ -164,9 +150,7 @@ class RevmuxBenchmarkHarnessTest(unittest.TestCase):
                         "profile": "fixed-profile",
                         "cwd": runs[index]["workdir"],
                     }
-                    for index, (arm, repetition) in enumerate(
-                        (("opaque-a", 1), ("opaque-a", 2), ("opaque-b", 1))
-                    )
+                    for index, (arm, repetition) in enumerate((("opaque-a", 1), ("opaque-a", 2), ("opaque-b", 1)))
                 ],
                 "preserved": [True] * 3,
                 "cleaned": [True] * 3,
@@ -192,13 +176,9 @@ class RevmuxBenchmarkHarnessTest(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 0)
         new, runs = self.events("new"), self.events("run")
-        record = json.loads(
-            (Path(new[0]["output"]["round_dir"]) / "bench.json").read_text()
-        )
+        record = json.loads((Path(new[0]["output"]["round_dir"]) / "bench.json").read_text())
         # #when the review changes into an isolated checkout
-        archive = (
-            operator / "archive/stand-in-layout/sample-case-relative-1/rounds/01-bench"
-        )
+        archive = operator / "archive/stand-in-layout/sample-case-relative-1/rounds/01-bench"
         scope = f"Range: {self.base}..{self.head}\ngit diff {self.base}..{self.head}\n\n# Scope\n\nReview the benchmark fixture change."
         observed = (
             runs[0]["tasks_dir"],
@@ -219,15 +199,11 @@ class RevmuxBenchmarkHarnessTest(unittest.TestCase):
             with self.subTest(exit_status=exit_status):
                 # #given a review failure after each archive is created
                 self.log_path.unlink(missing_ok=True)
-                result = self.run_harness(
-                    f"failure-{exit_status}", 2, exit_status=exit_status
-                )
+                result = self.run_harness(f"failure-{exit_status}", 2, exit_status=exit_status)
                 self.assertEqual(result.returncode, 1)
                 runs = self.events("run")
                 # #when the harness handles the failed review status
-                tasks = [
-                    f"sample-case-failure-{exit_status}-{number}" for number in (1, 2)
-                ]
+                tasks = [f"sample-case-failure-{exit_status}-{number}" for number in (1, 2)]
                 observed = (
                     [event["task"] for event in runs],
                     all(task in result.stderr for task in tasks),

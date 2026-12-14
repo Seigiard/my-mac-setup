@@ -37,9 +37,7 @@ class ModulesTests(unittest.TestCase):
             "GIT_COMMITTER_NAME": "t",
             "GIT_COMMITTER_EMAIL": "t@t",
         }
-        subprocess.run(
-            ["git", *args], cwd=self.base, env=env, check=True, capture_output=True
-        )
+        subprocess.run(["git", *args], cwd=self.base, env=env, check=True, capture_output=True)
 
     def commit(self, *paths):
         for path in paths:
@@ -86,9 +84,7 @@ class ModulesTests(unittest.TestCase):
     def test_cochange_default_threshold_drops_rare_pairs(self):
         self.history()
         data = self.run_json("cochange", *MODULES, "--since", "", "--max-files", "3")
-        self.assertEqual(
-            data["pairs"], [{"a": "src/a", "b": "src/b", "together": 3, "ratio": 1.0}]
-        )
+        self.assertEqual(data["pairs"], [{"a": "src/a", "b": "src/b", "together": 3, "ratio": 1.0}])
 
     def test_imports_reports_edges_two_way_pairs_and_separate_cycles(self):
         graph = {

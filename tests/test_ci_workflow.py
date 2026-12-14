@@ -27,9 +27,7 @@ class TestDotfilesWorkflow(unittest.TestCase):
         return re.findall(r"^  ([a-zA-Z0-9_-]+):\n", jobs.group("body"), re.MULTILINE)
 
     def job_block(self, text, job_name):
-        pattern = (
-            rf"^  {re.escape(job_name)}:\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)"
-        )
+        pattern = rf"^  {re.escape(job_name)}:\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)"
         match = re.search(pattern, text, re.MULTILINE | re.DOTALL)
         self.assertIsNotNone(match, f"{job_name} job is missing")
         return match.group("body")
@@ -43,9 +41,7 @@ class TestDotfilesWorkflow(unittest.TestCase):
     def declared_triggers(self, text):
         block = re.search(r"^on:\n(?P<body>.*?)(?=^\S)", text, re.MULTILINE | re.DOTALL)
         self.assertIsNotNone(block, "workflow must declare an on: block")
-        triggers = set(
-            re.findall(r"^  ([a-zA-Z_]+):", block.group("body"), re.MULTILINE)
-        )
+        triggers = set(re.findall(r"^  ([a-zA-Z_]+):", block.group("body"), re.MULTILINE))
         self.assertTrue(triggers, "no triggers parsed from the on: block")
         return triggers
 
@@ -81,10 +77,7 @@ class TestDotfilesWorkflow(unittest.TestCase):
     # "which event names appear" parser reports the same selection for both.
     # GitHub's expression semantics have no local oracle, so the text it
     # consumes verbatim is the contract.
-    MMS_CI_MINIMAL_EXPRESSION = (
-        "${{ (github.event_name == 'push' || github.event_name == 'pull_request')"
-        " && '1' || '' }}"
-    )
+    MMS_CI_MINIMAL_EXPRESSION = "${{ (github.event_name == 'push' || github.event_name == 'pull_request') && '1' || '' }}"
     # The `if:` wrapper both cache steps use; the condition goes in the slot.
     CONDITION_ON_EVENTS = "${{ %s }}"
 
@@ -97,15 +90,12 @@ class TestDotfilesWorkflow(unittest.TestCase):
         # -- or an ordinary event losing it -- fails here instead of only
         # showing up as installed-package drift.
         text = self.workflow_text()
-        minimal_line = re.search(
-            r"^  MMS_CI_MINIMAL: (?P<expr>.+)$", text, re.MULTILINE
-        )
+        minimal_line = re.search(r"^  MMS_CI_MINIMAL: (?P<expr>.+)$", text, re.MULTILINE)
         self.assertIsNotNone(minimal_line, "workflow must declare MMS_CI_MINIMAL")
         self.assertEqual(
             minimal_line.group("expr").strip(),
             self.MMS_CI_MINIMAL_EXPRESSION,
-            "MMS_CI_MINIMAL must set '1' for exactly the pinned minimal-install "
-            "events ({}) and '' for every other event".format(
+            "MMS_CI_MINIMAL must set '1' for exactly the pinned minimal-install events ({}) and '' for every other event".format(
                 ", ".join(sorted(self.MINIMAL_EVENTS))
             ),
         )
@@ -137,20 +127,12 @@ class TestDotfilesWorkflow(unittest.TestCase):
                 # (`&& false`) or all of them (`|| true`).
                 self.assertEqual(
                     self.step_condition(restore),
-                    self.CONDITION_ON_EVENTS
-                    % (
-                        "github.event_name == 'push' "
-                        "|| github.event_name == 'pull_request'"
-                    ),
+                    self.CONDITION_ON_EVENTS % ("github.event_name == 'push' || github.event_name == 'pull_request'"),
                     "only ordinary minimal-install events may restore old downloads",
                 )
                 self.assertEqual(
                     self.step_condition(save),
-                    self.CONDITION_ON_EVENTS
-                    % (
-                        "github.event_name == 'schedule' "
-                        "|| github.event_name == 'workflow_dispatch'"
-                    ),
+                    self.CONDITION_ON_EVENTS % ("github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'"),
                     "every full-verification event must save fresh downloads",
                 )
 
@@ -161,20 +143,12 @@ class TestDotfilesWorkflow(unittest.TestCase):
                 # rather than by a `/save` substring that `actions/cache@v4`
                 # would also satisfy from a comment or a suffix.
                 self.assertTrue(
-                    self.step_value(save, "uses", indent="        ").startswith(
-                        "actions/cache/save@"
-                    ),
-                    "the save step must use the save-only action: {}".format(
-                        self.step_value(save, "uses", indent="        ")
-                    ),
+                    self.step_value(save, "uses", indent="        ").startswith("actions/cache/save@"),
+                    "the save step must use the save-only action: {}".format(self.step_value(save, "uses", indent="        ")),
                 )
                 self.assertTrue(
-                    self.step_value(restore, "uses", indent="        ").startswith(
-                        "actions/cache@"
-                    ),
-                    "the restore step must use the restore/save action: {}".format(
-                        self.step_value(restore, "uses", indent="        ")
-                    ),
+                    self.step_value(restore, "uses", indent="        ").startswith("actions/cache@"),
+                    "the restore step must use the restore/save action: {}".format(self.step_value(restore, "uses", indent="        ")),
                 )
 
                 # A saved entry no restore-keys prefix can find is dead weight.
@@ -194,14 +168,8 @@ class TestDotfilesWorkflow(unittest.TestCase):
                     restore,
                     re.MULTILINE,
                 )
-                self.assertIsNotNone(
-                    restore_keys_block, "restore step must declare restore-keys"
-                )
-                prefixes = [
-                    line.strip()
-                    for line in restore_keys_block.group("keys").splitlines()
-                    if line.strip()
-                ]
+                self.assertIsNotNone(restore_keys_block, "restore step must declare restore-keys")
+                prefixes = [line.strip() for line in restore_keys_block.group("keys").splitlines() if line.strip()]
                 self.assertTrue(
                     any(save_key.startswith(prefix) for prefix in prefixes),
                     f"no restore-keys prefix can find the key the save step writes: {save_key}",
@@ -209,16 +177,12 @@ class TestDotfilesWorkflow(unittest.TestCase):
 
     def gate_script(self, text, job_name):
         """The shell body of the Brewfile-diff gate, ready to execute."""
-        return self.step_script(
-            text, job_name, "Install the full Brewfiles when the diff touches one"
-        )
+        return self.step_script(text, job_name, "Install the full Brewfiles when the diff touches one")
 
     def step_script(self, text, job_name, step_name):
         """A named step's literal shell body, ready to execute."""
         step = self.named_step_block(self.job_block(text, job_name), step_name)
-        match = re.search(
-            r"^        run: \|\n(?P<body>(?:^ {10}.*\n|^\n)+)", step, re.MULTILINE
-        )
+        match = re.search(r"^        run: \|\n(?P<body>(?:^ {10}.*\n|^\n)+)", step, re.MULTILINE)
         self.assertIsNotNone(match, f"{step_name} must declare a literal run: block")
         return textwrap.dedent(match.group("body"))
 
@@ -341,17 +305,12 @@ class TestDotfilesWorkflow(unittest.TestCase):
                 script = self.gate_script(text, job_name)
                 with tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
-                    repository, base, head = self.build_pull_request_checkout(
-                        root, pr_touches_brewfile=False
-                    )
-                    written, output = self.run_gate(
-                        script, repository, "pull_request", base, head
-                    )
+                    repository, base, head = self.build_pull_request_checkout(root, pr_touches_brewfile=False)
+                    written, output = self.run_gate(script, repository, "pull_request", base, head)
                 self.assertEqual(
                     written,
                     self.GATE_KEEPS_MINIMAL_INSTALL,
-                    "a PR that touches no Brewfile must keep the minimal "
-                    f"install even when main has since edited one: {output}",
+                    f"a PR that touches no Brewfile must keep the minimal install even when main has since edited one: {output}",
                 )
 
     def test_gate_still_selects_the_full_install_for_a_brewfile_pull_request(self):
@@ -363,12 +322,8 @@ class TestDotfilesWorkflow(unittest.TestCase):
                 script = self.gate_script(text, job_name)
                 with tempfile.TemporaryDirectory() as directory:
                     root = Path(directory)
-                    repository, base, head = self.build_pull_request_checkout(
-                        root, pr_touches_brewfile=True
-                    )
-                    written, output = self.run_gate(
-                        script, repository, "pull_request", base, head
-                    )
+                    repository, base, head = self.build_pull_request_checkout(root, pr_touches_brewfile=True)
+                    written, output = self.run_gate(script, repository, "pull_request", base, head)
                 self.assertEqual(
                     written,
                     self.GATE_SELECTS_FULL_INSTALL,
@@ -376,9 +331,7 @@ class TestDotfilesWorkflow(unittest.TestCase):
                 )
 
     def test_ubuntu_exports_paths_for_chezmoi_and_linuxbrew_tools(self):
-        script = self.step_script(
-            self.workflow_text(), "test-ubuntu", "Add managed tools to PATH"
-        )
+        script = self.step_script(self.workflow_text(), "test-ubuntu", "Add managed tools to PATH")
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)
             github_path = home / "github_path"
@@ -416,12 +369,8 @@ class TestDotfilesWorkflow(unittest.TestCase):
         self.assertEqual(names, DECLARED_JOBS)
         for name in names:
             with self.subTest(job=name):
-                step = self.named_step_block(
-                    self.job_block(text, name), "Run general Python tests"
-                )
-                self.assertEqual(
-                    "make test-python", self.step_value(step, "run", indent="        ")
-                )
+                step = self.named_step_block(self.job_block(text, name), "Run general Python tests")
+                self.assertEqual("make test-python", self.step_value(step, "run", indent="        "))
 
 
 if __name__ == "__main__":

@@ -33,24 +33,14 @@ from pathlib import Path
 
 KIT = Path(__file__).resolve().parent
 MARKERS = {
-    "<!-- kit: head -->": lambda: (
-        (KIT / "head.html").read_text(encoding="utf-8").rstrip()
-    ),
-    "<!-- kit: components -->": lambda: (
-        "<style>\n"
-        + (KIT / "components.css").read_text(encoding="utf-8").rstrip()
-        + "\n</style>"
-    ),
-    "<!-- kit: scripts -->": lambda: (
-        (KIT / "scripts.html").read_text(encoding="utf-8").rstrip()
-    ),
+    "<!-- kit: head -->": lambda: (KIT / "head.html").read_text(encoding="utf-8").rstrip(),
+    "<!-- kit: components -->": lambda: "<style>\n" + (KIT / "components.css").read_text(encoding="utf-8").rstrip() + "\n</style>",
+    "<!-- kit: scripts -->": lambda: (KIT / "scripts.html").read_text(encoding="utf-8").rstrip(),
 }
 
 
 IMG_TAG = re.compile(r"""<img\b(?:[^>"']|"[^"]*"|'[^']*')*>""", re.IGNORECASE)
-SRC_ATTR = re.compile(
-    r"""(?<![\w-])(src\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>"']+))""", re.IGNORECASE
-)
+SRC_ATTR = re.compile(r"""(?<![\w-])(src\s*=\s*)(?:"([^"]*)"|'([^']*)'|([^\s>"']+))""", re.IGNORECASE)
 NOT_LOCAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//|#)", re.IGNORECASE)
 COMMENT = re.compile(r"(<!--.*?-->)", re.DOTALL)
 
@@ -71,10 +61,7 @@ def inline_images(html, base):
 
     # A template's slot comments show <img> markup as an example; only real elements are inlined.
     parts = COMMENT.split(html)
-    return "".join(
-        part if index % 2 else IMG_TAG.sub(inline, part)
-        for index, part in enumerate(parts)
-    )
+    return "".join(part if index % 2 else IMG_TAG.sub(inline, part) for index, part in enumerate(parts))
 
 
 class Headings(HTMLParser):
@@ -107,9 +94,7 @@ def repeated_headings(html):
     parser.feed(html)
     parser.close()
     counts = Counter(text for text, _ in parser.found)
-    return sorted(
-        {text for text, has_id in parser.found if not has_id and counts[text] > 1}
-    )
+    return sorted({text for text, has_id in parser.found if not has_id and counts[text] > 1})
 
 
 def assemble(html, base, build_id=None):
@@ -117,9 +102,7 @@ def assemble(html, base, build_id=None):
         if marker in html:
             replacement = load()
             if marker == "<!-- kit: head -->" and build_id is not None:
-                replacement = (
-                    f'<meta name="kit-build" content="{build_id}">\n' + replacement
-                )
+                replacement = f'<meta name="kit-build" content="{build_id}">\n' + replacement
             html = html.replace(marker, replacement)
     return inline_images(html, base)
 

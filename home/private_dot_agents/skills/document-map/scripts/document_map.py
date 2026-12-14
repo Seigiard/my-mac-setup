@@ -69,9 +69,7 @@ def markdown_map(data):
         if token.type == "front_matter":
             body_start = token.map[1] + 1
         if token.type == "heading_open":
-            headings.append(
-                (int(token.tag[1:]), inline_text(tokens[index + 1]), token.map[0] + 1)
-            )
+            headings.append((int(token.tag[1:]), inline_text(tokens[index + 1]), token.map[0] + 1))
     if not total:
         return total, ["Empty document"], []
     if not headings:
@@ -188,36 +186,20 @@ def discover(root):
 
     for directory, dirs, files in os.walk(root, onerror=walk_error):
         base = Path(directory)
-        candidates = [
-            base / name
-            for name in dirs + files
-            if not name.startswith(".") and not (base / name).is_symlink()
-        ]
+        candidates = [base / name for name in dirs + files if not name.startswith(".") and not (base / name).is_symlink()]
         excluded = ignored(base, candidates)
-        dirs[:] = sorted(
-            name
-            for name in dirs
-            if base / name in candidates and base / name not in excluded
-        )
+        dirs[:] = sorted(name for name in dirs if base / name in candidates and base / name not in excluded)
         for name in sorted(files):
             path = base / name
-            if (
-                path in candidates
-                and path not in excluded
-                and path.suffix.lower() in (".md", ".pdf")
-            ):
+            if path in candidates and path not in excluded and path.suffix.lower() in (".md", ".pdf"):
                 yield path
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "paths", nargs="+", type=Path, help="Markdown/PDF files or directories"
-    )
+    parser.add_argument("paths", nargs="+", type=Path, help="Markdown/PDF files or directories")
     mode = parser.add_mutually_exclusive_group()
-    mode.add_argument(
-        "--stdout", action="store_true", help="print one file's index without writing"
-    )
+    mode.add_argument("--stdout", action="store_true", help="print one file's index without writing")
     mode.add_argument(
         "--check",
         action="store_true",
