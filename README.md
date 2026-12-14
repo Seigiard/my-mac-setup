@@ -79,16 +79,18 @@ rm -rf ~/.local/share/chezmoi
 Run `make lint` to check shell scripts, YAML files, Markdown YAML frontmatter,
 GitHub Actions workflows, spelling, and the commit history for secrets.
 Run `npm ci` first to install the check tools. The secret, workflow, and spelling
-checks are single binaries that `mise` fetches at the versions the `Makefile` names. `make lint-yaml` runs only the YAML
+checks, and hk itself, are single binaries that `mise` installs at the versions
+`mise.toml` names. `make lint-yaml` runs only the YAML
 checks: remark-lint-frontmatter-validation validates Markdown frontmatter, and
 ESLint with eslint-plugin-yml validates YAML files.
 Chezmoi `.tmpl` sources are excluded from these source checks.
 
-`npm ci` installs the Lefthook hooks. Run `make install-git-hooks` to reinstall them.
-Before commit, Lefthook runs the matching checks for staged Markdown and YAML
-paths, scans the staged change for secrets, and spell-checks the tree. Before push, all source YAML and frontmatter checks run against the working
-tree. CI runs the same checks through `make lint`. Add new file patterns and
-commands to `lefthook.yml` as checks grow.
+`npm ci` installs the git hooks through [hk](https://hk.jdx.dev). Run
+`make install-git-hooks` to reinstall them. Before commit, hk runs the matching
+checks for staged Markdown and YAML paths, scans the staged change for secrets,
+and spell-checks the tree. Before push, the whole-project checks run against the
+working tree. CI runs the same checks through `make lint`. Add new file patterns
+and commands to `hk.pkl` as checks grow. `HK=0 git commit` skips the hooks.
 
 Herdr installs these dependencies in new worktrees through `npm ci`. Run it
 manually in worktrees created outside Herdr. `make lint-shell` runs the shell

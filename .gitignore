@@ -16,3 +16,5 @@ home/private_dot_config/private_karabiner/automatic_backups/
 tests/style-ab/runs/
 
 !.revmux/profile.md
+# The global ignore file excludes mise.toml; this one pins the check tools.
+!mise.toml

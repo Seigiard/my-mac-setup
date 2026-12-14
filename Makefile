@@ -164,33 +164,44 @@ test-docker: test-python build-docker
 lint-yaml:
 	npm run lint:yaml
 
+# hk registers its hooks in this clone's git config, which every linked
+# worktree shares. The loop removes the hook scripts Lefthook left behind, so
+# a clone that used it does not run both. The `test -f hk.pkl` prefix lets a
+# branch that predates hk.pkl commit: without it the hook fails there, because
+# that branch has no mise.toml to resolve hk from.
 install-git-hooks:
-	npm run hooks:install
+	@hooks="$$(git rev-parse --git-path hooks)"; \
+	for hook in pre-commit pre-push prepare-commit-msg; do \
+		if grep -qs lefthook "$$hooks/$$hook"; then rm "$$hooks/$$hook"; fi; \
+	done
+	mise exec -- hk install --mise
+	@for hook in pre-commit pre-push; do \
+		cmd="$$(git config --local hook.hk-$$hook.command)"; \
+		if [ -n "$$cmd" ]; then \
+			git config --local hook.hk-$$hook.command "test -f hk.pkl || exit 0; $$cmd"; \
+		fi; \
+	done
 
 # tests/bashunit/*_test.sh: converted test bodies; shellcheck them when the
 # vocabulary is nativized.
 lint: lint-anti-slop lint-dead-code lint-yaml lint-shell lint-secrets lint-actions lint-typos
 
-# These three are single binaries with no npm package. mise fetches the exact
-# version named here, so a developer machine and CI run the same build.
-BETTERLEAKS_VERSION := 1.10.1
-JACTIONLINT_VERSION := 2.7.2
-TYPOS_VERSION := 1.53.0
+# betterleaks, jactionlint and typos are pinned in mise.toml.
 
 # Scans every commit reachable from HEAD, so a secret that was added and then
 # removed still fails. .betterleaksignore lists the findings already published.
 lint-secrets:
-	mise exec betterleaks@$(BETTERLEAKS_VERSION) -- betterleaks git --no-banner --redact .
+	mise exec -- betterleaks git --no-banner --redact .
 
 # The pre-commit form: only what is staged, before it becomes a commit.
 lint-secrets-staged:
-	mise exec betterleaks@$(BETTERLEAKS_VERSION) -- betterleaks git --pre-commit --staged --no-banner --redact .
+	mise exec -- betterleaks git --pre-commit --staged --no-banner --redact .
 
 lint-actions:
-	mise exec jactionlint@$(JACTIONLINT_VERSION) -- jactionlint
+	mise exec -- jactionlint
 
 lint-typos:
-	mise exec typos@$(TYPOS_VERSION) -- typos
+	mise exec -- typos
 
 lint-shell:
 	@echo "=== Running shellcheck ==="
