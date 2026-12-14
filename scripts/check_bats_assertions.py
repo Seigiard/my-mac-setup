@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 
-from pathlib import Path
 import re
 import sys
-
+from pathlib import Path
 
 HEREDOC = re.compile(
     r"(?<!<)<<(?P<strip_tabs>-?)(?!<)\s*"
@@ -83,8 +82,10 @@ def conditional_command(line, start=0):
             break
         elif character in ("'", '"'):
             state = character
-        elif command_start and control_terminator and shell_word_at(
-            line, index, control_terminator
+        elif (
+            command_start
+            and control_terminator
+            and shell_word_at(line, index, control_terminator)
         ):
             index += len(control_terminator) - 1
             control_terminator = None

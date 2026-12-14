@@ -1,10 +1,9 @@
-from pathlib import Path
 import os
 import re
 import subprocess
 import tempfile
 import unittest
-
+from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 MAKEFILE = REPOSITORY / "Makefile"
@@ -31,9 +30,7 @@ HOST_SAFE_MODE_ORDER = ["charlie_test.sh", "alpha_test.sh"]
 
 # The launcher invocation each applying CI job must follow with the suite.
 POST_APPLY_RUN = "tests/run-post-apply.sh full"
-APPLY_LAUNCHER = re.compile(
-    r"tests/helpers/chezmoi-unattended\b[^\n]*\s--\s+apply\b"
-)
+APPLY_LAUNCHER = re.compile(r"tests/helpers/chezmoi-unattended\b[^\n]*\s--\s+apply\b")
 
 
 class TestPostApplySuiteContract(unittest.TestCase):
@@ -68,6 +65,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
                 env=env,
                 capture_output=True,
                 text=True,
+                check=False,
             )
         self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
 
@@ -81,9 +79,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
         invocations = self.wrapper_invocations("full", jobs="3")
         # The suite set first: the assertions below are per invocation, so a
         # wrapper that produced none would forward nothing and pass.
-        self.assertEqual(
-            [Path(argv[-1]).name for argv in invocations], FULL_MODE_ORDER
-        )
+        self.assertEqual([Path(argv[-1]).name for argv in invocations], FULL_MODE_ORDER)
         for argv in invocations:
             with self.subTest(suite=Path(argv[-1]).name):
                 # The report path is a fresh mktemp file per invocation, so
@@ -98,15 +94,13 @@ class TestPostApplySuiteContract(unittest.TestCase):
         # not pinned; what must hold is that the unset case still reaches
         # bashunit with a usable count instead of an empty string or 0.
         invocations = self.wrapper_invocations("full")
-        self.assertEqual(
-            [Path(argv[-1]).name for argv in invocations], FULL_MODE_ORDER
-        )
+        self.assertEqual([Path(argv[-1]).name for argv in invocations], FULL_MODE_ORDER)
         for argv in invocations:
             with self.subTest(suite=Path(argv[-1]).name):
                 self.assertEqual(argv[0], "-j")
                 self.assertTrue(
                     argv[1].isdigit() and int(argv[1]) > 0,
-                    "default worker count must be a positive integer, got %r" % argv[1],
+                    f"default worker count must be a positive integer, got {argv[1]!r}",
                 )
 
     # -- the wrapper's rejection contract ---------------------------------
@@ -115,17 +109,29 @@ class TestPostApplySuiteContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
             env = self.runner_environment(temp_path)
-            suite_dir = self.write_suite(temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"})
+            suite_dir = self.write_suite(
+                temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"}
+            )
             env["MMS_BASHUNIT_SUITE_DIR"] = str(suite_dir)
 
             control = subprocess.run(
-                [str(RUNNER), "full"], cwd=REPOSITORY, env=env, capture_output=True, text=True
+                [str(RUNNER), "full"],
+                cwd=REPOSITORY,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
             )
             (suite_dir / "broken_test.sh").write_text(
                 "#!/usr/bin/env bash\n# post-apply: 20a host-safe\n", encoding="utf-8"
             )
             completed = subprocess.run(
-                [str(RUNNER), "full"], cwd=REPOSITORY, env=env, capture_output=True, text=True
+                [str(RUNNER), "full"],
+                cwd=REPOSITORY,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
             )
 
         self.assertEqual(control.returncode, 0, control.stdout + control.stderr)
@@ -141,17 +147,29 @@ class TestPostApplySuiteContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             temp_path = Path(temp_dir)
             env = self.runner_environment(temp_path)
-            suite_dir = self.write_suite(temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"})
+            suite_dir = self.write_suite(
+                temp_path, {"valid_test.sh": "# post-apply: 10 host-safe"}
+            )
             env["MMS_BASHUNIT_SUITE_DIR"] = str(suite_dir)
 
             control = subprocess.run(
-                [str(RUNNER), "full"], cwd=REPOSITORY, env=env, capture_output=True, text=True
+                [str(RUNNER), "full"],
+                cwd=REPOSITORY,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
             )
             (suite_dir / "missing_test.sh").write_text(
                 "#!/usr/bin/env bash\n# no eligibility declaration\n", encoding="utf-8"
             )
             completed = subprocess.run(
-                [str(RUNNER), "full"], cwd=REPOSITORY, env=env, capture_output=True, text=True
+                [str(RUNNER), "full"],
+                cwd=REPOSITORY,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
             )
 
         self.assertEqual(control.returncode, 0, control.stdout + control.stderr)
@@ -182,8 +200,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
                 self.assertEqual(
                     self.step_run(body, "Run post-apply tests"),
                     POST_APPLY_RUN,
-                    "job %s applies the dotfiles but never runs the post-apply suite"
-                    % name,
+                    f"job {name} applies the dotfiles but never runs the post-apply suite",
                 )
         # Which jobs apply, not how many: a job whose launcher line stops
         # matching drops out of the loop above with every assertion in it.
@@ -193,7 +210,9 @@ class TestPostApplySuiteContract(unittest.TestCase):
         # make test-suite is host-safe by design: it must reach the wrapper,
         # and must not reach the full mode, which runs real apply tests.
         makefile = MAKEFILE.read_text(encoding="utf-8")
-        recipe = re.search(r"^test-suite:.*?(?=^\S|\Z)", makefile, re.MULTILINE | re.DOTALL)
+        recipe = re.search(
+            r"^test-suite:.*?(?=^\S|\Z)", makefile, re.MULTILINE | re.DOTALL
+        )
         self.assertIsNotNone(recipe, "Makefile must define the test-suite target")
         self.assertEqual(
             [
@@ -215,23 +234,25 @@ class TestPostApplySuiteContract(unittest.TestCase):
 
     def job_block(self, workflow, name):
         block = re.search(
-            r"^  %s:\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)" % re.escape(name),
+            rf"^  {re.escape(name)}:\n(?P<body>.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
             workflow,
             re.MULTILINE | re.DOTALL,
         )
-        self.assertIsNotNone(block, "%s job is missing" % name)
+        self.assertIsNotNone(block, f"{name} job is missing")
         return block.group("body")
 
     def step_run(self, job, step_name):
         """A named step's literal `run:` value."""
         step = re.search(
-            r"^      - name: %s\n(?P<body>.*?)(?=^      - name: |\Z)" % re.escape(step_name),
+            rf"^      - name: {re.escape(step_name)}\n(?P<body>.*?)(?=^      - name: |\Z)",
             job,
             re.MULTILINE | re.DOTALL,
         )
-        self.assertIsNotNone(step, "%s step is missing" % step_name)
-        run = re.search(r"^        run: (?P<command>.+)$", step.group("body"), re.MULTILINE)
-        self.assertIsNotNone(run, "%s step must declare a run: command" % step_name)
+        self.assertIsNotNone(step, f"{step_name} step is missing")
+        run = re.search(
+            r"^        run: (?P<command>.+)$", step.group("body"), re.MULTILINE
+        )
+        self.assertIsNotNone(run, f"{step_name} step must declare a run: command")
         return run.group("command").strip()
 
     def write_suite(self, root, declarations):
@@ -240,7 +261,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
         suite_dir.mkdir()
         for name, declaration in declarations.items():
             (suite_dir / name).write_text(
-                "#!/usr/bin/env bash\n%s\n" % declaration, encoding="utf-8"
+                f"#!/usr/bin/env bash\n{declaration}\n", encoding="utf-8"
             )
         return suite_dir
 
@@ -249,7 +270,7 @@ class TestPostApplySuiteContract(unittest.TestCase):
         bashunit = root / "bashunit"
         bashunit.write_text(
             "#!/bin/sh\n"
-            "printf '%s\\036' \"$@\" >> \"$BASHUNIT_ARGV_FILE\"\n"
+            'printf \'%s\\036\' "$@" >> "$BASHUNIT_ARGV_FILE"\n'
             "printf '\\037' >> \"$BASHUNIT_ARGV_FILE\"\n"
             "exit 0\n",
             encoding="utf-8",
@@ -271,7 +292,12 @@ class TestPostApplySuiteContract(unittest.TestCase):
             if jobs is not None:
                 env["MMS_BASHUNIT_JOBS"] = jobs
             completed = subprocess.run(
-                [str(RUNNER), mode], cwd=REPOSITORY, env=env, capture_output=True, text=True
+                [str(RUNNER), mode],
+                cwd=REPOSITORY,
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
             )
             self.assertEqual(
                 completed.returncode, 0, completed.stdout + completed.stderr

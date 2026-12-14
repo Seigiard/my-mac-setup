@@ -19,6 +19,16 @@ hooks {
         glob = "**/*.{js,mjs,cjs,ts,mts,cts,jsx,tsx}"
         fix = "./node_modules/.bin/oxlint --fix --no-error-on-unmatched-pattern {{files}}"
       }
+      // Lint fixes first, then the formatter, on the same files.
+      ["ruff"] {
+        glob = "**/*.py"
+        fix = "mise exec -- ruff check --fix --force-exclude {{files}}"
+      }
+      ["ruff-format"] {
+        glob = "**/*.py"
+        depends = "ruff"
+        fix = "mise exec -- ruff format --force-exclude {{files}}"
+      }
       ["secrets"] {
         check = "make -s lint-secrets-staged"
       }
@@ -36,6 +46,7 @@ hooks {
       ["secrets"] { check = "make -s lint-secrets" }
       ["actions"] { check = "make -s lint-actions" }
       ["typos"] { check = "make -s lint-typos" }
+      ["python"] { check = "make -s lint-python" }
     }
   }
 }

@@ -2,14 +2,13 @@
 
 import base64
 import hashlib
-from pathlib import Path
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 KIT = ROOT / "home/private_dot_claude/shared/render-kit"
@@ -20,7 +19,9 @@ PIXEL = base64.b64decode("R0lGODlhAQABAAAAACw=")
 def assemble(draft):
     return subprocess.run(
         [sys.executable, str(ASSEMBLE), str(draft)],
-        capture_output=True, text=True, check=False,
+        capture_output=True,
+        text=True,
+        check=False,
     )
 
 
@@ -34,7 +35,9 @@ class LocalImages(unittest.TestCase):
     def test_local_image_is_inlined_as_a_data_uri(self):
         # #given a draft whose frame points at a file beside it
         draft = self.dir / "page.html"
-        draft.write_text('<figure><img src="frames/one.gif" alt="one"></figure>', encoding="utf-8")
+        draft.write_text(
+            '<figure><img src="frames/one.gif" alt="one"></figure>', encoding="utf-8"
+        )
         # #when
         result = assemble(draft)
         # #then
@@ -46,8 +49,10 @@ class LocalImages(unittest.TestCase):
 
     def test_remote_and_data_sources_stay_as_written(self):
         # #given
-        html = ('<img src="https://example.com/a.png">'
-                '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">')
+        html = (
+            '<img src="https://example.com/a.png">'
+            '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">'
+        )
         draft = self.dir / "page.html"
         draft.write_text(html, encoding="utf-8")
         # #when
@@ -60,7 +65,7 @@ class LocalImages(unittest.TestCase):
         # #given an unquoted src, a '>' inside an earlier attribute, and a data-src that is not the image's source
         draft = self.dir / "page.html"
         draft.write_text(
-            '<img src=frames/one.gif alt=one>'
+            "<img src=frames/one.gif alt=one>"
             '<img alt="Settings > Orders" src="frames/one.gif">'
             '<img data-src="frames/missing.png" src="https://example.com/a.png">',
             encoding="utf-8",
@@ -84,21 +89,30 @@ class LocalImages(unittest.TestCase):
         # #when
         result = subprocess.run(
             [sys.executable, str(ASSEMBLE), str(draft), "-o", str(out)],
-            capture_output=True, text=True, check=False,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         # #then
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(out.read_text(encoding="utf-8"), '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">')
+        self.assertEqual(
+            out.read_text(encoding="utf-8"),
+            '<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">',
+        )
 
     def test_missing_image_stops_the_run(self):
         # #given a frame whose file was never captured, next to one that was
         draft = self.dir / "page.html"
-        draft.write_text('<img src="frames/one.gif"><img src="frames/two.png">', encoding="utf-8")
+        draft.write_text(
+            '<img src="frames/one.gif"><img src="frames/two.png">', encoding="utf-8"
+        )
         out = self.dir / "built.html"
         # #when
         result = subprocess.run(
             [sys.executable, str(ASSEMBLE), str(draft), "-o", str(out)],
-            capture_output=True, text=True, check=False,
+            capture_output=True,
+            text=True,
+            check=False,
         )
         # #then
         self.assertEqual(result.returncode, 1)
@@ -109,10 +123,11 @@ class LocalImages(unittest.TestCase):
 class ShippedPages(unittest.TestCase):
     """Every page an agent starts from assembles into a styled page."""
 
-    PAGES = [
+    PAGES = (
         KIT / "gallery.html",
-        ROOT / "home/private_dot_agents/skills/explain-diff-html/references/template.html",
-    ]
+        ROOT
+        / "home/private_dot_agents/skills/explain-diff-html/references/template.html",
+    )
 
     def test_each_page_assembles_with_every_marker_replaced(self):
         for page in self.PAGES:
@@ -123,13 +138,20 @@ class ShippedPages(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertNotIn("<!-- kit:", result.stdout)
                 for part in ("head.html", "components.css", "scripts.html"):
-                    self.assertIn((KIT / part).read_text(encoding="utf-8").rstrip(), result.stdout, part)
+                    self.assertIn(
+                        (KIT / part).read_text(encoding="utf-8").rstrip(),
+                        result.stdout,
+                        part,
+                    )
                 meta_tags = [
-                    tag for tag in re.findall(r"<meta\b[^>]*>", result.stdout)
+                    tag
+                    for tag in re.findall(r"<meta\b[^>]*>", result.stdout)
                     if re.search(r"\bname=(?:\"kit-build\"|'kit-build')", tag)
                 ]
                 self.assertEqual(len(meta_tags), 1)
-                content = re.search(r"\bcontent=(?:\"([^\"]*)\"|'([^']*)')", meta_tags[0])
+                content = re.search(
+                    r"\bcontent=(?:\"([^\"]*)\"|'([^']*)')", meta_tags[0]
+                )
                 self.assertIsNotNone(content)
                 self.assertEqual(
                     next(value for value in content.groups() if value is not None),
@@ -155,7 +177,8 @@ class KitBuild(unittest.TestCase):
         # #then
         self.assertEqual(result.returncode, 0, result.stderr)
         meta_tags = [
-            tag for tag in re.findall(r"<meta\b[^>]*>", result.stdout)
+            tag
+            for tag in re.findall(r"<meta\b[^>]*>", result.stdout)
             if re.search(r"\bname=(?:\"kit-build\"|'kit-build')", tag)
         ]
         self.assertEqual(len(meta_tags), 1)
@@ -179,7 +202,11 @@ class KitBuild(unittest.TestCase):
         expected_changed = hashlib.sha256(draft.read_bytes()).hexdigest()[:7]
         changed = assemble(draft)
         # #then each result reports the hash of the exact draft bytes it read
-        for result, expected in ((first, expected_first), (second, expected_first), (changed, expected_changed)):
+        for result, expected in (
+            (first, expected_first),
+            (second, expected_first),
+            (changed, expected_changed),
+        ):
             self.assertEqual(result.returncode, 0, result.stderr)
             matches = re.findall(
                 r'<meta\s+name="kit-build"\s+content="([0-9a-f]{7})">',

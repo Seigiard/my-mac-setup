@@ -1,9 +1,8 @@
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import unittest
-
+from pathlib import Path
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 CHECKER = REPOSITORY / "scripts" / "check_bats_assertions.py"
@@ -34,9 +33,7 @@ class TestBatsAssertionContract(unittest.TestCase):
                 check=False,
             )
         prefix = str(tests_dir) + "/"
-        return result, [
-            line.replace(prefix, "") for line in result.stdout.splitlines()
-        ]
+        return result, [line.replace(prefix, "") for line in result.stdout.splitlines()]
 
     def test_rejects_bare_conditional_commands(self):
         # Every fixture below carries exactly one bare conditional on a known
@@ -84,7 +81,7 @@ class TestBatsAssertionContract(unittest.TestCase):
                 "nested/bashunit/second_or_test.sh": """function test_second_or() {
   (( 0 )) && fail "first" || (( 0 )); :
 }
-"""
+""",
             }
         )
 
@@ -94,8 +91,10 @@ class TestBatsAssertionContract(unittest.TestCase):
             [
                 self.VIOLATION % ("bashunit/unsafe_test.sh", 8, "[[...]]"),
                 self.VIOLATION % ("nested/bashunit/second_and_test.sh", 2, "[[...]]"),
-                self.VIOLATION % ("nested/bashunit/second_arithmetic_test.sh", 2, "((...))"),
-                self.VIOLATION % ("nested/bashunit/second_conditional_test.sh", 2, "[[...]]"),
+                self.VIOLATION
+                % ("nested/bashunit/second_arithmetic_test.sh", 2, "((...))"),
+                self.VIOLATION
+                % ("nested/bashunit/second_conditional_test.sh", 2, "[[...]]"),
                 self.VIOLATION % ("nested/bashunit/second_or_test.sh", 2, "((...))"),
                 self.VIOLATION % ("nested/bashunit/semicolon_test.sh", 2, "[[...]]"),
                 self.VIOLATION % ("nested/bashunit/unsafe_test.sh", 2, "((...))"),

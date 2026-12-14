@@ -1,12 +1,11 @@
 """The code-review report projection is a stable caller-facing contract."""
 
 import json
-from pathlib import Path
 import subprocess
 import tempfile
 import textwrap
 import unittest
-
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECTION = ROOT / "home/private_dot_agents/skills/code-review/projection.jq"
@@ -150,9 +149,7 @@ class CodeReviewProjection(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(
             result.stdout,
-            "findings: 0\n"
-            "open_questions: 0\n"
-            "pre_existing: 2, immaterial: 3\n",
+            "findings: 0\nopen_questions: 0\npre_existing: 2, immaterial: 3\n",
         )
 
 
