@@ -1,0 +1,39 @@
+#!/bin/bash
+# Modify ~/.t3/userdata/settings.json so every new T3 Code thread starts in its
+# own worktree and that worktree gets the same setup a Herdr worktree gets.
+# Requires: jq.
+
+existing=$(cat)
+
+if ! command -v jq &>/dev/null; then
+  printf '%s' "$existing"
+  exit 0
+fi
+
+# Before T3 Code first runs, the file does not exist yet; seed it so the first
+# thread already follows this policy.
+if [ -z "$existing" ]; then
+  existing='{}'
+fi
+
+# T3 Code runs the first default script with runOnWorktreeCreate in each new
+# worktree, typed into a terminal whose environment carries
+# T3CODE_WORKTREE_PATH. The runner reads the per-repository policy in
+# ~/.config/herdr-worktree-setup/config.toml. It gets no branch, so the
+# package skips fresh-base: T3 Code already starts new worktrees from origin.
+# async lets the agent start at once; the agent hooks hold build and test
+# commands until the setup marker says done, as they do for Herdr.
+printf '%s' "$existing" | jq '
+  .defaultThreadEnvMode = "worktree"
+  | .defaultProjectScripts = (
+      [{
+        id: "worktree-setup",
+        name: "Worktree setup",
+        command: "\"$HOME/.local/bin/herdr-worktree-setup-run\" \"$T3CODE_WORKTREE_PATH\"",
+        icon: "configure",
+        runOnWorktreeCreate: true,
+        async: true
+      }]
+      + [(.defaultProjectScripts // [])[] | select(.id != "worktree-setup")]
+    )
+'

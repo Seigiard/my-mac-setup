@@ -239,6 +239,33 @@ fresh-base, as for the Claude Code hook, so the ticket branch stays on its
 base. The checkout gets the repository's copy and setup steps, such as
 `npm ci` here.
 
+## T3 Code threads
+
+T3 Code starts every new thread in its own worktree under
+`~/.t3/worktrees/`. The chezmoi modifier
+`home/dot_t3/private_userdata/modify_private_settings.json` sets two keys in
+`~/.t3/userdata/settings.json` and leaves the other keys unchanged:
+
+- `defaultThreadEnvMode = "worktree"`: a new thread gets a new worktree. A
+  thread can still pick the primary checkout by hand.
+- `defaultProjectScripts`: the `worktree-setup` script comes first. T3 Code
+  runs the first default script that has `runOnWorktreeCreate` in each new
+  worktree. The script runs
+  `herdr-worktree-setup-run "$T3CODE_WORKTREE_PATH"` in a thread terminal, so
+  `config.toml` controls setup for T3 Code threads too.
+
+The modifier gives no branch, so the setup package skips fresh-base. T3 Code
+does that step itself: the `newWorktreesStartFromOrigin` preference starts
+each worktree from the remote default branch. The script is `async`: the agent
+starts at once, and the Claude Code, OpenCode, and Pi hooks hold build and test
+commands until the setup marker says `done`. Codex has no such hook, so a Codex
+thread can run a command before setup ends.
+
+With `projectSettingsFolded` on, T3 Code applies `defaultProjectScripts` to
+every project. A project-level script list set in the T3 Code project settings
+replaces it for that project. The daily `morning-cleanup` job treats T3 Code
+worktrees like any other linked worktree.
+
 ## Provenance boundary
 
 Worktree creation is native Herdr behavior. The `my-worktree` app mod creates
