@@ -85,6 +85,11 @@ done < <(find "$HOME/Projects" -maxdepth 3 -type d -name .omc 2>/dev/null)
 # tip or contains it: a squash merge leaves no ancestor link. A branch whose
 # ref moved within the grace period (default 1 day) stays, so a new Herdr
 # worktree with no commits yet, whose tip is still an ancestor, is not removed.
+# A worktree neither idle nor in use goes only with a merged branch and a clean status,
+# and plain `worktree remove` also refuses untracked files and locked checkouts.
+# A branch still checked out in any worktree stays. `branch -D` is used because
+# `-d` compares against HEAD or the upstream, not origin's default branch, and
+# refuses squash-merged work.
 # Idle worktrees are backed up before forced removal. Their activity proxy reads
 # only Git metadata and status-listed files, not ignored build output.
 git_repos() {
