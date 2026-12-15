@@ -1,6 +1,8 @@
 #!/bin/bash
 # Modify ~/.t3/userdata/settings.json so every new T3 Code thread starts in its
 # own worktree and that worktree gets the same setup a Herdr worktree gets.
+# A thread leaves its project's sidebar list only when the user settles or
+# archives it, and T3 Code removes worktrees that are done.
 # Requires: jq.
 
 existing=$(cat)
@@ -36,4 +38,18 @@ printf '%s' "$existing" | jq '
       }]
       + [(.defaultProjectScripts // [])[] | select(.id != "worktree-setup")]
     )
+  # Auto-settle moves a thread out of its project list after 7 idle days or on
+  # merge. Off, a thread stays until settled or archived by hand; a closed pull
+  # request still settles it, and no setting turns that off.
+  | .sidebarAutoSettleAfterDays = null
+  | .sidebarAutoSettleOnMerge = false
+  # Worktree cleanup keeps branches and thread history, and keeps a worktree
+  # with uncommitted changes. Only values that differ from T3 Code defaults are
+  # written: T3 Code drops default values when it saves the file.
+  | .storageCleanup = ((.storageCleanup // {}) + {
+      worktreeOnMerge: true,
+      worktreeUnchanged: true,
+      worktreeOnDelete: true,
+      worktreeSettledAfterDays: 3
+    })
 '
