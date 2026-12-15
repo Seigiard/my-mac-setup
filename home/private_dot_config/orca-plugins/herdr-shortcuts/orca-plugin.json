@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 2,
+  "execution": "trusted-worker",
+  "id": "herdr-shortcuts",
+  "name": "Herdr shortcuts",
+  "version": "0.1.0",
+  "description": "Herdr keyboard habits Orca has no built-in action for, such as deleting the open workspace in one keystroke.",
+  "engines": { "orca": ">=1.4.300" },
+  "main": "main.mjs",
+  "capabilities": [{ "kind": "workspace:read" }, { "kind": "notifications:show" }],
+  "contributes": {
+    "commands": [
+      {
+        "id": "workspace.deleteCurrent",
+        "title": "Delete current workspace",
+        "when": "workspace"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "workspace.deleteCurrent",
+        "key": "Mod+Shift+Backspace",
+        "when": "workspace"
+      }
+    ]
+  }
+}

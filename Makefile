@@ -1,6 +1,6 @@
 .PHONY: help test-python test-ubuntu test-ubuntu-herdr test-local edit-secrets reencrypt-secrets edit-agent-secrets reencrypt-agent-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi test-my-status-limits test-my-spaces-metrics test-my-spaces-origins test-my-spaces-tree test-my-agents-attention lint clean build-docker shell-ubuntu test-keep-awake-mod
 
-.PHONY: lint-yaml lint-shell lint-secrets lint-secrets-staged lint-actions lint-typos lint-python format-python install-git-hooks test-my-new-agent-palette test-my-agent-remove
+.PHONY: lint-yaml lint-shell lint-secrets lint-secrets-staged lint-actions lint-typos lint-python format-python install-git-hooks test-my-new-agent-palette test-my-agent-remove test-orca-herdr-shortcuts
 
 help:
 	@echo "Chezmoi Dotfiles - Available commands:"
@@ -24,6 +24,7 @@ help:
 	@echo "  make test-my-new-agent-palette  Run focused new agent palette tests"
 	@echo "  make test-my-agent-remove  Run focused agent removal tests"
 	@echo "  make test-keep-awake-mod  Run focused Herdr app keep-awake mod tests"
+	@echo "  make test-orca-herdr-shortcuts  Run focused Orca herdr-shortcuts plugin tests"
 	@echo "  make test-local       Diff checkout source against current home (dry-run)"
 	@echo "  make edit-secrets     Edit the age-encrypted machine secrets in this checkout"
 	@echo "  make reencrypt-secrets  Re-encrypt the machine secrets for the current recipients"
@@ -108,6 +109,9 @@ test-my-worktree-setup:
 
 test-keep-awake-mod:
 	bun test tests/herdr-keep-awake-mod.test.ts
+
+test-orca-herdr-shortcuts:
+	bun test tests/orca-herdr-shortcuts-plugin.test.ts
 
 shell-ubuntu: build-docker
 	docker compose -f docker/docker-compose.yml run --rm ubuntu /bin/zsh

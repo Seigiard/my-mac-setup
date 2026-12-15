@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+if ! command -v python3 >/dev/null 2>&1; then
+  printf '%s\n' 'Orca keybindings modifier requires python3' >&2
+  exit 1
+fi
+
+exec python3 -I -c '
+import json
+import sys
+
+
+# Herdr habits mapped onto Orca action ids. Orca layers this common section
+# under platforms.<os>, which is where its Keyboard Shortcuts settings page
+# writes, so a key rebound there still wins over this list after an apply.
+# Setting an action replaces its default list; null unbinds it.
+MANAGED = {
+    # The herdr-shortcuts plugin deletes the open workspace on this chord.
+    # The built-in action only deletes a workspace selected in a focused
+    # sidebar list, and would shadow the plugin while it holds the chord.
+    "workspace.delete": None,
+    # Herdr: Ctrl+digit picks a space, Cmd+digit a tab. Orca ships the reverse.
+    "workspace.selectByIndex": ["Ctrl+1", "Ctrl+Shift+1"],
+    "tab.selectByIndex": ["Mod+1"],
+    # Herdr: Cmd+Alt+[ ] and Ctrl+Shift+[ ] move between spaces, Cmd+Shift+[ ]
+    # between tabs. Orca gives Cmd+Alt+[ ] to same-type tab cycling.
+    "worktree.navigateUp": ["Mod+Shift+ArrowUp", "Mod+Alt+BracketLeft", "Ctrl+Shift+BracketLeft"],
+    "worktree.navigateDown": ["Mod+Shift+ArrowDown", "Mod+Alt+BracketRight", "Ctrl+Shift+BracketRight"],
+    "tab.previousSameType": None,
+    "tab.nextSameType": None,
+    "tab.previousAllTypes": ["Mod+Shift+BracketLeft"],
+    "tab.nextAllTypes": ["Mod+Shift+BracketRight"],
+    # Herdr: Cmd+P and Cmd+Shift+O pick a space, Cmd+Shift+P is the palette.
+    # Search everything does both in Orca; Go to File moves to Cmd+O.
+    "worktree.palette": ["Mod+K", "Mod+P", "Mod+Shift+P", "Mod+Shift+O"],
+    "worktree.quickOpen": ["Mod+O"],
+    "tab.openMarkdown": None,
+    "tab.newTerminal": ["Mod+T", "Alt+T"],
+}
+
+input_text = sys.stdin.read()
+document = {} if input_text.strip() == "" else json.loads(input_text)
+if not isinstance(document, dict):
+    raise TypeError("keybindings must be a JSON object")
+
+# Orca rewrites this file when a shortcut changes in its settings. Its own
+# bytes go back untouched when the managed section already matches, so an
+# apply never fights it over formatting.
+if document.get("keybindings") == MANAGED and document.get("version") == 1:
+    sys.stdout.write(input_text)
+else:
+    document["version"] = 1
+    document["keybindings"] = MANAGED
+    sys.stdout.write(json.dumps(document, ensure_ascii=False, indent=2) + "\n")
+'

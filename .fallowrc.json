@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  // Hosts load these files by path (Herdr mods, Claude hooks, Pi and OpenCode
+  // Hosts load these files by path (Herdr mods, Orca plugins, Claude hooks, Pi and OpenCode
   // plugins, Finicky), and bun runs the tests by glob.
   "entry": [
     "home/dot_finicky.js",
@@ -12,6 +12,7 @@
     "home/private_dot_claude/shared/render-kit/*.css",
     "home/private_dot_config/herdr-app/mods/*/main.js",
     "home/private_dot_config/opencode/plugins/*.ts",
+    "home/private_dot_config/orca-plugins/*/main.mjs",
     "tests/**/*.test.ts",
     "tests/fixtures/pi-brew-lock-contender.ts"
   ],

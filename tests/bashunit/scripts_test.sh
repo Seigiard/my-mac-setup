@@ -1042,6 +1042,87 @@ function test_scripts_602_herdr_app_shared_modifier_refuses_a_missing_runtime_wi
 }
 
 # ===========================================
+# Orca keybindings modifier and herdr-shortcuts plugin
+# ===========================================
+
+function test_scripts_763_orca_keybindings_modifier_keeps_shortcuts_rebound_in_orca() {
+  _bats_test_init 763 'Orca keybindings modifier keeps shortcuts rebound in Orca settings and replaces the managed section'
+  local modifier="$SOURCE_ROOT/dot_orca/modify_keybindings.json"
+  local input='{"version":1,"keybindings":{"stale.action":["Mod+F9"]},"platforms":{"darwin":{"terminal.clear":["Mod+Alt+K"]},"linux":{}},"migrations":{"legacySettings":"done"}}'
+
+  # #given a file where Orca settings rebound a key under platforms.darwin
+  # #when
+  run bash "$modifier" <<< "$input"
+
+  # #then
+  assert_success
+  run jq -e '
+    .version == 1
+    and .platforms == {"darwin": {"terminal.clear": ["Mod+Alt+K"]}, "linux": {}}
+    and .migrations == {"legacySettings": "done"}
+    and (.keybindings | type == "object" and length > 0 and (has("stale.action") | not))
+  ' <<< "$output"
+  assert_success
+}
+
+function test_scripts_764_orca_keybindings_modifier_round_trips_its_own_output() {
+  _bats_test_init 764 'Orca keybindings modifier leaves its own output byte for byte unchanged'
+  local modifier="$SOURCE_ROOT/dot_orca/modify_keybindings.json"
+  local once
+
+  # #given the file the modifier writes for a home without one
+  run bash "$modifier" <<< ''
+  assert_success
+  once="$output"
+  run jq -e '.version == 1 and (.keybindings | type == "object" and length > 0)' <<< "$once"
+  assert_success
+
+  # #when Orca hands the same file back
+  run bash "$modifier" <<< "$once"
+
+  # #then
+  assert_success
+  assert_output "$once"
+}
+
+function test_scripts_765_orca_keybindings_modifier_refuses_invalid_input_without_stdout() {
+  _bats_test_init 765 'Orca keybindings modifier refuses invalid JSON and non-objects without stdout'
+  local modifier="$SOURCE_ROOT/dot_orca/modify_keybindings.json"
+
+  # #given
+  # #when
+  run bash "$modifier" <<< '{}'
+
+  # #then
+  assert_success
+
+  # #when
+  run --separate-stderr bash "$modifier" <<< '{"keybindings":'
+
+  # #then
+  assert_failure
+  assert_output ''
+
+  # #when
+  run --separate-stderr bash "$modifier" <<< '[]'
+
+  # #then
+  assert_failure
+  assert_output ''
+}
+
+function test_scripts_766_orca_herdr_shortcuts_plugin_focused_tests_pass() {
+  _bats_test_init 766 'Orca herdr-shortcuts plugin focused tests pass through the source tree'
+
+  # #given the source tree rather than the Linux deployment, which omits Orca files
+  # #when
+  run env SOURCE_ROOT="$SOURCE_ROOT" bun test "$BATS_TEST_DIRNAME/orca-herdr-shortcuts-plugin.test.ts"
+
+  # #then
+  assert_success
+}
+
+# ===========================================
 # morning-cleanup script
 # ===========================================
 
