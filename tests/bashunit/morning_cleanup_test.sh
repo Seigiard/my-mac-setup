@@ -1050,3 +1050,471 @@ function test_morning_cleanup_035_claude_projects_idle_past_30_days_go_to_trash(
   run last_summary
   assert_output 'omc: 0, worktrees: 0, branches: 0, trash: 0, claude projects: 1, claude sessions: 0, pi sessions: 0, opencode sessions: 0, artifacts: 0'
 }
+
+idle_fixture() {
+  build_repo_fixture
+  printf '#!/bin/sh\nexit 0\n' > "$FAKE_HOME/bin/lsof"
+  chmod +x "$FAKE_HOME/bin/lsof"
+}
+
+age_worktree() {
+  local wt=$1 admin stamp
+  admin=$(fgit -C "$wt" rev-parse --absolute-git-dir)
+  stamp=$(($(date +%s) - 8 * 86400))
+  stamp=$(date -r "$stamp" +%Y%m%d%H%M 2>/dev/null || date -d "@$stamp" +%Y%m%d%H%M)
+  find "$wt" "$admin" -exec touch -t "$stamp" {} +
+}
+
+add_idle_variant() {
+  local name=$1
+  fgit -C "$REPO" worktree add -q -b "$name" "$HERDR_WT/$name" unmerged
+  age_worktree "$HERDR_WT/$name"
+}
+
+create_backup_ref() {
+  local name=$1 days=$2 commit
+  commit=$(printf 'backup\n' | env HOME="$FAKE_HOME" GIT_CONFIG_NOSYSTEM=1 \
+    GIT_COMMITTER_DATE="@$(($(date +%s) - days * 86400)) +0000" \
+    git -C "$REPO" commit-tree 'HEAD^{tree}' -p HEAD)
+  fgit -C "$REPO" update-ref "refs/backup/worktrees/$name" "$commit"
+}
+
+function test_morning_cleanup_038_idle_dirty_unmerged_worktree_is_backed_up() {
+  _bats_test_init 38 'idle unmerged worktree saves tracked and untracked changes and keeps its branch'
+  # #given
+  idle_fixture
+  printf 'tracked edit\n' > "$WT_UNMERGED/base.txt"
+  printf 'untracked edit\n' > "$WT_UNMERGED/new.txt"
+  age_worktree "$WT_UNMERGED"
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_not_exists "$WT_UNMERGED"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  refute_output --partial "worktree $WT_UNMERGED"
+  run fgit -C "$REPO" show-ref --verify refs/heads/unmerged
+  assert_success
+  run fgit -C "$REPO" for-each-ref --format='%(refname)' refs/backup/worktrees/
+  assert_success
+  local backup=$output
+  [[ -n "$backup" && "$backup" != *$'\n'* ]] || fail 'expected exactly one backup ref'
+  run fgit -C "$REPO" show "$backup:base.txt"
+  assert_success
+  assert_output 'tracked edit'
+  run fgit -C "$REPO" show "$backup:new.txt"
+  assert_success
+  assert_output 'untracked edit'
+}
+
+function test_morning_cleanup_039_fresh_worktree_stays() {
+  _bats_test_init 39 'fresh worktree stays while an idle worktree is removed'
+  # #given
+  idle_fixture
+  add_idle_variant idle-control
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_exists "$WT_UNMERGED"
+  assert_dir_not_exists "$HERDR_WT/idle-control"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  assert_output --partial "worktree $WT_UNMERGED"
+  refute_output --partial "worktree $HERDR_WT/idle-control"
+}
+
+function test_morning_cleanup_040_process_cwd_protects_worktree() {
+  _bats_test_init 40 'worktree with a process cwd stays while idle control is removed'
+  # #given
+  idle_fixture
+  mkdir -p "$WT_UNMERGED/deep"
+  age_worktree "$WT_UNMERGED"
+  add_idle_variant idle-control
+  printf '#!/bin/sh\nprintf "p12345\\nn%s\\n" "%s"\n' '%s' "$WT_UNMERGED/deep" > "$FAKE_HOME/bin/lsof"
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_exists "$WT_UNMERGED"
+  assert_dir_not_exists "$HERDR_WT/idle-control"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  assert_output --partial "worktree $WT_UNMERGED"
+  refute_output --partial "worktree $HERDR_WT/idle-control"
+}
+
+function test_morning_cleanup_053_process_cwd_protects_merged_worktree_and_branch() {
+  _bats_test_init 53 'a process cwd protects a merged clean worktree and branch while another merged worktree is removed'
+  # #given
+  idle_fixture
+  local GIT_COMMITTER_DATE
+  export GIT_COMMITTER_DATE="@$(($(date +%s) - 3 * 86400)) +0000"
+  fgit -C "$REPO" worktree add -q -b merged-control "$HERDR_WT/merged-control"
+  printf '#!/bin/sh\nprintf "p12345\\nn%s\\n" "%s"\n' '%s' "$WT_MERGED" > "$FAKE_HOME/bin/lsof"
+
+  # #when
+  run_cleanup
+  assert_success
+
+  # #then
+  assert_dir_not_exists "$HERDR_WT/merged-control"
+  assert_dir_exists "$WT_MERGED"
+  run fgit -C "$REPO" branch --list --format='%(refname:short)'
+  assert_success
+  assert_output $'dirty-merged\nmain\nmerged-clean\nunmerged'
+}
+
+function test_morning_cleanup_054_colliding_backup_refs_keep_one_worktree() {
+  _bats_test_init 54 'colliding backup names preserve the first backup and keep the other dirty worktree'
+  # #given
+  idle_fixture
+  add_idle_variant fix.a
+  add_idle_variant fix-a
+  printf 'alpha\n' > "$HERDR_WT/fix.a/saved.txt"
+  printf 'beta\n' > "$HERDR_WT/fix-a/saved.txt"
+  age_worktree "$HERDR_WT/fix.a"
+  age_worktree "$HERDR_WT/fix-a"
+
+  # #when
+  run_cleanup
+  assert_success
+
+  # #then
+  run fgit -C "$REPO" for-each-ref --format='%(refname)' refs/backup/worktrees/
+  assert_success
+  local backup=$output
+  [[ -n "$backup" && "$backup" != *$'\n'* ]] || fail 'expected exactly one backup ref'
+  run find "$HERDR_WT" \( -path "$HERDR_WT/fix.a/saved.txt" -o -path "$HERDR_WT/fix-a/saved.txt" \) -print
+  assert_success
+  local survivor=$output
+  run bash -c 'set -o pipefail; find "$1" \( -path "$1/fix.a/saved.txt" -o -path "$1/fix-a/saved.txt" \) -print | awk "END {print NR+0}"' _ "$HERDR_WT"
+  assert_success
+  assert_output '1'
+  run bash -c 'set -o pipefail; { git -C "$1" show "$2:saved.txt" && cat "$3"; } | LC_ALL=C sort' _ "$REPO" "$backup" "$survivor"
+  assert_success
+  assert_output $'alpha\nbeta'
+  run grep -F 'backup failed; kept worktree' "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+}
+
+function test_morning_cleanup_041_detached_commit_is_reachable_from_backup() {
+  _bats_test_init 41 'idle detached worktree preserves its otherwise unreachable commit'
+  # #given
+  idle_fixture
+  local wt="$HERDR_WT/detached" orphan backup
+  fgit -C "$REPO" worktree add -q --detach "$wt" main
+  printf 'detached work\n' > "$wt/detached.txt"
+  fgit -C "$wt" add detached.txt
+  fgit -C "$wt" commit -q -m detached
+  orphan=$(fgit -C "$wt" rev-parse HEAD)
+  age_worktree "$wt"
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_not_exists "$wt"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  refute_output --partial "worktree $wt"
+  run fgit -C "$REPO" for-each-ref --format='%(refname)' refs/backup/worktrees/
+  assert_success
+  backup=$output
+  [[ -n "$backup" && "$backup" != *$'\n'* ]] || fail 'expected exactly one backup ref'
+  run fgit -C "$REPO" cat-file -e "$orphan^{commit}"
+  assert_success
+  run fgit -C "$REPO" merge-base --is-ancestor "$orphan" "$backup"
+  assert_success
+}
+
+function test_morning_cleanup_042_nested_worktrees_are_removed_inside_first() {
+  _bats_test_init 42 'nested idle worktrees leave no registrations or prunable entries'
+  # #given
+  idle_fixture
+  local nested="$WT_UNMERGED/.claude/worktrees/agent-x"
+  mkdir -p "$(dirname "$nested")"
+  fgit -C "$REPO" worktree add -q -b nested "$nested" unmerged
+  age_worktree "$WT_UNMERGED"
+  age_worktree "$nested"
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_not_exists "$WT_UNMERGED"
+  assert_dir_not_exists "$nested"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  refute_output --partial "worktree $WT_UNMERGED"
+  refute_output --partial "worktree $nested"
+  refute_output --partial 'prunable'
+}
+
+function test_morning_cleanup_043_locked_worktree_stays() {
+  _bats_test_init 43 'locked idle worktree stays while idle control is removed'
+  # #given
+  idle_fixture
+  fgit -C "$REPO" worktree lock "$WT_UNMERGED"
+  age_worktree "$WT_UNMERGED"
+  add_idle_variant idle-control
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_exists "$WT_UNMERGED"
+  assert_dir_not_exists "$HERDR_WT/idle-control"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  assert_output --partial "worktree $WT_UNMERGED"
+  refute_output --partial "worktree $HERDR_WT/idle-control"
+}
+
+function test_morning_cleanup_044_backup_retention() {
+  _bats_test_init 44 'backup older than 30 days is pruned and younger backup stays'
+  # #given
+  idle_fixture
+  create_backup_ref old 31
+  create_backup_ref recent 29
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  run fgit -C "$REPO" for-each-ref --format='%(refname)' refs/backup/worktrees/
+  assert_success
+  assert_output 'refs/backup/worktrees/recent'
+}
+
+function test_morning_cleanup_045_orphan_directories_move_only_without_git() {
+  _bats_test_init 45 'old orphan without git moves to trash while one containing git stays'
+  # #given
+  idle_fixture
+  mkdir -p "$HERDR_WT/orphan/.logs" "$HERDR_WT/contains-git/.git"
+  printf 'log\n' > "$HERDR_WT/orphan/.logs/log"
+  find "$HERDR_WT/orphan" "$HERDR_WT/contains-git" -exec touch -t 200001010000 {} +
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_not_exists "$HERDR_WT/orphan"
+  assert_dir_exists "$HERDR_WT/contains-git/.git"
+  run cat "$FAKE_HOME"/.scratchpad/*orphan*/.logs/log
+  assert_success
+  assert_output 'log'
+}
+
+function test_morning_cleanup_046_detached_main_has_no_ambiguous_branch_error() {
+  _bats_test_init 46 'detached main checkout does not produce ambiguous branch errors'
+  # #given
+  idle_fixture
+  fgit -C "$REPO" checkout -q --detach origin/main
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  refute_output --partial 'fatal: ambiguous argument'
+  run awk '/fatal: ambiguous argument/ { print }' "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+  assert_output ''
+}
+
+function test_morning_cleanup_047_summary_counts_idle_worktrees_and_pruned_backups() {
+  _bats_test_init 47 'summary reports idle worktree and backup prune counts'
+  # #given
+  idle_fixture
+  age_worktree "$WT_UNMERGED"
+  create_backup_ref old 31
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  run last_summary
+  assert_success
+  assert_output --partial 'idle worktrees: 1'
+  assert_output --partial 'worktree backups pruned: 1'
+}
+
+function test_morning_cleanup_048_fresh_nested_worktree_protects_idle_parent() {
+  _bats_test_init 48 'idle parent stays when a fresh nested worktree contains uncommitted work'
+  # #given
+  idle_fixture
+  local nested="$WT_UNMERGED/.claude/worktrees/agent-x"
+  printf '.claude/worktrees/\n' >> "$REPO/.git/info/exclude"
+  mkdir -p "$(dirname "$nested")"
+  fgit -C "$REPO" worktree add -q -b nested "$nested" unmerged
+  age_worktree "$WT_UNMERGED"
+  age_worktree "$nested"
+  printf 'agent uncommitted work\n' > "$nested/agent-work.txt"
+  add_idle_variant idle-control
+  run env GIT_OPTIONAL_LOCKS=0 HOME="$FAKE_HOME" GIT_CONFIG_NOSYSTEM=1 \
+    git -C "$WT_UNMERGED" status --porcelain
+  assert_success
+  assert_output ''
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_not_exists "$HERDR_WT/idle-control"
+  run cat "$nested/agent-work.txt"
+  assert_success
+  assert_output 'agent uncommitted work'
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  assert_output --partial "worktree $WT_UNMERGED"
+  assert_output --partial "worktree $nested"
+  refute_output --partial "worktree $HERDR_WT/idle-control"
+}
+
+function test_morning_cleanup_049_multiple_dirty_idle_worktrees_are_all_backed_up() {
+  _bats_test_init 49 'one run removes and separately backs up multiple dirty idle worktrees'
+  # #given
+  idle_fixture
+  add_idle_variant dirty-one
+  add_idle_variant dirty-two
+  printf 'first worktree edit\n' > "$HERDR_WT/dirty-one/work.txt"
+  printf 'second worktree edit\n' > "$HERDR_WT/dirty-two/work.txt"
+  age_worktree "$HERDR_WT/dirty-one"
+  age_worktree "$HERDR_WT/dirty-two"
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_not_exists "$HERDR_WT/dirty-one"
+  assert_dir_not_exists "$HERDR_WT/dirty-two"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  refute_output --partial "worktree $HERDR_WT/dirty-one"
+  refute_output --partial "worktree $HERDR_WT/dirty-two"
+  run fgit -C "$REPO" for-each-ref --format='%(refname)' refs/backup/worktrees/
+  assert_success
+  local refs=() ref
+  while IFS= read -r ref; do
+    [[ -n "$ref" ]] && refs+=("$ref")
+  done <<< "$output"
+  assert_equal "${#refs[@]}" 2
+  run env HOME="$FAKE_HOME" GIT_CONFIG_NOSYSTEM=1 bash -o pipefail -c \
+    'for ref in "$@"; do git -C "$HOME/Projects/app" show "$ref:work.txt" || exit; done | LC_ALL=C sort' \
+    _ "${refs[@]}"
+  assert_success
+  assert_output $'first worktree edit\nsecond worktree edit'
+}
+
+function test_morning_cleanup_050_populated_submodules_are_preserved() {
+  _bats_test_init 50 'idle worktrees preserve populated submodules including clean ones'
+  # #given
+  idle_fixture
+  local subrepo="$FAKE_HOME/submodule-origin" wt name
+  fgit init -q "$subrepo"
+  fgit -C "$subrepo" config user.name "Morning Cleanup Test"
+  fgit -C "$subrepo" config user.email mc@example.invalid
+  printf 'recorded\n' > "$subrepo/work.txt"
+  fgit -C "$subrepo" add work.txt
+  fgit -C "$subrepo" commit -q -m recorded
+  fgit -C "$WT_UNMERGED" -c protocol.file.allow=always submodule add -q "$subrepo" vendor/module
+  fgit -C "$WT_UNMERGED" commit -q -am 'add submodule'
+  printf 'other commit\n' > "$subrepo/work.txt"
+  fgit -C "$subrepo" commit -q -am 'other commit'
+  for name in sub-dirty sub-diverged sub-clean; do
+    add_idle_variant "$name"
+    wt="$HERDR_WT/$name"
+    fgit -C "$wt" -c protocol.file.allow=always submodule update -q --init
+  done
+  printf 'submodule uncommitted work\n' > "$HERDR_WT/sub-dirty/vendor/module/work.txt"
+  fgit -C "$HERDR_WT/sub-diverged/vendor/module" checkout -q --detach \
+    "$(fgit -C "$subrepo" rev-parse HEAD)"
+  for name in sub-dirty sub-diverged sub-clean; do
+    age_worktree "$HERDR_WT/$name"
+  done
+  add_idle_variant idle-control
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  run cat "$HERDR_WT/sub-dirty/vendor/module/work.txt"
+  assert_success
+  assert_output 'submodule uncommitted work'
+  run cat "$HERDR_WT/sub-diverged/vendor/module/work.txt"
+  assert_success
+  assert_output 'other commit'
+  run cat "$HERDR_WT/sub-clean/vendor/module/work.txt"
+  assert_success
+  assert_output 'recorded'
+  assert_dir_not_exists "$HERDR_WT/idle-control"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  assert_output --partial "worktree $HERDR_WT/sub-dirty"
+  assert_output --partial "worktree $HERDR_WT/sub-diverged"
+  assert_output --partial "worktree $HERDR_WT/sub-clean"
+  refute_output --partial "worktree $HERDR_WT/idle-control"
+  run grep -E "skip.*sub-dirty|sub-dirty.*skip" "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+  run grep -E "skip.*sub-diverged|sub-diverged.*skip" "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+  run grep -E "skip.*sub-clean|sub-clean.*skip" "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+}
+
+function test_morning_cleanup_051_embedded_repository_stays_but_ignored_clone_does_not_block() {
+  _bats_test_init 51 'idle worktree preserves an untracked embedded repository but removes an ignored clone'
+  # #given
+  idle_fixture
+  add_idle_variant embedded
+  add_idle_variant ignored-clone
+  printf '.reference/\n' >> "$REPO/.git/info/exclude"
+  fgit init -q "$HERDR_WT/embedded/clone"
+  fgit -C "$HERDR_WT/embedded/clone" config user.name "Morning Cleanup Test"
+  fgit -C "$HERDR_WT/embedded/clone" config user.email mc@example.invalid
+  printf 'committed\n' > "$HERDR_WT/embedded/clone/base.txt"
+  fgit -C "$HERDR_WT/embedded/clone" add base.txt
+  fgit -C "$HERDR_WT/embedded/clone" commit -q -m base
+  printf 'embedded uncommitted work\n' > "$HERDR_WT/embedded/clone/work.txt"
+  mkdir -p "$HERDR_WT/ignored-clone/.reference"
+  fgit init -q "$HERDR_WT/ignored-clone/.reference/clone"
+  printf 'ignored content\n' > "$HERDR_WT/ignored-clone/.reference/clone/work.txt"
+  age_worktree "$HERDR_WT/embedded"
+  age_worktree "$HERDR_WT/ignored-clone"
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  run cat "$HERDR_WT/embedded/clone/work.txt"
+  assert_success
+  assert_output 'embedded uncommitted work'
+  assert_dir_not_exists "$HERDR_WT/ignored-clone"
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  assert_output --partial "worktree $HERDR_WT/embedded"
+  refute_output --partial "worktree $HERDR_WT/ignored-clone"
+  run grep -E 'skip.*embedded|embedded.*skip' "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+}
+
+function test_morning_cleanup_052_deep_embedded_repository_is_preserved() {
+  _bats_test_init 52 'idle worktree preserves an embedded repository below an untracked directory'
+  # #given
+  idle_fixture
+  add_idle_variant deep-embedded
+  add_idle_variant idle-control
+  mkdir -p "$HERDR_WT/deep-embedded/tools"
+  fgit init -q "$HERDR_WT/deep-embedded/tools/clone"
+  fgit -C "$HERDR_WT/deep-embedded/tools/clone" config user.name "Morning Cleanup Test"
+  fgit -C "$HERDR_WT/deep-embedded/tools/clone" config user.email mc@example.invalid
+  printf 'committed\n' > "$HERDR_WT/deep-embedded/tools/clone/base.txt"
+  fgit -C "$HERDR_WT/deep-embedded/tools/clone" add base.txt
+  fgit -C "$HERDR_WT/deep-embedded/tools/clone" commit -q -m base
+  printf 'deep uncommitted work\n' > "$HERDR_WT/deep-embedded/tools/clone/work.txt"
+  age_worktree "$HERDR_WT/deep-embedded"
+  # #when
+  run_cleanup
+  assert_success
+  # #then
+  assert_dir_not_exists "$HERDR_WT/idle-control"
+  run cat "$HERDR_WT/deep-embedded/tools/clone/work.txt"
+  assert_success
+  assert_output 'deep uncommitted work'
+  run fgit -C "$REPO" worktree list --porcelain
+  assert_success
+  assert_output --partial "worktree $HERDR_WT/deep-embedded"
+  refute_output --partial "worktree $HERDR_WT/idle-control"
+  run grep -E 'skip.*deep-embedded|deep-embedded.*skip' "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+}
