@@ -732,11 +732,11 @@ function test_scripts_1327_t3_settings_modifier_makes_worktree_setup_the_create_
 }
 
 function test_scripts_1328_t3_keybindings_modifier_keeps_the_set_and_never_seeds_it() {
-  _bats_test_init 1328 'T3 Code keybindings modifier lets Escape stop over a draft, keeps other bindings, and leaves a missing file missing'
+  _bats_test_init 1328 'T3 Code keybindings modifier binds the stop keys, keeps other bindings, and leaves a missing file missing'
   local modifier="$SOURCE_ROOT/dot_t3/private_userdata/modify_private_keybindings.json"
   # The file is T3 Code's whole keybinding set, so every other entry must
   # survive, and an older binding on the same key must not stay beside ours.
-  local input='[{"key":"mod+b","command":"sidebar.toggle"},{"key":"mod+shift+w","command":"rightPanel.close"},{"key":"mod+shift+s","command":"thread.settle","when":"!terminalFocus"},{"key":"escape","command":"thread.stop","when":"!terminalFocus && (!editableFocus || (composerFocus && composerEmpty))"}]'
+  local input='[{"key":"mod+b","command":"sidebar.toggle"},{"key":"mod+shift+w","command":"rightPanel.close"},{"key":"mod+shift+s","command":"thread.settle","when":"!terminalFocus"},{"key":"escape","command":"thread.stop","when":"!terminalFocus && (!editableFocus || (composerFocus && composerEmpty))"},{"key":"mod+.","command":"editor.openFavorite"}]'
   local once
 
   run bash "$modifier" <<< "$input"
@@ -748,7 +748,8 @@ function test_scripts_1328_t3_keybindings_modifier_keeps_the_set_and_never_seeds
     and ([.[] | select(.key == "mod+shift+w")][0].command != "rightPanel.close")
     and ([.[] | select(.key == "escape" and .command == "thread.stop")] | length == 1)
     and ([.[] | select(.key == "escape")][0].when | test("composerEmpty") | not)
-    and ((map(select(.key != "mod+shift+w" and .key != "escape")) | sort_by(.key)) == [{"key":"mod+b","command":"sidebar.toggle"},{"key":"mod+shift+s","command":"thread.settle","when":"!terminalFocus"}])
+    and ([.[] | select(.key == "mod+.")] | map(.command) == ["thread.stop"])
+    and ((map(select(.key != "mod+shift+w" and .key != "escape" and .key != "mod+.")) | sort_by(.key)) == [{"key":"mod+b","command":"sidebar.toggle"},{"key":"mod+shift+s","command":"thread.settle","when":"!terminalFocus"}])
   ' <<< "$once"
   assert_success
 

@@ -6,6 +6,10 @@
 # - Escape stops a running turn even when the composer holds a draft. The
 #   default binding fires only with an empty composer, so typing the next
 #   message while the agent works disables Escape.
+# - Cmd+. also stops a running turn. A bare Escape typed in the composer never
+#   reaches T3 Code's stop handler: the editor marks the event handled, and the
+#   handler skips handled Escape events. A chord with a modifier resolves
+#   before the editor sees the key, so it works with the composer focused.
 # Requires: jq.
 
 existing=$(cat)
@@ -23,9 +27,11 @@ if ! command -v jq &>/dev/null; then
 fi
 
 printf '%s' "$existing" | jq '
-  [.[] | select(.key != "mod+shift+w")
+  [.[] | select(.key != "mod+shift+w" and .key != "mod+.")
        | select((.key == "escape" and .command == "thread.stop") | not)]
   + [{key: "mod+shift+w", command: "thread.settle", when: "!terminalFocus"},
      {key: "escape", command: "thread.stop",
-      when: "turnRunning && !terminalFocus && !previewFocus && !modelPickerOpen && (!editableFocus || composerFocus)"}]
+      when: "turnRunning && !terminalFocus && !previewFocus && !modelPickerOpen && (!editableFocus || composerFocus)"},
+     {key: "mod+.", command: "thread.stop",
+      when: "turnRunning && !terminalFocus && !previewFocus && !modelPickerOpen"}]
 '
