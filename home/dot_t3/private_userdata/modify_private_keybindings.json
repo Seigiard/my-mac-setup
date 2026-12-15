@@ -1,7 +1,11 @@
 #!/bin/bash
-# Modify ~/.t3/userdata/keybindings.json so Cmd+Shift+W settles the current
-# T3 Code thread, as Cmd+Shift+S does. With the storage cleanup rules in
-# settings.json, settling is how a finished thread's worktree goes away.
+# Modify ~/.t3/userdata/keybindings.json:
+# - Cmd+Shift+W settles the current T3 Code thread, as Cmd+Shift+S does. With
+#   the storage cleanup rules in settings.json, settling is how a finished
+#   thread's worktree goes away.
+# - Escape stops a running turn even when the composer holds a draft. The
+#   default binding fires only with an empty composer, so typing the next
+#   message while the agent works disables Escape.
 # Requires: jq.
 
 existing=$(cat)
@@ -19,6 +23,9 @@ if ! command -v jq &>/dev/null; then
 fi
 
 printf '%s' "$existing" | jq '
-  [.[] | select(.key != "mod+shift+w")]
-  + [{key: "mod+shift+w", command: "thread.settle", when: "!terminalFocus"}]
+  [.[] | select(.key != "mod+shift+w")
+       | select((.key == "escape" and .command == "thread.stop") | not)]
+  + [{key: "mod+shift+w", command: "thread.settle", when: "!terminalFocus"},
+     {key: "escape", command: "thread.stop",
+      when: "turnRunning && !terminalFocus && !previewFocus && !modelPickerOpen && (!editableFocus || composerFocus)"}]
 '
