@@ -305,6 +305,16 @@ update-all() {
   update-pins
 }
 
+# One failed run script stops a plain `chezmoi apply` before every script after
+# it. --keep-going runs the rest; the failed script still fails the command and
+# runs again at the next apply.
+chezmoi() {
+  case "${1:-}" in
+    apply | update) command chezmoi "$1" --keep-going "${@:2}" ;;
+    *) command chezmoi "$@" ;;
+  esac
+}
+
 # -------------------------------------------
 # Misc
 # -------------------------------------------
