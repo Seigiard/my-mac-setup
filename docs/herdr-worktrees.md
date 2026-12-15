@@ -266,6 +266,26 @@ every project. A project-level script list set in the T3 Code project settings
 replaces it for that project. The daily `morning-cleanup` job treats T3 Code
 worktrees like any other linked worktree.
 
+### Thread lifecycle
+
+A settled thread leaves its project's list in the sidebar and moves to the
+Settled group. Any new activity in it moves it back. The modifier turns off
+both automatic settle rules, `sidebarAutoSettleAfterDays` (7 idle days) and
+`sidebarAutoSettleOnMerge`, so a thread stays in its project until the user
+settles or archives it. A closed pull request still settles its thread; T3
+Code has no setting for that.
+
+The modifier also sets `storageCleanup`, which removes a worktree when:
+
+- its pull request is merged and its commits are on the default branch;
+- its thread is settled or archived and the branch has no commits beyond the
+  default branch;
+- its thread is deleted;
+- its thread has been settled for 3 days.
+
+Cleanup keeps the branch and the thread history. It keeps a worktree with
+uncommitted changes, and it waits while a terminal is open in the worktree.
+
 ## Provenance boundary
 
 Worktree creation is native Herdr behavior. The `my-worktree` app mod creates
