@@ -11,7 +11,7 @@ The shell tool runs zsh, except Pi's `bash` tool: keep a list of paths in `set -
 
 Write plainly in either language: short sentences, common words, one idea per sentence. Technical terms, identifiers and numbers stay exact.
 
-Write every reply for a reader with **zero context**: I see the text of your reply, and only that. Mention only what I need to follow the point, and name it by what it does; add the identifier only when I will act on it. A reply is done when someone who opens only this reply understands what happened and what I must decide.
+Write every reply, and every page you build for me, for a reader with **zero context**: I see that text, and only that. Mention only what I need to follow the point, and name it by what it does; add the identifier only when I will act on it. A reply is done when someone who opens only this reply understands what happened and what I must decide.
 
 - When a reply (an explanation, a clarification, or an answer to a question) is longer than 5 sentences, start it with a 1–2 line TL;DR.
 - When you ask me a question and I reply with a question of my own, answer mine first, stop and wait for my decision. A question back means I'm still deciding.
@@ -88,7 +88,7 @@ Read `~/.claude/shared/pull-requests.md`. It carries the zero-context reviewer r
 
 <important if="you are writing a report for me as a file, or building an HTML page or dashboard for me to read">
 
-A report for me is an HTML page on the render kit. Every page built for me is published with the `agent-reports` skill, and the reply carries its viewer link, unless the project's instructions name another destination. A page a skill opens locally as its own working tool stays local. A `.md` file is for a deliverable that lives in a repository or that another agent reads. Read `~/.claude/shared/render-kit.md`. It carries the bare-semantic-HTML contract, the three markers `assemble.py` replaces with the kit's files, and how the assembled page publishes.
+A report for me is an HTML page on the render kit. Every page built for me is published with the `agent-reports` skill, and the reply carries its viewer link, unless the project's instructions name another destination. A page a skill opens locally as its own working tool stays local. A `.md` file is for a deliverable that lives in a repository or that another agent reads. A page is ready to publish when each term from the code or from your working vocabulary is replaced by what it does, or defined at first use in a `<dfn>`. Read `~/.claude/shared/render-kit.md`. It carries the bare-semantic-HTML contract, the three markers `assemble.py` replaces with the kit's files, and how the assembled page publishes.
 
 </important>
 
