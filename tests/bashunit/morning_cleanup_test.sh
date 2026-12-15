@@ -1145,6 +1145,60 @@ function test_morning_cleanup_040_process_cwd_protects_worktree() {
   refute_output --partial "worktree $HERDR_WT/idle-control"
 }
 
+function test_morning_cleanup_049_process_cwd_protects_merged_worktree_and_branch() {
+  _bats_test_init 49 'a process cwd protects a merged clean worktree and branch while another merged worktree is removed'
+  # #given
+  idle_fixture
+  local GIT_COMMITTER_DATE
+  export GIT_COMMITTER_DATE="@$(($(date +%s) - 3 * 86400)) +0000"
+  fgit -C "$REPO" worktree add -q -b merged-control "$HERDR_WT/merged-control"
+  printf '#!/bin/sh\nprintf "p12345\\nn%s\\n" "%s"\n' '%s' "$WT_MERGED" > "$FAKE_HOME/bin/lsof"
+
+  # #when
+  run_cleanup
+  assert_success
+
+  # #then
+  assert_dir_not_exists "$HERDR_WT/merged-control"
+  assert_dir_exists "$WT_MERGED"
+  run fgit -C "$REPO" branch --list --format='%(refname:short)'
+  assert_success
+  assert_output $'dirty-merged\nmain\nmerged-clean\nunmerged'
+}
+
+function test_morning_cleanup_050_colliding_backup_refs_keep_one_worktree() {
+  _bats_test_init 50 'colliding backup names preserve the first backup and keep the other dirty worktree'
+  # #given
+  idle_fixture
+  add_idle_variant fix.a
+  add_idle_variant fix-a
+  printf 'alpha\n' > "$HERDR_WT/fix.a/saved.txt"
+  printf 'beta\n' > "$HERDR_WT/fix-a/saved.txt"
+  age_worktree "$HERDR_WT/fix.a"
+  age_worktree "$HERDR_WT/fix-a"
+
+  # #when
+  run_cleanup
+  assert_success
+
+  # #then
+  run fgit -C "$REPO" for-each-ref --format='%(refname)' refs/backup/worktrees/
+  assert_success
+  local backup=$output
+  [[ -n "$backup" && "$backup" != *$'\n'* ]] || fail 'expected exactly one backup ref'
+  run find "$HERDR_WT" \( -path "$HERDR_WT/fix.a/saved.txt" -o -path "$HERDR_WT/fix-a/saved.txt" \) -print
+  assert_success
+  local survivor=$output
+  run bash -c 'set -o pipefail; find "$1" \( -path "$1/fix.a/saved.txt" -o -path "$1/fix-a/saved.txt" \) -print | awk "END {print NR+0}"' _ "$HERDR_WT"
+  assert_success
+  assert_output '1'
+  run bash -c 'set -o pipefail; { git -C "$1" show "$2:saved.txt" && cat "$3"; } | LC_ALL=C sort' _ "$REPO" "$backup" "$survivor"
+  assert_success
+  assert_output $'alpha\nbeta'
+  run grep -F 'backup failed; kept worktree' "$FAKE_HOME/.local/state/morning-cleanup/cleanup.log"
+  assert_success
+}
+
 function test_morning_cleanup_041_detached_commit_is_reachable_from_backup() {
   _bats_test_init 41 'idle detached worktree preserves its otherwise unreachable commit'
   # #given
