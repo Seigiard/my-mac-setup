@@ -255,7 +255,7 @@ backup_worktree() {
     ! tree=$(GIT_INDEX_FILE="$index" git -C "$wt" write-tree 2>>"$LOG") ||
     ! commit=$(git -C "$repo" -c user.name='Morning cleanup' -c user.email='morning-cleanup@localhost' \
       commit-tree "$tree" -p "$head" -m "Backup of worktree $wt" 2>>"$LOG") ||
-    ! git -C "$repo" update-ref "$ref" "$commit" 2>>"$LOG"; then
+    ! git -C "$repo" update-ref "$ref" "$commit" "" 2>>"$LOG"; then
     log "backup failed; kept worktree: $wt"
     rm -f "$index"
     return 1
@@ -328,6 +328,7 @@ cleanup_repo() {
       fi
     else
       log "skip active worktree: $wt"
+      continue
     fi
     if ((can_check_branches)) && [[ -n "$branch" ]] && grep -qxF -- "$branch" <<<"$merged" &&
       [[ -z "$(git -C "$wt" status --porcelain 2>/dev/null)" ]]; then

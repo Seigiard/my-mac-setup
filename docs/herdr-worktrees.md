@@ -207,7 +207,9 @@ when no process has its working directory inside it. It skips locked worktrees.
 An idle parent stays while it contains a registered worktree that also stays.
 Before removing uncommitted changes or commits reachable from no local or
 remote branch, it saves a snapshot under `refs/backup/worktrees/<name>`; those
-backup refs expire after 30 days. Restore a snapshot as a worktree with:
+backup refs expire after 30 days. A backup only creates a ref: if that name
+already exists, cleanup keeps the worktree and does not replace the snapshot.
+Restore a snapshot as a worktree with:
 
 ```sh
 git worktree add <path> refs/backup/worktrees/<name>
