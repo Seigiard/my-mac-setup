@@ -61,7 +61,8 @@ cask "zed"
 cask "obsidian"
 
 # Productivity
-cask "abue-ammar/tinycast/tinycast"
+# Tinycast needs macOS 26; an unsupported cask fails the whole `brew bundle`.
+cask "abue-ammar/tinycast/tinycast" if MacOS.version >= :tahoe
 cask "marta"
 cask "ticktick"
 cask "linear"
