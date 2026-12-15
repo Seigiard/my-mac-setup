@@ -24,6 +24,21 @@ defaults write com.apple.Siri StatusMenuVisible -bool false
 defaults write com.apple.Siri UserHasDeclinedEnable -bool true
 
 # ==============================================================================
+# Spotlight & Background Analysis
+# ==============================================================================
+
+# Disable Spotlight file indexing on every volume. App launching goes through
+# Raycast, which finds applications without the Spotlight index.
+sudo mdutil -a -i off
+
+# Keep the Photos library analysis agent from loading. launchd reads the
+# disabled list when it loads an agent, so an agent already loaded in this login
+# session stays startable on demand until the next login. mediaanalysisd stays
+# enabled: Live Text and Visual Look Up depend on it.
+launchctl disable "gui/$(id -u)/com.apple.photoanalysisd"
+killall photoanalysisd 2>/dev/null || true
+
+# ==============================================================================
 # Keyboard & Input
 # ==============================================================================
 

@@ -14,6 +14,14 @@
       - Uncheck all others
     - Privacy:
       - Remove everything
+- Apple Account → iCloud → Saved to iCloud (no command line switch exists for these):
+  - [x] Passwords & Keychain
+  - [x] Find My Mac
+  - [x] Safari
+  - [x] VoiceOver
+  - [x] VoiceOver Utility
+  - [x] VoiceInk
+  - Turn off all others, including Photos and iCloud Drive
 - Desktop & Dock
   - Desktop & Stage Manager
     - Show items: On Desktop
