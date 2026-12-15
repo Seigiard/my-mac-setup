@@ -1,0 +1,50 @@
+#!/bin/bash
+# chezmoi:template:left-delimiter="# {{" right-delimiter="}}"
+# Install the T3 Code server on the agents VM and run it as a background
+# service, so the laptops' T3 Code apps can start agent threads there.
+#
+# The laptops get the desktop app from the macOS Brewfile; the VM has no
+# display and needs only the `t3` CLI and its systemd user service. The
+# installer puts the launcher in ~/.local/bin, which `scriptEnv` in the
+# chezmoi config already has on PATH.
+#
+# Signing the VM in to T3 Connect needs a person: run `t3 connect` there
+# once and open the link it prints. Without it the laptops still reach the
+# VM over the tailnet with a code from `t3 pair`.
+# Upgrade by hand with `t3 update`.
+
+set -euo pipefail
+
+# # {{ if eq (includeTemplate "machine-role" . | trim) "agents" }}
+agents_vm=1
+# # {{ end }}
+[ "${agents_vm:-}" = 1 ] || exit 0
+
+if ! command -v t3 > /dev/null 2>&1; then
+  echo "=== Installing the T3 Code CLI ==="
+  curl -fsSL https://t3.codes/install.sh | sh
+fi
+
+# A new service binds to localhost only. This entry makes it listen on the
+# tailnet address too; a pairing code or T3 Connect still gates every client.
+service_env="${T3CODE_HOME:-$HOME/.t3}/service.env"
+if ! grep -qs '^T3CODE_LAN=' "$service_env"; then
+  mkdir -p "$(dirname "$service_env")"
+  printf 'T3CODE_LAN=true\n' >> "$service_env"
+  chmod 600 "$service_env"
+  lan_changed=1
+fi
+
+# `t3 service install` restarts a running server and stops its agent turns,
+# so it runs only when the service is missing.
+if [ "$(t3 status --json | jq -r '.service.installed')" != true ]; then
+  echo "=== Installing the T3 Code background service ==="
+  t3 service install
+elif [ "${lan_changed:-}" = 1 ]; then
+  t3 service restart
+fi
+
+# Without lingering the user service stops at logout and does not start at boot.
+if [ "$(loginctl show-user "$(id -un)" -p Linger --value 2> /dev/null)" != yes ]; then
+  echo "t3-code: lingering is off. Run: sudo loginctl enable-linger $(id -un)" >&2
+fi
