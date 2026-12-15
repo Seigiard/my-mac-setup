@@ -1,0 +1,24 @@
+#!/bin/bash
+# Modify ~/.t3/userdata/keybindings.json so Cmd+Shift+W settles the current
+# T3 Code thread, as Cmd+Shift+S does. With the storage cleanup rules in
+# settings.json, settling is how a finished thread's worktree goes away.
+# Requires: jq.
+
+existing=$(cat)
+
+# T3 Code treats this file as the whole keybinding set and writes its defaults
+# on first run. Seeding it here would replace every default shortcut, so a
+# missing file stays missing; chezmoi creates nothing for empty output.
+if [ -z "$existing" ]; then
+  exit 0
+fi
+
+if ! command -v jq &>/dev/null; then
+  printf '%s' "$existing"
+  exit 0
+fi
+
+printf '%s' "$existing" | jq '
+  [.[] | select(.key != "mod+shift+w")]
+  + [{key: "mod+shift+w", command: "thread.settle", when: "!terminalFocus"}]
+'

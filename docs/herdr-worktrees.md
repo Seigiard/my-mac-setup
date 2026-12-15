@@ -286,6 +286,25 @@ The modifier also sets `storageCleanup`, which removes a worktree when:
 Cleanup keeps the branch and the thread history. It keeps a worktree with
 uncommitted changes, and it waits while a terminal is open in the worktree.
 
+### Shortcuts
+
+T3 Code's defaults already match the Herdr shortcuts for new work:
+
+- `Cmd+N` (`chat.new`) opens the "New thread in..." project picker. It
+  starts the thread at once only when the sidebar is scoped to one project or
+  only one project is open.
+- `Cmd+Shift+N` (`chat.newLocal`) starts a thread in the current project.
+  Both start in a new worktree, because `defaultThreadEnvMode` is
+  `worktree`; the name `newLocal` refers to the current project, not to the
+  local checkout.
+
+The modifier `home/dot_t3/private_userdata/modify_private_keybindings.json`
+adds `Cmd+Shift+W` for `thread.settle`, next to the default `Cmd+Shift+S`.
+T3 Code has no shortcut command for archiving; settling is the shortcut way
+to finish a thread, and the cleanup rules above then remove its worktree.
+T3 Code treats `keybindings.json` as the whole shortcut set and writes its
+defaults on first run, so the modifier leaves a missing file missing.
+
 ## Provenance boundary
 
 Worktree creation is native Herdr behavior. The `my-worktree` app mod creates

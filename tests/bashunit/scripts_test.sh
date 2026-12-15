@@ -731,6 +731,38 @@ function test_scripts_1327_t3_settings_modifier_makes_worktree_setup_the_create_
   assert_success
 }
 
+function test_scripts_1328_t3_keybindings_modifier_keeps_the_set_and_never_seeds_it() {
+  _bats_test_init 1328 'T3 Code keybindings modifier keeps other bindings and leaves a missing file missing'
+  local modifier="$SOURCE_ROOT/dot_t3/private_userdata/modify_private_keybindings.json"
+  # The file is T3 Code's whole keybinding set, so every other entry must
+  # survive, and an older binding on the same key must not stay beside ours.
+  local input='[{"key":"mod+b","command":"sidebar.toggle"},{"key":"mod+shift+w","command":"rightPanel.close"},{"key":"mod+shift+s","command":"thread.settle","when":"!terminalFocus"}]'
+  local once
+
+  run bash "$modifier" <<< "$input"
+
+  assert_success
+  once="$output"
+  run jq -e '
+    ([.[] | select(.key == "mod+shift+w")] | length == 1)
+    and ([.[] | select(.key == "mod+shift+w")][0].command != "rightPanel.close")
+    and ((map(select(.key != "mod+shift+w")) | sort_by(.key)) == [{"key":"mod+b","command":"sidebar.toggle"},{"key":"mod+shift+s","command":"thread.settle","when":"!terminalFocus"}])
+  ' <<< "$once"
+  assert_success
+
+  run bash "$modifier" <<< "$once"
+
+  assert_success
+  run jq -e --argjson once "$once" '. == $once' <<< "$output"
+  assert_success
+
+  # A seeded file would replace T3 Code's default shortcuts before its first run.
+  run bash "$modifier" < /dev/null
+
+  assert_success
+  assert_output ""
+}
+
 # ===========================================
 # Pi settings modifier
 # ===========================================
