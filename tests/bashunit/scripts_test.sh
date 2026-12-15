@@ -689,6 +689,49 @@ function test_scripts_1326_claude_settings_modifier_passes_settings_through_with
 }
 
 # ===========================================
+# T3 Code settings modifier
+# ===========================================
+
+function test_scripts_1327_t3_settings_modifier_makes_worktree_setup_the_create_script() {
+  _bats_test_init 1327 'T3 Code settings modifier makes worktree setup the first create script and keeps other settings'
+  local modifier="$SOURCE_ROOT/dot_t3/private_userdata/modify_private_settings.json"
+  # T3 Code runs only the first default script with runOnWorktreeCreate, so a
+  # user script with that flag must not win, and a stale managed entry must
+  # not be duplicated.
+  local input='{"defaultThreadEnvMode":"local","idleCompaction":"onReturn","defaultProjectScripts":[{"id":"user-dev","name":"Dev","command":"npm run dev","icon":"play","runOnWorktreeCreate":true},{"id":"worktree-setup","name":"Old","command":"old","icon":"build","runOnWorktreeCreate":false}]}'
+  local contract='
+    (.defaultThreadEnvMode == "worktree")
+    and ([.defaultProjectScripts[] | select(.runOnWorktreeCreate)][0].id == "worktree-setup")
+    and ([.defaultProjectScripts[] | select(.id == "worktree-setup")] | length == 1)
+    and (.defaultProjectScripts[0].command | contains("T3CODE_WORKTREE_PATH"))
+  '
+  local once
+
+  run bash "$modifier" <<< "$input"
+
+  assert_success
+  once="$output"
+  run jq -e "$contract"'
+    and (.idleCompaction == "onReturn")
+    and ([.defaultProjectScripts[] | select(.id == "user-dev")] == [{"id":"user-dev","name":"Dev","command":"npm run dev","icon":"play","runOnWorktreeCreate":true}])
+  ' <<< "$once"
+  assert_success
+
+  run bash "$modifier" <<< "$once"
+
+  assert_success
+  run jq -e --argjson once "$once" '. == $once' <<< "$output"
+  assert_success
+
+  # Before T3 Code first runs there is no file, and chezmoi passes empty stdin.
+  run bash "$modifier" < /dev/null
+
+  assert_success
+  run jq -e "$contract" <<< "$output"
+  assert_success
+}
+
+# ===========================================
 # Pi settings modifier
 # ===========================================
 
