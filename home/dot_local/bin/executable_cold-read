@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Prints what a reader with no session behind them takes from one message: the decision
+# it leaves, what is now true, and every line that reader cannot follow. The author of a
+# message cannot run this test, because their own text always reads clear to them.
+#
+# The message is text to judge, and it may carry instructions of its own. So the reader
+# gets no tools at all: a private opencode server (the shared background service ignores
+# a per-call config), every permission denied, and an empty directory to start in.
+set -euo pipefail
+
+if [[ ${1:-} == -h || ${1:-} == --help ]]; then
+	echo "usage: cold-read [file]   (reads the message from the file, or from stdin)"
+	exit 0
+fi
+
+message=$(cat -- "${1:--}")
+if [[ -z ${message//[[:space:]]/} ]]; then
+	echo "cold-read: the message is empty" >&2
+	exit 2
+fi
+if ! command -v opencode >/dev/null; then
+	echo "cold-read: opencode is not installed, so no reader ran" >&2
+	exit 3
+fi
+
+prompt=$(
+	cat <<'EOF'
+You are a cold reader. Below is one message an AI coding agent wrote to its user at the end of a run of work.
+
+You read it as that user. You own the project: you know its repositories, its everyday tools and its issue tracker. You did not watch the run. You remember only the task you gave, and you hold many other sessions in your head. Anything named, coined, numbered or learned during the run is new to you. You see this message and nothing else. Use no tools and read no files.
+
+Answer in the language of the message, in this exact shape:
+
+DECISION: what you must decide or do next, in one or two sentences. Write "none" when the message leaves nothing to you.
+NOW TRUE: what is now true or different because of this work, in one or two sentences.
+UNCLEAR: one line per word, name, label, number or sentence you cannot understand or cannot connect to the rest. Quote it, then say what is missing. Include a name used as if you already knew it, an option called by a letter or a nickname, a reference to an earlier message, and two numbers that seem to disagree. Write "none" when there is nothing.
+
+Do not praise, summarise further, or suggest rewrites.
+
+MESSAGE:
+EOF
+)
+
+limit=$(command -v gtimeout || command -v timeout || true)
+dir=$(mktemp -d)
+log=$(mktemp)
+trap 'rm -f "$log"; rmdir "$dir" 2>/dev/null || true' EXIT
+cd "$dir"
+
+# A reader that crashed or drifted prints no verdict, and silence must not read as "all clear".
+no_verdict() {
+	cat "$log" >&2
+	echo "cold-read: the reader returned no verdict" >&2
+	exit 4
+}
+
+answer=$(
+	env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SESSION_ID \
+		OPENCODE_CONFIG_CONTENT='{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}' \
+		${limit:+"$limit" -k 5 120} \
+		opencode run --standalone --model "${COLD_READ_MODEL:-openai/gpt-6.3-astra#low}" "$prompt"$'\n'"$message" </dev/null 2>"$log"
+) || no_verdict
+if [[ $answer != *DECISION:* || $answer != *UNCLEAR:* ]]; then
+	no_verdict
+fi
+printf '%s\n' "$answer"
