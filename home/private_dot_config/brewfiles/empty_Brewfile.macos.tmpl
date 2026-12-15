@@ -25,7 +25,6 @@
 tap "schpet/tap", trusted: true
 tap "letstri/tap", trusted: true
 tap "crmne/tap", trusted: true
-tap "abue-ammar/tinycast", trusted: true
 
 # CLI tools (macOS only)
 brew "python"       # recovery requires Python 3.10+ for a shared monotonic clock
@@ -61,7 +60,8 @@ cask "zed"
 cask "obsidian"
 
 # Productivity
-cask "abue-ammar/tinycast/tinycast"
+# Tinycast needs macOS 26; an unsupported cask fails the whole `brew bundle`.
+cask "tinycast" if MacOS.version >= :tahoe
 cask "marta"
 cask "ticktick"
 cask "linear"
