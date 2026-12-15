@@ -1145,8 +1145,8 @@ function test_morning_cleanup_040_process_cwd_protects_worktree() {
   refute_output --partial "worktree $HERDR_WT/idle-control"
 }
 
-function test_morning_cleanup_049_process_cwd_protects_merged_worktree_and_branch() {
-  _bats_test_init 49 'a process cwd protects a merged clean worktree and branch while another merged worktree is removed'
+function test_morning_cleanup_053_process_cwd_protects_merged_worktree_and_branch() {
+  _bats_test_init 53 'a process cwd protects a merged clean worktree and branch while another merged worktree is removed'
   # #given
   idle_fixture
   local GIT_COMMITTER_DATE
@@ -1166,8 +1166,8 @@ function test_morning_cleanup_049_process_cwd_protects_merged_worktree_and_branc
   assert_output $'dirty-merged\nmain\nmerged-clean\nunmerged'
 }
 
-function test_morning_cleanup_050_colliding_backup_refs_keep_one_worktree() {
-  _bats_test_init 50 'colliding backup names preserve the first backup and keep the other dirty worktree'
+function test_morning_cleanup_054_colliding_backup_refs_keep_one_worktree() {
+  _bats_test_init 54 'colliding backup names preserve the first backup and keep the other dirty worktree'
   # #given
   idle_fixture
   add_idle_variant fix.a
