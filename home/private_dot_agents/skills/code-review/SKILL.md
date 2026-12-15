@@ -268,7 +268,7 @@ If the same defect returns after its attempted fix, diagnose the failed remedy b
 again. Repeated fixes that make no progress need a decision and remain blocked; they are not a
 reason to silently lower the review bar.
 
-Report the task and rounds, actual profile and source coverage, applied fixes, each fix round's
-diff size before and after with its trims, check results, deferred findings, remaining findings and decisions, commit status, and why the loop
-stopped.
+Report first why the loop stopped and the findings and decisions that remain. Then the task and
+rounds, actual profile and source coverage, applied fixes, each fix round's diff size before and
+after with its trims, check results, deferred findings, and commit status.
 Use revmux's finding tags and report format, with a decision question only when one remains.

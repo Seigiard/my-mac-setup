@@ -1,6 +1,6 @@
 ---
 name: explain-for-manager
-description: Explain a code change or tech-debt item to a product owner or manager, so they know why it mattered rather than what was done. Use when the user asks to explain something for non-engineers or stakeholders, asks in Russian ("объясни для менеджера", "как это продать продакту", "что это даёт бизнесу"), or when make-pr or explain-diff-html needs the stakeholder block.
+description: Explain a code change or tech-debt item to a product owner or manager, so they know why it mattered rather than what was done. Use when the user asks to explain something for non-engineers or stakeholders, asks in Russian ("объясни для менеджера", "как это продать продакту", "что это даёт бизнесу"). make-pr and explain-diff-html read this file as reference for the stakeholder block.
 ---
 
 # Explain for a manager
@@ -14,7 +14,7 @@ Translate one technical change into language a product owner reads at sprint pla
 | none | The current branch against the default branch. |
 | `<PR number or URL>`, `<sha>`, `<sha>..<sha>`, `uncommitted` | That change, resolved the same way explain-diff-html does. |
 | a sentence | A problem or tech-debt item to pitch instead of a diff. |
-| `--lang <code>` | Output language. Default is English: a manager's summary is English unless the user or the calling skill says otherwise; explain-diff-html passes its page language, make-pr passes nothing and gets English for the PR body. |
+| `--lang <code>` | Output language. Default is English: a manager's summary is English unless the user or the calling skill says otherwise; explain-diff-html writes in its page language, make-pr in English for the PR body. |
 
 ## Workflow
 
@@ -40,7 +40,7 @@ The block, in this exact shape: a bold label line, then four bullets with bold s
 
 In another language the label and the four slot names are translated once and kept identical across blocks; in Russian: **Для нетехнических читателей.** with Проблема, Влияние, Что сделано, Что вы заметите.
 
-When another skill invoked this one (make-pr, explain-diff-html), the block is an intermediate product: hand it back and continue with that skill's next step. Only when the user invoked this skill directly is the block the whole reply.
+When a step of another skill reached this file (make-pr, explain-diff-html), the block is an intermediate product: write it straight into the file that skill is building, then take that skill's next step in the same turn. A block printed as the reply ends the turn and strands the caller. Only when the user invoked this skill directly is the block the whole reply.
 
 Example of the register; your own change supplies the facts and the length:
 

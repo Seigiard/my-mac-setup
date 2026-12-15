@@ -51,7 +51,9 @@ Read `references/evidence.md` and follow it. Done when every frame has a caption
 
 ### 5. Write the stakeholder block
 
-Invoke the `explain-for-manager` skill for the resolved range, take its block verbatim, and continue here; it opens the body and is reused in step 8.
+Read `~/.agents/skills/explain-for-manager/SKILL.md` as reference and write its block for the resolved range, in English, as the opening paragraph of a new body file. Reading keeps this workflow in charge of the turn; the Skill tool would make the block the reply and end the turn there.
+
+Done when the body file exists and opens with the block. Step 6 completes that file; steps 8 and 9 reuse the block from it.
 
 ### 6. Compose title and body
 
@@ -63,7 +65,7 @@ An existing body is rebuilt around three things kept: regions between paired HTM
 
 Title: imperative, under 70 characters, the outcome rather than the mechanism, keeping the ticket key prefix (`ABC-123: …`) when step 1 resolved one.
 
-Write the body to a temp file. `gh` exits 0 with an empty body when the body arrives on stdin, so the file is the only accepted route.
+Write the body into the file step 5 started. `gh` exits 0 with an empty body when the body arrives on stdin, so the file is the only accepted route.
 
 ### 7. Publish
 

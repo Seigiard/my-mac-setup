@@ -1,6 +1,6 @@
 # Decision brief
 
-The message an agent sends when it stops the work for a decision only the user can make. Reached from the door rule in `~/.claude/CLAUDE.md`, from the child duties in `hc-agent-contract.md`, from `platform-layer/research.md` (the decision left to the user), and from `implement-spec` (a stopped chain).
+The message an agent sends when it stops the work for a decision only the user can make, and the form of each decision a final report leaves with the user. Reached from the door rule and the final-report block in `~/.claude/CLAUDE.md`, from the child duties in `hc-agent-contract.md`, from `platform-layer/research.md` (the decision left to the user), and from `implement-spec` (a stopped chain).
 
 ## The reader
 
@@ -21,7 +21,7 @@ A question the agent could still answer is the agent's remaining work, not a rea
 
 In this order: the goal, the blocker, the options with their consequences, the recommendation, one question. Plain words. Concrete identifiers from the repository and the tracker stay; labels coined during the session, such as task ids, run names, and child names, go, because the reader has never seen them. Length follows content: a consequence may be half a sentence or a table.
 
-Judged from inside the session, every brief reads clear. So the test runs outside it: hand the brief alone to a fresh subagent and ask it to state what is being decided and why. A wrong answer means the brief is rewritten before it is sent.
+Judged from inside the session, every brief reads clear. So the test runs outside it: pipe the brief alone to `cold-read`, which prints the decision a reader without the session takes from it and each line that reader cannot follow. Where `cold-read` is absent, a fresh subagent asked what is being decided and why is the same test. A wrong answer means the brief is rewritten before it is sent.
 
 ## When the answer does not come
 

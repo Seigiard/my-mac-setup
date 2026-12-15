@@ -155,10 +155,10 @@ Merging is the user's one-way door: merge only when their request for this run s
 
 The first line is the state, the PR URL, and the head SHA. Then, in this order, each only when it has content:
 
-1. Checks: the count in `pass`, and each other check with its cause.
-2. Fix rounds: each pushed commit with the finding or check it answers.
-3. Findings declined or deferred, each with its verdict line and reason; unavailable reviewers.
-4. People's threads and comments, each with the fix made and the drafted reply.
-5. What the user decides next.
+1. What the user decides next.
+2. Checks: the count in `pass`, and each other check with its cause.
+3. Fix rounds: each pushed commit with the finding or check it answers.
+4. Findings declined or deferred, each with its verdict line and reason; unavailable reviewers.
+5. People's threads and comments, each with the fix made and the drafted reply.
 
 `ready` is a statement about that SHA: a later push or base change needs a new snapshot.
