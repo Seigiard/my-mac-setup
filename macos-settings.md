@@ -14,6 +14,9 @@
       - Uncheck all others
     - Privacy:
       - Remove everything
+- Apple Account → iCloud:
+  - Drive: [ ] Sync this Mac (no command line switch exists for it)
+  - Photos: [ ] Sync this Mac
 - Desktop & Dock
   - Desktop & Stage Manager
     - Show items: On Desktop
