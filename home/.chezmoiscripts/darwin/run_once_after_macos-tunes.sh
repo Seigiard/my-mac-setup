@@ -267,12 +267,17 @@ defaults write NSGlobalDomain WebKitDeveloperExtras -bool true
 # TextEdit
 # ==============================================================================
 
-# Use plain text mode for new TextEdit documents
-defaults write com.apple.TextEdit RichText -int 0
-
-# Set default encoding for plain text files to UTF-8
-defaults write com.apple.TextEdit PlainTextEncoding -int 4
-defaults write com.apple.TextEdit PlainTextEncodingForWrite -int 4
+# TextEdit is sandboxed, so its preferences live in its container. macOS refuses
+# that write to a terminal without Full Disk Access; the settings after this
+# section must still apply.
+# RichText 0: plain text mode for new documents. Encoding 4: UTF-8.
+if ! {
+  defaults write com.apple.TextEdit RichText -int 0 &&
+    defaults write com.apple.TextEdit PlainTextEncoding -int 4 &&
+    defaults write com.apple.TextEdit PlainTextEncodingForWrite -int 4
+}; then
+  echo "warning: TextEdit preferences were not written; give the terminal Full Disk Access to set them" >&2
+fi
 
 # ==============================================================================
 # Animations (disable for speed)
