@@ -112,6 +112,9 @@ def prepare(level, key):
     final = paths.state_dir(level, label) / "main.md"
     if final.exists():
         final.replace(final.with_name("main.previous.md"))
+    cache = paths.cache_dir(level, label)
+    for stale in [*cache.glob("part*.md"), cache / "draft.md", cache / "draft.md.readers.txt"]:
+        stale.unlink(missing_ok=True)
     if level == "day":
         parts, empty = prepare_day.prepare(key, rows())
         tasklist.day_list(key, me())

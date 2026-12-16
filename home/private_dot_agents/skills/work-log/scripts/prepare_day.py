@@ -41,6 +41,7 @@ USER_DROP_TURN = re.compile(
 )
 AGENT_NOISE = re.compile(r"^\s*(No response requested\.?$|compaction:|<analysis>)")
 REMINDER = re.compile(r"<system-reminder>.*?</system-reminder>", re.DOTALL)
+PR_FIELDS = "number,state,title,mergedAt,closedAt,createdAt,author,additions,deletions,url"
 PR_URL = re.compile(r"https://github\.com/([\w.-]+/[\w.-]+)/pull/(\d+)")
 PR_NUM = re.compile(r"(?<![\w/&])#(\d{3,5})\b")
 PR_WORD_NUM = re.compile(r"(?i)\b(?:drop|pr|пр|merge|мерж\w*|слей|закрой|закрыть)\s+#?(\d{4,5})\b")
@@ -48,10 +49,10 @@ DIALOG_PREFIX = "Your questions have been answered:"
 DIALOG_PAIR = re.compile(r'"(.*?)"="(.*?)"(?=\s*(?:,\s*"|\.\s*You can now|$))', re.DOTALL)
 
 
-def run(cmd, stdin=None, timeout=120, must=True):
-    """The command's output. A failed command ends the run unless the caller can tell failure from an empty answer."""
+def run(cmd, stdin=None, timeout=120):
+    """The command's output. A failed command ends the run: read as an empty answer, it would write a day without work."""
     done = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, check=False)
-    if must and done.returncode != 0:
+    if done.returncode != 0:
         sys.exit(f"{' '.join(cmd[:3])} failed: {done.stderr.strip()[:300]}")
     return done.stdout
 
@@ -183,25 +184,15 @@ def turn_end(turn):
 
 
 def pr_fact(ref):
+    """The pull request's state, or None when the number names none: a number met in session text may be anything."""
     repo, number = ref
-    out = run(
-        [
-            "gh",
-            "pr",
-            "view",
-            number,
-            "--repo",
-            repo,
-            "--json",
-            "number,state,title,mergedAt,closedAt,createdAt,author,additions,deletions,url",
-        ],
-        timeout=60,
-        must=False,  # a number met in session text may name no pull request
-    )
-    try:
-        data = json.loads(out)
-    except json.JSONDecodeError:
-        return None
+    cmd = ["gh", "pr", "view", number, "--repo", repo, "--json", PR_FIELDS]
+    done = subprocess.run(cmd, capture_output=True, text=True, timeout=60, check=False)
+    if done.returncode != 0:
+        if "Could not resolve" in done.stderr or "no pull requests found" in done.stderr:
+            return None
+        sys.exit(f"gh pr view {repo}#{number} failed: {done.stderr.strip()[:300]}")
+    data = json.loads(done.stdout)
     data["repo"] = repo
     data["author"] = (data.get("author") or {}).get("login")
     return data
@@ -251,10 +242,28 @@ def my_merged_prs(start, end):
     return json.loads(out)
 
 
+def service_session(row):
+    """Why a session is not the user's own work, in Russian, or None when it is."""
+    if row.get("conversation_kind") != "main":
+        return "субагент"
+    if row.get("message_count", 0) <= 2:
+        return "не больше двух записей"
+    if WORKER_LABEL.match((row.get("label") or "").strip()):
+        return "служебная сессия по названию"
+    if TEMP_CWD.match(row.get("cwd") or ""):
+        return "временная папка"
+    return None
+
+
 def brings_text(row, day, known):
     """Whether the session has a message inside the day that is later than the activity the written day holds."""
     after = datetime.strptime(known, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() * 1000 if known else 0
-    return any(local_day(record["ts"]) == day and record["ts"] >= after + 1000 for record in load_records(export(row)))
+    if service_session(row):
+        return False
+    records = load_records(export(row))
+    if CHILD_FIRST.match(next((record["text"] for record in records if record["role"] == "user"), "")):
+        return False
+    return any(local_day(record["ts"]) == day and record["ts"] >= after + 1000 for record in records)
 
 
 def split(folder, text):
@@ -299,16 +308,7 @@ def prepare(day, rows):
     for row in rows:
         if not (row["started_at"] < hi and row["last_at"] >= lo):
             continue
-        label = (row.get("label") or "").strip()
-        reason = None
-        if row.get("conversation_kind") != "main":
-            reason = "субагент"
-        elif row.get("message_count", 0) <= 2:
-            reason = "не больше двух записей"
-        elif WORKER_LABEL.match(label):
-            reason = "служебная сессия по названию"
-        elif TEMP_CWD.match(row.get("cwd") or ""):
-            reason = "временная папка"
+        reason = service_session(row)
         if reason:
             skipped.append((reason, row))
         else:
