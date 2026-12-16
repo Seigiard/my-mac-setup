@@ -35,7 +35,8 @@ def run(cmd, **extra):
 
 def sol(prompt):
     env = dict(ENV, OPENCODE_CONFIG_CONTENT='{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}')
-    out = run(["opencode", "run", "--standalone", "--format", "json", "--model", SOL_MODEL, prompt], env=env, stdin=subprocess.DEVNULL)
+    # The prompt goes in on stdin: an argument is visible to every process on the machine.
+    out = run(["opencode", "run", "--standalone", "--format", "json", "--model", SOL_MODEL], env=env, input=prompt)
     text = ""
     for line in out.splitlines():
         try:
@@ -48,7 +49,9 @@ def sol(prompt):
 
 
 def haiku(prompt):
-    cmd = ["claude", "-p", "--model", HAIKU_MODEL, "--effort", HAIKU_EFFORT, "--tools", "", "--output-format", "json"]
+    # A reader only reads: no built-in tool and no MCP server, whatever the user's settings add.
+    sealed = ["--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
+    cmd = ["claude", "-p", "--model", HAIKU_MODEL, "--effort", HAIKU_EFFORT, *sealed, "--output-format", "json"]
     try:
         return json.loads(run(cmd, env=ENV, input=prompt)).get("result", "")
     except ValueError:
@@ -56,6 +59,7 @@ def haiku(prompt):
 
 
 def main():
+    os.umask(0o077)
     draft, level = Path(sys.argv[1]), sys.argv[2]
     name, chosen, limit = LEVELS[level]
     prompt = (PROMPTS / name).read_text()

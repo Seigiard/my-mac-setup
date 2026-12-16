@@ -12,6 +12,7 @@ as YYYY-MM-DD. `plan` prints the keys. Exit status 3 means a bets file is missin
 """
 
 import json
+import os
 import shlex
 import shutil
 import subprocess
@@ -260,6 +261,8 @@ def finish(level, key):
 
 
 def main():
+    # Inputs and state hold session text: files this run creates are for the user alone.
+    os.umask(0o077)
     args = sys.argv[1:]
     if len(args) == 2 and args[0] == "init":
         init(args[1])

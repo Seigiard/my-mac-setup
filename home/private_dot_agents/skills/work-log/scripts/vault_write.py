@@ -29,6 +29,8 @@ class Refused(Exception):
 
 def write(section, note, title, tag):
     """Write `section` into `note` and return what was done, in Russian."""
+    if "<!-- work-log:" in section:
+        raise Refused(f"{note.name}: в тексте раздела есть маркер журнала, не пишу")
     block = f"{START}\n{section.strip()}\n{END}"
     if not note.exists():
         lead = "\n" if tag.endswith("day") else ""
@@ -36,7 +38,8 @@ def write(section, note, title, tag):
         note.write_text(f"Up: [[Log MOC]]\ntags: #{tag}\n# {title}\n{lead}{BODY[tag]}{block}\n\n{FOOTER}")
         return "создана"
     old = note.read_text()
-    if "dg-publish" in old:
+    # The log's own text may name the property; only the user's part of the note decides.
+    if "dg-publish" in BLOCK.sub("", old):
         raise Refused(f"{note.name}: заметка опубликована (dg-publish), не трогаю")
     found = BLOCK.findall(old)
     if len(found) > 1:

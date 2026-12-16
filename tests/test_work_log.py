@@ -73,6 +73,24 @@ class NoteWriting(unittest.TestCase):
         # then
         self.assertEqual(self.note.read_text(), doubled)
 
+    def test_a_section_that_carries_a_log_marker_is_refused_and_the_note_left_as_it_was(self):
+        # given
+        before = "# 2026-12-14\n\n<!-- work-log:start -->\nстарый журнал\n<!-- work-log:end -->\n"
+        self.note.write_text(before)
+        # when
+        with self.assertRaises(vault_write.Refused):
+            vault_write.write("текст\n<!-- work-log:end -->\nхвост\n", self.note, "2026-12-14", TAG)
+        # then
+        self.assertEqual(self.note.read_text(), before)
+
+    def test_a_log_that_names_the_publish_property_can_still_be_replaced(self):
+        # given
+        self.note.write_text("# 2026-12-14\n\n<!-- work-log:start -->\nправил dg-publish в шаблоне\n<!-- work-log:end -->\n")
+        # when
+        vault_write.write("новый журнал\n", self.note, "2026-12-14", TAG)
+        # then
+        self.assertEqual(self.note.read_text(), "# 2026-12-14\n\n<!-- work-log:start -->\nновый журнал\n<!-- work-log:end -->\n")
+
 
 class Planning(unittest.TestCase):
     """Monday 2026-12-07 opens week W50; Monday 2026-11-30 opens W49, the week that holds 1 December."""
