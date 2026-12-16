@@ -1,0 +1,13 @@
+{
+  "issue_prefix": "ABC",
+  "linear_team": "ABC",
+  "repos": {
+    "project-folder-name": "owner/repository"
+  },
+  "notes": {
+    "day": "4. Calendar/Daily",
+    "week": "4. Calendar/Reviews",
+    "month": "4. Calendar/Reviews"
+  },
+  "bets_source": "where the orchestrator reads the mission and bets, e.g. a Notion page id and how to fetch it"
+}
