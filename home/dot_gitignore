@@ -37,7 +37,6 @@ CLAUDE.local.md
 .envrc.local
 .direnv/
 
-mise.toml
 .ce-doc-review-tmp/
 .playwright-mcp/
 
