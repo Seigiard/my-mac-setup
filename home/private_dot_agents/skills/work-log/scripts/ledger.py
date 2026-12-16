@@ -23,12 +23,13 @@ def save(path, ledger):
 
 def bounds(day):
     """The local day as a pair of UTC stamps, the form memex and GitHub use."""
-    start = datetime.strptime(day, "%Y-%m-%d").astimezone()
 
-    def iso(moment):
-        return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    def midnight(moment):
+        return moment.astimezone().astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    return iso(start), iso(start + timedelta(days=1))
+    start = datetime.strptime(day, "%Y-%m-%d")
+    # The next local midnight, not 24 hours later: a day is 23 or 25 hours long when the clocks change.
+    return midnight(start), midnight(start + timedelta(days=1))
 
 
 def candidates(rows, day):
@@ -66,11 +67,15 @@ def span(first, last):
     return [(lo + timedelta(days=n)).isoformat() for n in range((hi - lo).days + 1)]
 
 
-def plan(ledger, rows, today, level):
+def plan(ledger, rows, today, level, brings_text=lambda day, sid, known: True):
     """What to write now, in order, as (kind, key) pairs. Records late sessions in the ledger.
 
     `level` "day" plans days only. "week" also plans each week that has ended and each
     month whose last week is written or planned here.
+
+    A session row says when a session started and last moved, not on which days it has
+    text. `brings_text(day, session id, last activity the written day holds or None)` answers
+    that. A session that brings the day nothing is recorded as seen, so it is asked about once.
     """
     start = ledger["start"]
     yesterday = (date.fromisoformat(today) - timedelta(days=1)).isoformat()
@@ -83,7 +88,13 @@ def plan(ledger, rows, today, level):
         if entry is None:
             due.append(("day", day))
             continue
-        missing = unseen(entry, candidates(rows, day), day)
+        found = candidates(rows, day)
+        missing = []
+        for sid in unseen(entry, found, day):
+            if brings_text(day, sid, entry.get("sessions", {}).get(sid)):
+                missing.append(sid)
+            else:
+                entry.setdefault("sessions", {})[sid] = found[sid]
         if not missing:
             continue
         if entry.get("closed"):

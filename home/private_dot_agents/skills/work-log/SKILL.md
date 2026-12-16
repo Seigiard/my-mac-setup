@@ -19,7 +19,9 @@ A writer that read the whole input judges better than you can from its report.
 ## Where things are
 
 `scripts/worklog.py` beside this file is the whole interface. Run it as
-`python3 -I <this skill>/scripts/worklog.py <command>`.
+`python3 -I <this skill>/scripts/worklog.py <command>`. A command that ends with a status other
+than 0 and a line this file does not name has failed, for example because GitHub, Linear or the
+session index did not answer. Leave that line and those that depend on it, and report the message.
 
 - **The vault** holds the notes. The script alone writes into them, and only between the markers
   `<!-- work-log:start -->` and `<!-- work-log:end -->`.
@@ -108,9 +110,9 @@ supplies the file.
 
 - **No secret in any note or state file.** Sessions hold tokens and keys. A writer is told this,
   and you pass no secret in a task or a report.
-- **A published note stays untouched.** `finish` refuses a note that carries `dg-publish`, or
-  that holds more than one log block, with a line `REFUSED`. Report it and go on. Never edit a
-  note to make `finish` pass.
+- **A published note stays untouched.** `prepare` and `finish` refuse a note that carries
+  `dg-publish`, or whose log markers do not form one block, with a line `REFUSED`. Leave that
+  line, report it and go on. Never edit a note to make the refusal pass.
 - **The text between the markers belongs to the script, the rest of the note to the user.** You
   write into no note by hand.
 - **`chezmoi apply` is the user's.** A change to these rules or scripts is made in the dotfiles

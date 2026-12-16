@@ -48,14 +48,17 @@ DIALOG_PREFIX = "Your questions have been answered:"
 DIALOG_PAIR = re.compile(r'"(.*?)"="(.*?)"(?=\s*(?:,\s*"|\.\s*You can now|$))', re.DOTALL)
 
 
-def run(cmd, stdin=None, timeout=120):
+def run(cmd, stdin=None, timeout=120, must=True):
+    """The command's output. A failed command ends the run unless the caller can tell failure from an empty answer."""
     done = subprocess.run(cmd, input=stdin, capture_output=True, text=True, timeout=timeout, check=False)
+    if must and done.returncode != 0:
+        sys.exit(f"{' '.join(cmd[:3])} failed: {done.stderr.strip()[:300]}")
     return done.stdout
 
 
 def day_bounds(day):
-    start = datetime.strptime(day, "%Y-%m-%d").astimezone()
-    return start, start + timedelta(days=1)
+    start = datetime.strptime(day, "%Y-%m-%d")
+    return start.astimezone(), (start + timedelta(days=1)).astimezone()
 
 
 def iso_utc(moment):
@@ -86,6 +89,8 @@ def export(row):
         ],
         timeout=300,
     )
+    if not out.strip():
+        sys.exit(f"memex returned nothing for session {row['session_id']}")
     path.write_text(out)
     stamp.write_text(row["last_at"])
     return path
@@ -191,6 +196,7 @@ def pr_fact(ref):
             "number,state,title,mergedAt,closedAt,createdAt,author,additions,deletions,url",
         ],
         timeout=60,
+        must=False,  # a number met in session text may name no pull request
     )
     try:
         data = json.loads(out)
@@ -212,11 +218,8 @@ def linear(query, variables):
     out = run(["linear", "api", "--variables-json", json.dumps(variables)], stdin=query, timeout=90)
     found = re.search(r'\{"data".*', out, re.DOTALL)
     if not found:
-        return {}
-    try:
-        return json.loads(found.group(0)).get("data") or {}
-    except json.JSONDecodeError:
-        return {}
+        sys.exit(f"linear api gave no data: {out.strip()[:300]}")
+    return json.loads(found.group(0)).get("data") or {}
 
 
 def issue_facts(identifiers, team):
@@ -245,10 +248,13 @@ def my_merged_prs(start, end):
         ["gh", "search", "prs", "--author", "@me", "--merged-at", span, "--limit", "100", "--json", "number,title,repository,url,closedAt"],
         timeout=90,
     )
-    try:
-        return json.loads(out)
-    except json.JSONDecodeError:
-        return []
+    return json.loads(out)
+
+
+def brings_text(row, day, known):
+    """Whether the session has a message inside the day that is later than the activity the written day holds."""
+    after = datetime.strptime(known, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=timezone.utc).timestamp() * 1000 if known else 0
+    return any(local_day(record["ts"]) == day and record["ts"] >= after + 1000 for record in load_records(export(row)))
 
 
 def split(folder, text):

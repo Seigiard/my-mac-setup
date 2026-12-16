@@ -1,7 +1,9 @@
 """The work log keeps the user's own note text, and rebuilds a day only while its week is open."""
 
+import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 
@@ -91,6 +93,16 @@ class NoteWriting(unittest.TestCase):
         # then
         self.assertEqual(self.note.read_text(), "# 2026-12-14\n\n<!-- work-log:start -->\nновый журнал\n<!-- work-log:end -->\n")
 
+    def test_a_start_marker_without_its_end_is_refused_and_the_note_left_as_it_was(self):
+        # given
+        broken = "<!-- work-log:start -->\n\nмой текст\n\n<!-- work-log:start -->\nжурнал\n<!-- work-log:end -->\n"
+        self.note.write_text(broken)
+        # when
+        with self.assertRaises(vault_write.Refused):
+            vault_write.write("новый журнал\n", self.note, "2026-12-14", TAG)
+        # then
+        self.assertEqual(self.note.read_text(), broken)
+
 
 class Planning(unittest.TestCase):
     """Monday 2026-12-07 opens week W50; Monday 2026-11-30 opens W49, the week that holds 1 December."""
@@ -147,6 +159,46 @@ class Planning(unittest.TestCase):
         plans = (ledger.plan(book, [], "2026-12-01", "week"), ledger.plan(book, [], "2026-12-07", "week"))
         # then
         self.assertEqual(plans, ([], [("week", "2026-11-30"), ("month", "2026-11-30")]))
+
+    def test_a_session_that_brings_the_day_no_text_makes_it_neither_due_nor_late(self):
+        # given: an older session resumed days later spans the written day and has no message in it
+        resumed = session("resumed", "2026-12-01T12:00:00Z", "2026-12-11T12:00:00Z")
+        asked = []
+
+        def brings_text(day, sid, known):
+            asked.append((day, sid))
+            return False
+
+        # when
+        plans = [ledger.plan(self.book, [self.early, resumed], "2026-12-12", "day", brings_text) for _ in range(2)]
+        # then
+        self.assertEqual(
+            (plans[0][0], plans[1][0], self.book["late"], asked),
+            (("day", "2026-12-09"), ("day", "2026-12-09"), [], [("2026-12-08", "resumed")]),
+        )
+
+
+class DayBounds(unittest.TestCase):
+    def setUp(self):
+        self.addCleanup(self.restore, os.environ.get("TZ"))
+        os.environ["TZ"] = "Europe/Berlin"
+        time.tzset()
+
+    @staticmethod
+    def restore(zone):
+        if zone is None:
+            os.environ.pop("TZ", None)
+        else:
+            os.environ["TZ"] = zone
+        time.tzset()
+
+    def test_the_day_the_clocks_go_forward_runs_from_midnight_to_midnight(self):
+        # given: Berlin moves from UTC+1 to UTC+2 on 29 March 2026, so that day has 23 hours
+        day = "2026-03-29"
+        # when
+        bounds = ledger.bounds(day)
+        # then
+        self.assertEqual(bounds, ("2026-03-28T23:00:00Z", "2026-03-29T22:00:00Z"))
 
 
 if __name__ == "__main__":

@@ -32,7 +32,8 @@ def merge(days):
     checked = ""
     for day in days:
         path = paths.state_dir("day", day) / "facts.json"
-        if not path.exists():
+        # A day prepared and found without work has facts too; it is not a day with work.
+        if not path.exists() or (path.parent / "empty").exists():
             continue
         facts = json.loads(path.read_text())
         present.append(day)

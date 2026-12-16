@@ -82,7 +82,9 @@ def plan(level):
         sys.exit("the ledger has no first day: run `worklog.py init <first day>`")
     refresh(book["start"])
     known = len(book["late"])
-    due = ledger.plan(book, rows(), date.today().isoformat(), level)
+    found = rows()
+    by_id = {row["session_id"]: row for row in found}
+    due = ledger.plan(book, found, date.today().isoformat(), level, lambda day, sid, last: prepare_day.brings_text(by_id[sid], day, last))
     ledger.save(LEDGER, book)
     for kind, key in due:
         print(kind, key)
@@ -101,17 +103,25 @@ def bets_for(months):
 
 
 def prepare(level, key):
+    label = {"day": key, "week": ledger.week_label(key), "month": ledger.month_label(key)}[level]
+    why = vault_write.refusal(paths.note(level, label))
+    if why:
+        # Said before any writer runs: the user has to change the note first.
+        sys.exit(f"REFUSED {why}")
+    # A text written for an earlier input must not pass for the text of this one.
+    final = paths.state_dir(level, label) / "main.md"
+    if final.exists():
+        final.replace(final.with_name("main.previous.md"))
     if level == "day":
         parts, empty = prepare_day.prepare(key, rows())
         tasklist.day_list(key, me())
-        label = key
     elif level == "week":
         bets_for(week.bets_months(key))
-        label, empty = ledger.week_label(key), week.prepare(key, me()) == 0
+        empty = week.prepare(key, me()) == 0
     else:
         bets_for([key[:7]])
         month.prepare(key, me())
-        label, empty = ledger.month_label(key), False
+        empty = False
     # `finish` reads this file: a period without work is recorded and its note stays as it is.
     marker = paths.state_dir(level, label) / "empty"
     if empty:
