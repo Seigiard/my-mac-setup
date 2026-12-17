@@ -124,6 +124,29 @@ package. The package is pinned as a chezmoi external at
 repository-keyed policy in `~/.config/herdr-worktree-setup/config.toml`.
 Generated app worktrees keep their generated branch names.
 
+### Membrane workspace clones
+
+T3 fetches `origin` before an agent session exists. For a clone made with
+`membrane-operator code pull`, give that fetch a dedicated local session.
+Run these commands in the clone after applying chezmoi. Set `workspace` to
+the org-workspace ID from `membrane-operator whoami`. Choose a unique session
+name per workspace.
+
+```sh
+workspace='<org-workspace-id>'
+session='<project>-t3-fetch'
+plugin=$(node -p 'require(process.env.HOME + "/.claude/plugins/installed_plugins.json").plugins["membrane-operator@membrane.private"].find(p => p.scope === "user").installPath')
+node "$plugin/bin/membrane-operator" session start workspace "$workspace" --session "$session" --cwd "$(git rev-parse --absolute-git-dir)"
+git config --local --replace-all credential.helper '!exec '"'$(command -v node)' '$HOME/.local/lib/membrane-credential.cjs' '$workspace' '$session'" 'membrane-operator.*credential'
+GIT_TERMINAL_PROMPT=0 git fetch --dry-run origin
+```
+
+Keep the empty helper entry that Membrane creates to reset the global
+credential list. The helper resolves the current user plugin from Claude's
+plugin registry. Pushes and other remotes still use the caller's session.
+Repeat the local setup if you clone again or Membrane rewrites the helper.
+To close the dedicated session, run `node "$plugin/bin/membrane-operator" session stop "$session"`.
+
 ### Role-based SSH access
 
 The managed roles and aliases are:
