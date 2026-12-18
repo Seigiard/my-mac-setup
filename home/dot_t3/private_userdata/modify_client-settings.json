@@ -1,0 +1,73 @@
+#!/bin/bash
+set -eu
+
+existing=$(cat)
+if ! command -v jq >/dev/null; then
+  printf '%s' "$existing"
+  exit 0
+fi
+
+# T3 stores profiles, device IDs and project overrides in the same file.
+# Merge only portable preferences and keep T3's compact JSON format.
+existing=${existing:-'{}'}
+printf "%s" "$existing" | jq -c '. * {
+  "language": "en",
+  "fontFamilyCode": "IosevkaTerm Nerd Font Mono",
+  "fontSizeCode": 18,
+  "fontSizeInterface": 18,
+  "fontSizePrompt": 14,
+  "fontSizeTerminal": 12,
+  "fontSmoothing": true,
+  "appearanceContrast": 100,
+  "glassOpacity": 100,
+  "panelAnimationDurationMs": 0,
+  "notificationMode": "off",
+  "inAppNotificationsEnabled": false,
+  "chatWidth": "comfortable",
+  "htmlPreviewWidth": "chat",
+  "usageLimitsShowUsed": false,
+  "effortDisplay": "label",
+  "toolCallVisibility": "showAll",
+  "composerRichTextEnabled": true,
+  "persistComposerContextStrip": false,
+  "sendShortcut": "enter",
+  "followUpBehavior": "steer",
+  "sideThreadOpenTarget": "panel",
+  "proactivePanelsEnabled": false,
+  "showSkillsInSlashMenu": true,
+  "threadPopoutWindowsEnabled": false,
+  "threadDetailsUsageEnabled": false,
+  "threadDetailsItems": {"usage": true, "tasks": true, "context": true},
+  "threadDetailsOrder": [
+    "environment", "scripts", "openIn", "branch", "git", "repositories",
+    "servers", "automations", "relationships", "tasks", "usage", "context", "machineLoad"
+  ],
+  "boringSidebarEnabled": true,
+  "boringSidebarMultilineRows": true,
+  "sidebarWorkingShelfEnabled": true,
+  "sidebarProjectGroupingMode": "repository",
+  "sidebarProjectSortOrder": "updated_at",
+  "sidebarThreadSortOrder": "updated_at",
+  "environmentIdentificationMode": "artwork",
+  "timestampFormat": "locale",
+  "diffColorScheme": "red-green",
+  "diffFilesCollapsed": true,
+  "diffIgnoreWhitespace": true,
+  "diffLayout": "stacked",
+  "wordWrap": true,
+  "mathRenderingEnabled": false,
+  "pullRequestLinksOpenInApp": true,
+  "confirmQuit": "hold",
+  "confirmThreadArchive": false,
+  "confirmTerminalClose": true,
+  "confirmThreadDelete": true,
+  "confirmThreadUnpin": false,
+  "browserLinkTarget": "system",
+  "browserSearchEngine": "duckduckgo",
+  "browserAutoShowFloatingPreview": true,
+  "browserDefaultZoomFactor": 1,
+  "browserDefaultAppearance": "system",
+  "browserRecordingFrameRate": 30,
+  "browserRecordingShowKeyPresses": false,
+  "browserRecordingShowMousePresses": false
+}'
