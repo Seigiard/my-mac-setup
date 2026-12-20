@@ -107,14 +107,16 @@
     "playwright@claude-plugins-official": false,
     "plugin-dev@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": true,
-    "typescript-lsp@claude-plugins-official": true{{ if eq $machineRole "mbp2026" }},
+    "typescript-lsp@claude-plugins-official": true,
+{{- if eq $machineRole "mbp2026" }}
     "membrane-operator@membrane.private": true,
     "summit@summit-ai-notes": true,
-    "membrane@membrane": true
+    "membrane@membrane": true,
 {{- end }}
+    "mex@mex": true
   },
-{{- if eq $machineRole "mbp2026" }}
   "extraKnownMarketplaces": {
+{{- if eq $machineRole "mbp2026" }}
     "membrane.private": {
       "source": {
         "source": "github",
@@ -132,11 +134,15 @@
         "source": "github",
         "repo": "membranehq/agent-skills"
       }
+    },
+{{- end }}
+    "mex": {
+      "source": {
+        "source": "github",
+        "repo": "evilmartians/martian-explainer"
+      }
     }
   },
-{{- else }}
-  "extraKnownMarketplaces": {},
-{{- end }}
   "feedbackSurveyRate": 0,
   "feedbackDrafts": "off",
   "effortLevel": "high",
