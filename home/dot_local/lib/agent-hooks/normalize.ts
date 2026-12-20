@@ -124,7 +124,13 @@ export function normalizeEvent(client: ClientId | string, raw: ToolEventValue, r
 
   if (!tool) return undefined;
 
-  return { client: profile.client, clientToolName: read.clientToolName, tool, ...read.payload };
+  const event: NormalizedEvent = { client: profile.client, clientToolName: read.clientToolName, tool, ...read.payload };
+
+  if (tool === "patch") {
+    event.patchPaths = Array.from(event.command.matchAll(/^\*\*\* (?:Add File|Update File|Move to): (.+)$/gm), (match) => match[1].trim());
+  }
+
+  return event;
 }
 
 type Writer = (toolName: string, payload: EventPayload, tool: ToolKind) => EncodedEvent;
@@ -197,6 +203,13 @@ export function encodeEvent(
   const writer = WRITERS[profile.client];
 
   const toolName = Object.keys(profile.tools).find((name) => profile.tools[name] === tool);
+
+  if (!toolName && (tool === "edit" || tool === "write") && profile.tools.apply_patch === "patch") {
+    const header = tool === "write" ? "Add File" : "Update File";
+    const command = `*** Begin Patch\n*** ${header}: ${payload.filePath ?? ""}\n*** End Patch`;
+
+    return writer("apply_patch", { ...emptyPayload(), command }, "patch");
+  }
 
   if (!toolName) return undefined;
 

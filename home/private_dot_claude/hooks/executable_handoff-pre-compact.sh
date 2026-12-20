@@ -53,7 +53,9 @@ CONTEXT_USAGE_LIBRARY="${CONTEXT_USAGE_LIBRARY:-${HOME:-}/.local/lib/context-usa
 # shellcheck source=home/dot_local/lib/context-usage.sh
 . "$CONTEXT_USAGE_LIBRARY" || exit 0
 
-HANDOFF_STORE="${HANDOFF_STORE_DIR:-${HOME:-}/.cache/claude-handoff}"
+client=claude
+if [ "${1:-}" = --codex ]; then client=codex; fi
+HANDOFF_STORE="${HANDOFF_STORE_DIR:-${HOME:-}/.cache/$client-handoff}"
 HANDOFF_LOG_FILE="${HANDOFF_LOG_FILE:-$HANDOFF_STORE/handoff.log}"
 
 handoff_file() {
@@ -277,7 +279,29 @@ transcript_facts() {
   }
 }
 
-facts_block=$(transcript_facts "$transcript_path") || exit 0
+if [ "$client" = codex ]; then
+  # Codex rollouts use event_msg records. A fork still has the conversation
+  # when the transcript is unavailable or the event format changes.
+  [[ "$session_id" =~ ^[a-fA-F0-9]{8}(-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$ ]] || exit 0
+  request=""
+  if [ -f "$transcript_path" ]; then
+    request=$(jq -Rrn '
+      reduce (inputs | fromjson? | select(.type == "event_msg") | .payload) as $p (null;
+        if $p.type == "item_completed" and $p.item.type == "UserMessage" then
+          [$p.item.content[]? | select(.type == "text") | .text] | join("")
+        elif $p.type == "user_message" then $p.message
+        else . end)
+      | select(type == "string" and length > 0)
+      | @json | split("<") | join("\\u003c")
+    ' < "$transcript_path" 2> /dev/null) || request=""
+  fi
+  facts_block="<transcript_facts>
+Last user request: ${request:-Read the last user request from the forked conversation.}
+Read file paths and commit details from the conversation.
+</transcript_facts>"
+else
+  facts_block=$(transcript_facts "$transcript_path") || exit 0
+fi
 
 transcript_bytes=""
 if [ -n "$transcript_path" ] && [ -r "$transcript_path" ]; then
@@ -289,7 +313,7 @@ fi
 # must leave no handoff at all rather than the previous compaction's.
 rm -f "$store" 2> /dev/null || true
 
-command -v claude > /dev/null 2>&1 || {
+command -v "$client" > /dev/null 2>&1 || {
   store_failure dependency
   exit 0
 }
@@ -306,22 +330,7 @@ $goal_block
 
 Your task: Extract ONLY the context from this session that the next agent needs to execute the goal above. Be ruthlessly selective—irrelevant context is worse than missing context.
 
-Before providing your handoff, analyze the conversation in <analysis> tags:
-
-1. Restate the goal in your own words
-2. Chronologically scan the session for information relevant to THIS GOAL:
-   - Decisions, patterns, or constraints that affect the goal
-   - Files modified or examined that relate to the goal
-   - Errors encountered and how they were resolved
-   - Current state of work that impacts the goal
-3. Explicitly list what you are EXCLUDING and why
-4. Verify: Does every item you're including directly serve the goal?
-
-<analysis>
-[Your systematic analysis here]
-</analysis>
-
-Then provide your handoff in this exact structure:
+Return only the handoff below. Use the existing conversation as evidence. Do not call tools or continue the work.
 
 <handoff>
 ## Goal
@@ -354,7 +363,7 @@ Constraints:
 - Include verbatim quotes for anything where paraphrasing risks drift
 - Copy file paths, commit hashes and subjects, and the last user request exactly from <transcript_facts>; do not paraphrase or infer replacements.
 - Fact values are JSON string literals; the character < is written as \\u003c. Decode each literal and copy its text exactly into the handoff without changing or paraphrasing it.
-- If the goal is unclear or disconnected from session context, say so explicitly in your analysis and provide best-effort handoff
+- If the goal is unclear or disconnected from session context, state that in Warnings and provide a best-effort handoff
 
 Do not:
 - Include context \"just in case\" it might be useful
@@ -380,27 +389,36 @@ case "$timeout_seconds" in
 esac
 [ "$timeout_seconds" -le 230 ] || timeout_seconds=230
 
-# The fork runs on the session's own model. Prompt caching is per model, so the
-# same model reads the forked prefix from cache: on Sonnet a 341k-token Opus
-# session took 94 seconds to read cold. The model must also hold the whole
-# pre-compaction context; Haiku's 200k window could not, and the fork compacted
-# itself instead of answering. Sonnet, the fallback, has a 1M window.
-# Escaped "model" keys inside message text never match this unescaped pattern.
-fork_model=""
-if [ -n "$transcript_path" ] && [ -r "$transcript_path" ]; then
-  fork_model=$(grep -o '"model":"claude-[A-Za-z0-9.-]*"' "$transcript_path" 2> /dev/null | tail -n 1 | cut -d '"' -f 4)
-fi
-[ -n "$fork_model" ] || fork_model=sonnet
+if [ "$client" = codex ]; then
+  model=$(printf '%s' "$input" | jq -r '.model // empty') || model=""
+  args=(exec --skip-git-repo-check --sandbox read-only --disable hooks --disable multi_agent
+    -c 'approval_policy="never"' -c 'model_reasoning_effort="low"')
+  if [ -n "$model" ]; then args+=(--model "$model"); fi
+  HANDOFF_FORK=1 codex "${args[@]}" fork --ephemeral "$session_id" - \
+    <<< "$prompt" > "$extracted" 2> /dev/null &
+else
+  # The fork runs on the session's own model. Prompt caching is per model, so the
+  # same model reads the forked prefix from cache: on Sonnet a 341k-token Opus
+  # session took 94 seconds to read cold. The model must also hold the whole
+  # pre-compaction context; Haiku's 200k window could not, and the fork compacted
+  # itself instead of answering. Sonnet, the fallback, has a 1M window.
+  # Escaped "model" keys inside message text never match this unescaped pattern.
+  fork_model=""
+  if [ -n "$transcript_path" ] && [ -r "$transcript_path" ]; then
+    fork_model=$(grep -o '"model":"claude-[A-Za-z0-9.-]*"' "$transcript_path" 2> /dev/null | tail -n 1 | cut -d '"' -f 4)
+  fi
+  [ -n "$fork_model" ] || fork_model=sonnet
 
-HANDOFF_FORK=1 claude --resume "$session_id" --fork-session \
-  --model "$fork_model" --effort low --print "$prompt" > "$extracted" 2> /dev/null < /dev/null &
-claude_pid=$!
+  HANDOFF_FORK=1 claude --resume "$session_id" --fork-session \
+    --model "$fork_model" --effort low --print "$prompt" > "$extracted" 2> /dev/null < /dev/null &
+fi
+fork_pid=$!
 started=$SECONDS
 timed_out=0
-while kill -0 "$claude_pid" 2> /dev/null; do
+while kill -0 "$fork_pid" 2> /dev/null; do
   if [ "$((SECONDS - started))" -ge "$timeout_seconds" ]; then
     timed_out=1
-    kill "$claude_pid" 2> /dev/null || true
+    kill "$fork_pid" 2> /dev/null || true
     break
   fi
   sleep 0.1
@@ -410,20 +428,20 @@ status=0
 if [ "$timed_out" -eq 1 ]; then
   # SIGTERM is cooperative. Do not let a process that ignores it outlive the
   # hook's 240-second Claude Code limit.
-  kill "$claude_pid" 2> /dev/null || true
+  kill "$fork_pid" 2> /dev/null || true
   grace_started=$SECONDS
-  while kill -0 "$claude_pid" 2> /dev/null; do
+  while kill -0 "$fork_pid" 2> /dev/null; do
     if [ "$((SECONDS - grace_started))" -ge 5 ]; then
-      kill -KILL "$claude_pid" 2> /dev/null || true
+      kill -KILL "$fork_pid" 2> /dev/null || true
       break
     fi
     sleep 0.1
   done
-  wait "$claude_pid" 2> /dev/null || true
+  wait "$fork_pid" 2> /dev/null || true
   store_failure timeout
   exit 0
 fi
-wait "$claude_pid" || status=$?
+wait "$fork_pid" || status=$?
 [ "$status" -eq 0 ] || {
   store_failure fork
   exit 0

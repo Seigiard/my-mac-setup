@@ -35,7 +35,7 @@ export type EncodedEvent =
   | { toolName: string; input: ToolArguments };
 
 /** Canonical tool kinds. Client-specific spellings are registry data. */
-export type ToolKind = "edit" | "write" | "bash" | "web-fetch";
+export type ToolKind = "edit" | "write" | "bash" | "web-fetch" | "patch";
 
 export type SetupState =
   | { status: "absent" }
@@ -73,6 +73,7 @@ export type NormalizedEvent = EventPayload & {
   client: ClientId;
   /** The spelling the client used, kept for adapter-side diagnostics. */
   clientToolName: string;
+  patchPaths?: string[];
   tool: ToolKind;
   setup?: SetupState;
   /** Shell binary the adapter observed for this tool call, when known. */

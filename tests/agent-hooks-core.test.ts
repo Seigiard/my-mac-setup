@@ -1876,13 +1876,17 @@ describe("context-only policy applicability (KTD8)", () => {
     expect(unobserved).toEqual(CONTEXT_ONLY_POLICIES);
   });
 
-  test("only the setup hint also applies to Codex", () => {
+  test("all three hints also apply to Codex", () => {
     // #given the shipped registry
     // #when applicability is derived for each context-only policy
     const derived = CONTEXT_ONLY_POLICIES.map((name) => core.applicableClients(core.CORE_REGISTRY, policyByName(name)));
 
     // #then each profile needs both the tool and the context outcome
-    expect(derived).toEqual([["claude"], ["claude"], ["claude", "codex"]]);
+    expect(derived).toEqual([
+      ["claude", "codex"],
+      ["claude", "codex"],
+      ["claude", "codex"],
+    ]);
   });
 
   test("a profile that has the tool but not the outcome never runs it", () => {
