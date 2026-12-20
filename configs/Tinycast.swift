@@ -85,3 +85,5 @@ if let index = commands.firstIndex(where: { $0["name"] as? String == "Generate p
 
 defaults.set(try JSONSerialization.data(withJSONObject: commands), forKey: "customCommands")
 defaults.set(aliases, forKey: "launcherAliases")
+defaults.set(true, forKey: "customCommandsEnabled")
+defaults.set(true, forKey: "customCommandsShowInLauncher")
