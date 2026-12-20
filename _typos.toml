@@ -19,6 +19,8 @@ extend-exclude = [
 
 [default]
 extend-ignore-re = [
+  # Helium's macOS bundle identifier.
+  '\bnet\.imput\.helium\b',
   # SSH key fingerprints and abbreviated commit hashes are random letters.
   "SHA256:[A-Za-z0-9+/]{43}",
   "`[0-9a-f]{7,40}`",

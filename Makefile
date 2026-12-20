@@ -6,6 +6,8 @@ help:
 	@echo "Chezmoi Dotfiles - Available commands:"
 	@echo ""
 	@echo "  make test-python      Run general Python contract tests"
+	@echo "  make backup-tinycast  Copy Tinycast settings into this checkout on macOS"
+	@echo "  make restore-tinycast  Install Tinycast commands after chezmoi apply on macOS"
 	@echo "  make test-ubuntu      Run tests in Ubuntu Docker container"
 	@echo "  make test-ubuntu-herdr  Run Ubuntu Docker tests through the checkout herdr-run"
 	@echo "  make test-suite       Run the post-apply suite in parallel (host-safe files)"
@@ -44,6 +46,19 @@ help:
 	@echo "  make shell-ubuntu     Open interactive shell in Ubuntu container"
 	@echo "  make build-docker     Build Docker image without running tests"
 	@echo "  make clean            Remove Docker containers and images"
+
+.PHONY: backup-tinycast restore-tinycast
+backup-tinycast:
+	@test "$$(uname -s)" = Darwin
+	@defaults read com.abueammar.tinycast settingsFileEnabled | grep -qx 1 || { echo 'Enable Sync settings file in Tinycast first.'; exit 1; }
+	chezmoi --source "$(CURDIR)/home" re-add "$$HOME/.config/tinycast/settings.json"
+
+restore-tinycast:
+	@test "$$(uname -s)" = Darwin
+	@if pgrep -x Tinycast >/dev/null; then echo 'Quit Tinycast first.'; exit 1; fi
+	@cmp -s home/private_dot_config/tinycast/settings.json "$$HOME/.config/tinycast/settings.json" || { echo 'Review local settings and run chezmoi apply first.'; exit 1; }
+	GOBIN="$$HOME/Library/Application Support/com.abueammar.tinycast/bin" mise exec go@1.25.5 -- go install go.1password.io/spg/cmd/opgen@v0.1.0
+	swift configs/Tinycast.swift
 
 test-python:
 	python3 -m unittest discover -s tests -p 'test_*.py'

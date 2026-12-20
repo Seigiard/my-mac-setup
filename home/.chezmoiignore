@@ -60,6 +60,8 @@ Library/**
 .config/karabiner
 .config/karabiner/**
 .config/karabiner.edn
+.config/tinycast
+.config/tinycast/**
 .config/zed
 .config/zed/**
 .config/herdr-app

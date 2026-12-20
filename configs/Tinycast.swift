@@ -1,8 +1,6 @@
 import AppKit
 
-// With Tinycast closed, run from the repository root:
-// GOBIN="$HOME/Library/Application Support/com.abueammar.tinycast/bin" mise exec go@1.25.5 -- go install go.1password.io/spg/cmd/opgen@v0.1.0
-// swift configs/Tinycast.swift
+// After chezmoi apply, quit Tinycast and run make restore-tinycast.
 
 let domain = "com.abueammar.tinycast"
 guard NSRunningApplication.runningApplications(withBundleIdentifier: domain).isEmpty else {
@@ -120,3 +118,4 @@ defaults.set(try JSONSerialization.data(withJSONObject: commands), forKey: "cust
 defaults.set(aliases, forKey: "launcherAliases")
 defaults.set(true, forKey: "customCommandsEnabled")
 defaults.set(true, forKey: "customCommandsShowInLauncher")
+defaults.set(true, forKey: "settingsFileEnabled")
