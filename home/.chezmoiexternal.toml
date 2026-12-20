@@ -8,7 +8,7 @@
 # parent would delete their managed children out from under them.
 [".oh-my-zsh"]
     type = "archive"
-    url = "https://github.com/ohmyzsh/ohmyzsh/archive/c87fd60c1f296ba825432342cb9401d072ccff5d.tar.gz"
+    url = "https://github.com/ohmyzsh/ohmyzsh/archive/00c141115932577ef6b619e18e9238bf3ffdb283.tar.gz"
     exact = false
     stripComponents = 1
 
@@ -53,24 +53,24 @@
 {{- if eq .chezmoi.os "darwin" -}}
   {{- if eq .chezmoi.arch "arm64" -}}
     {{- $fffMcpTarget = "aarch64-apple-darwin" -}}
-    {{- $fffMcpSha256 = "92abf7f7b9d3621223c6860ae47e205e350a66ac2737bc21eb17468ebc17dc15" -}}
+    {{- $fffMcpSha256 = "a4516eed7c82bcfef6e72b59f63d67d09e2c8e07d010d06897962a709b76ed7a" -}}
   {{- else -}}
     {{- $fffMcpTarget = "x86_64-apple-darwin" -}}
-    {{- $fffMcpSha256 = "e36857e172325784152532f2d75ba7816686ecb26d49b80637f0200da3ce7a0c" -}}
+    {{- $fffMcpSha256 = "f23fad62d65c85b0f9a970e619ef4b5e66da325cc73908927b429709c77cf64d" -}}
   {{- end -}}
 {{- else -}}
   {{- if eq .chezmoi.arch "arm64" -}}
     {{- $fffMcpTarget = "aarch64-unknown-linux-musl" -}}
-    {{- $fffMcpSha256 = "7a5811b55eceb201801cb0dcf876f723fd01bdd752f2191b7912d2ca93b0328d" -}}
+    {{- $fffMcpSha256 = "b2038fda333f39bd1c57825a39b47c1356d589cdbaa6f59d03e2dcdcfe7c94ba" -}}
   {{- else -}}
     {{- $fffMcpTarget = "x86_64-unknown-linux-musl" -}}
-    {{- $fffMcpSha256 = "54df18d99b7e6b5f0894d2d6584fff9d3bdf744f0ea02f625c9926db51f49cba" -}}
+    {{- $fffMcpSha256 = "2ef46d026f1235191fd9ffddbac1394f7689e4bc35a24c99cb79da500e375b98" -}}
   {{- end -}}
 {{- end }}
 [".local/bin/fff-mcp"]
     type = "file"
     executable = true
-    url = "https://github.com/dmtrKovalenko/fff/releases/download/v0.12.0/fff-mcp-{{ $fffMcpTarget }}"
+    url = "https://github.com/dmtrKovalenko/fff/releases/download/v0.12.1/fff-mcp-{{ $fffMcpTarget }}"
     checksum.sha256 = "{{ $fffMcpSha256 }}"
 
 # Worktree setup package pinned to a reviewed commit; update this ref by hand.
@@ -85,7 +85,7 @@
 # Herdr remote-open mod, pinned to a reviewed commit; reread its code before updating (ADR-0009).
 [".config/herdr-app/mods/remote-open"]
     type = "archive"
-    url = "https://github.com/jeffarese/herdr-remote-open/archive/41a3a1566f680b193729fe9d78ea7f7ac781eba7.tar.gz"
+    url = "https://github.com/jeffarese/herdr-remote-open/archive/af46d372bf7998a057855e36b705748f6a0950a2.tar.gz"
     exact = true
     stripComponents = 3
     include = ["*/mods/remote-open/**"]
