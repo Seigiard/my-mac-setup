@@ -15,11 +15,13 @@ Report: <run-dir>/<role>-<n>.report.md; write it by the atomic-write rule and fo
 Work in <checkout> on branch <branch>. Calibration state: <calibration_sha>   <- calibrate only
 ```
 
-Every child runs on OpenCode, its tier mapped through the OpenCode column of `~/.claude/shared/model-tiers.md`. Choose the launch mode in this order:
+Every child runs on OpenCode, its tier mapped through the OpenCode column of `~/.claude/shared/model-tiers.md`. Keep each attempt in the ticket checkout so the child sees the current lock and working tree.
 
-1. `HC_TERMINAL_ID` is set: hc mode. Run `hc-run --cwd <checkout> implementer-<tier> "$(cat <prompt>)"`, with `+` spelled `-plus`; the test writer uses the same read-write opencode role and its prompt carries the role. Record the printed `<address>`. In the same turn, arm the wake: `hc wait --json --timeout S <address>` in the background launch form of `~/.claude/shared/long-running-work.md`, with S twice the estimate you stated. A child that goes idle without a report sends you nothing, so that exit is the one wake you can count on. Parent duties and the cleanup guard are in `~/.claude/shared/hc-agent-contract.md`.
+In T3 Code, follow **Child agents** in `~/.claude/shared/long-running-work.md`. Delegate to OpenCode with shared isolation from the ticket checkout. Pass the prompt contents, model and variant. Record the task ID with the attempt. Collect the terminal result and check the report and diff before judging the attempt. For a failed task, use **When a child fails** in `tdd/SKILL.md`.
 
-   If `hc-run` exits 3, the child has not started and the printed address is a recovery handle: use the printed diagnostic, then follow the `hc` skill's exit-3 rule before any send. Preserve working and blocked children; defer permission decisions to the person.
+Outside T3 Code, choose the first available launch mode:
+
+1. In an hc terminal, use **Ticket children** in `~/.claude/shared/hc-agent-contract.md`.
 2. `opencode` is on `PATH`: headless mode. Run the following in the background launch form of `~/.claude/shared/long-running-work.md`, which also owns its supervision. The stdin redirect prevents `opencode run` from waiting for EOF.
 
    ```bash
@@ -32,4 +34,4 @@ Every child runs on OpenCode, its tier mapped through the OpenCode column of `~/
    Keep the process exit status and the JSONL events separate; an `error` event or a log without a final answer is incomplete work.
 3. Otherwise no child can start. Stop.
 
-**Resuming a child** for missing work keeps its session, tier, and attempt number. In headless mode: the same subshell command with `--session <id>` added and `'<the missing work>'` as the prompt, appending to `<run-dir>/<role>-<n>-resume.jsonl`, where the id is the `sessionID` in the attempt's JSONL log. In hc mode: `hc send <address> '<the missing work>'`; its session stays in its terminal.
+**Resuming a child** for missing work keeps its session, tier, and attempt number. In T3 Code, resume only through a continuation the host offers for that task. If the session ended without a continuation, record the missing report in Verdicts and follow the diagnosis rules for a fresh attempt. In headless mode: the same subshell command with `--session <id>` added and `'<the missing work>'` as the prompt, appending to `<run-dir>/<role>-<n>-resume.jsonl`, where the id is the `sessionID` in the attempt's JSONL log. For hc, follow **Ticket children** in the contract above.

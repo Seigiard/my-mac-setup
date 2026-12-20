@@ -8,14 +8,16 @@ Reached from the long-running-process block in `~/.claude/CLAUDE.md`.
 
 Apply the launch form below to any command whose duration you cannot bound under the tool's timeout. Apply the contract when the process runs for more than a few minutes, or cannot be restarted safely, and nothing but you watches it. If the tool already supervises itself — it reports progress, detects stalls, and returns a terminal status you can read — rely on that and skip the rest of this file.
 
-A child agent that outlives your turn falls under the contract. Its promise to report is not a wake mechanism: a child that stops without sending the report leaves you asleep. Before the turn ends, arm a background wait on the child, such as `hc wait --json --timeout <s> <address>` in the background form below.
+## Child agents
+
+Use the host's delegation rules. Keep the child handle and a way to receive completion even if the child stops without a report. Before ending the turn, confirm that a completion notification or a background wait will wake you. If neither exists, stay with the child until it settles.
+
+In T3 Code, use the native agent tool for a foreground child on the same provider with supported settings. Use `delegate_task` for background work, another provider, requested settings that require it, or a separate checkout. Check `orchestrator_capabilities` before the first delegation and use the advertised model and option IDs. Report unavailable requirements to the caller. Keep the task ID and follow the returned `next` instruction. Use `task_cancel` for a delegate you replace. For a PR waiting on checks or reviews, use T3's PR watcher.
 
 ## Launch form
 
-Pick the launch form from where the result goes; when both apply, evidence wins:
-
-- **Result read in this session** (a test suite, a build, a one-off script): launch it in the background with the client's own shell and let the completion notification wake you. In Claude Code that is the Bash tool's `run_in_background`; in OpenCode it is `shell` with `background: true`. A foreground call with a timeout is for a command you have seen finish inside that timeout.
-- **Result that is evidence**, read later or by someone else, or a workload that must outlive this session: launch `herdr-run <label> --wait -- <command>` in the background form above, with a label unique to this checkout, and read the result with `herdr-run verdict <label>`. Its verdict persists under `~/.cache/herdr-run`, and while `--wait` watches, an idle log prints the process tree.
+- **Result needed in this session.** Use the client's background shell with completion notification. In a shell that returns a session ID, retain it and collect output through exit. In Claude Code use Bash with `run_in_background`. In OpenCode use `shell` with `background: true`. Reserve foreground calls with a timeout for commands known to finish within it.
+- **Evidence needed later or work that must outlive the session.** Use a runner that persists the log and exit status under a unique checkout and run identifier. Verify both are readable after detaching. The local `herdr-run <label> --wait -- <command>` works in a background shell even outside Herdr. Retrieve its result with `herdr-run verdict <label>`. If no runner can retain the result, keep the session attached and report that limitation before handing off.
 
 A tool timeout that ends a run is a launch-form error, not a verdict. Identify the previous run's state and its surviving children first (rule 6): recover a finished result, keep supervising work that is still useful, and relaunch only a command whose replay is safe, in a background form above, with its leftovers stopped, such as a dev server still holding its port.
 
