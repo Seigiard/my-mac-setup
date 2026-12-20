@@ -379,6 +379,15 @@ PY
   run_remove "${excluded[@]}" || remove_status=$?
   EXCLUSION_RECOVERY_REQUIRED=1
   for skill in "${excluded[@]}"; do
+    if [ -n "$snapshot_root" ] && [ -d "$snapshot_root/.manual/$skill" ]; then
+      local adapter="$HOME/.claude/skills/$skill" pi_link="$HOME/.pi/agent/skills/$skill"
+      if ! rm -rf "$adapter" || ! cp -pR "$snapshot_root/.manual/$skill" "$adapter" ||
+        ! ln -sfn "$adapter" "$pi_link"; then
+        fail "could not restore manual workflow: $skill; recovery copy: $snapshot_root/.manual/$skill"
+        return 1
+      fi
+      continue
+    fi
     [ -n "$snapshot_root" ] && [ -d "$snapshot_root/$skill" ] || continue
     if ! rm -rf "${CANONICAL_ROOT:?}/$skill" ||
       ! cp -pR "$snapshot_root/$skill" "$CANONICAL_ROOT/$skill"; then
@@ -487,7 +496,15 @@ repository_owns() {
 
 snapshot_repository_trees() {
   local name
-  mkdir -p "$1/.claude-skills" || return 1
+  mkdir -p "$1/.claude-skills" "$1/.manual" || return 1
+  # Manual workflows live in Claude with a Pi link and have no canonical tree.
+  local adapter
+  for adapter in "$HOME"/.claude/skills/*; do
+    [ -d "$adapter" ] && [ ! -L "$adapter" ] || continue
+    name="${adapter##*/}"
+    [ "$(readlink "$HOME/.pi/agent/skills/$name")" = "$adapter" ] || continue
+    cp -pR "$adapter" "$1/.manual/$name" || return 1
+  done
   for name in "${REPOSITORY_OWNED_NAMES[@]:-}"; do
     [ ! -d "$CANONICAL_ROOT/$name" ] || cp -pR "$CANONICAL_ROOT/$name" "$1/$name" || return 1
     [ ! -e "$1/.claude-skills/$name" ] && [ ! -L "$1/.claude-skills/$name" ] || continue

@@ -272,7 +272,7 @@ function test_smoke_021_explicit_only_workflow_keeps_manual_invocation_b() {
   _bats_test_init 21 'explicit-only workflow keeps manual invocation boundaries'
   local workflow claude_skill pi_skill opencode_command opencode_skill
 
-  for workflow in better; do
+  for workflow in better wait-what; do
     claude_skill="$HOME/.claude/skills/$workflow/SKILL.md"
     pi_skill="$HOME/.pi/agent/skills/$workflow"
     opencode_command="$HOME/.config/opencode/commands/$workflow.md"

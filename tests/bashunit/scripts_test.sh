@@ -1281,6 +1281,10 @@ case "$3" in
       mkdir -p "$HOME/.agents/skills/stable" "$HOME/.agents/skills/draft"
       printf '%s\n' stable > "$HOME/.agents/skills/stable/SKILL.md"
       printf '%s\n' draft > "$HOME/.agents/skills/draft/SKILL.md"
+      if [ -e "$TMPDIR/manual-workflow" ]; then
+        rm -rf "$HOME/.claude/skills/draft" "$HOME/.pi/agent/skills/draft"
+        ln -s ../../../.agents/skills/draft "$HOME/.pi/agent/skills/draft"
+      fi
     fi
     python3 - "$XDG_STATE_HOME/skills/.skill-lock.json" "$source" <<'PY'
 import json, os, sys
@@ -2245,6 +2249,38 @@ PY
   assert_file_contains "$BATS_TEST_TMPDIR/tmp/npx.log" '<add><example/upstream-skills><--skill><\*><--global>'
   assert_file_contains "$BATS_TEST_TMPDIR/tmp/npx.log" '<remove><--global><draft><--yes>$'
   skills_exclusion_recovery_case sync "$stub"
+}
+
+function test_scripts_3078_skills_sync_preserves_manual_workflow() {
+  _bats_test_init 3078 'skills sync keeps a manual workflow callable after excluding its upstream copy'
+  local stub manifest lock canonical
+  stub="$(skills_exclusion_stub_npx)"
+  manifest="$BATS_TEST_TMPDIR/manifest"
+  lock="$BATS_TEST_TMPDIR/state/skills/.skill-lock.json"
+  canonical="$BATS_TEST_TMPDIR/home/.agents/skills"
+  mkdir -p "$(dirname "$lock")" "$BATS_TEST_TMPDIR/config/agent-skills" "$BATS_TEST_TMPDIR/home/.pi/agent/skills" "$BATS_TEST_TMPDIR/tmp"
+  : > "$BATS_TEST_TMPDIR/config/agent-skills/repository-owned"
+  printf '%s\n' 'example/upstream-skills * !*/in-progress/*' > "$manifest"
+  printf '%s\n' '{"version":3,"skills":{}}' > "$lock"
+
+  # #given a manual workflow shares its name with the excluded upstream skill
+  local manual="$BATS_TEST_TMPDIR/home/.claude/skills/draft"
+  mkdir -p "$manual"
+  printf '%s\n' local > "$manual/SKILL.md"
+  ln -s "$manual" "$BATS_TEST_TMPDIR/home/.pi/agent/skills/draft"
+  touch "$BATS_TEST_TMPDIR/tmp/manual-workflow"
+
+  # #when
+  run env PATH="$stub:/usr/bin:/bin" HOME="$BATS_TEST_TMPDIR/home" TMPDIR="$BATS_TEST_TMPDIR/tmp" \
+    XDG_CONFIG_HOME="$BATS_TEST_TMPDIR/config" XDG_STATE_HOME="$BATS_TEST_TMPDIR/state" \
+    SKILLS_MANIFEST="$manifest" bash "$SKILLS_WRAPPER" sync
+  assert_success
+
+  # #then
+  run cat "$BATS_TEST_TMPDIR/home/.pi/agent/skills/draft/SKILL.md"
+  assert_success
+  assert_output local
+  assert_dir_not_exists "$canonical/draft"
 }
 
 function test_scripts_3071_skills_add_persists_and_applies_wildcard_path_exclusions() {

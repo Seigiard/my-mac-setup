@@ -39,6 +39,10 @@ After fixes, `code-review` selects `final` for contained changes and the startin
 profile for new review surface. It announces the choice without asking again and
 preserves an explicit user-selected profile. A final pass does not claim minor coverage.
 
+`wait-what` is a local, manual rewrite of [Matt Pocock's skill](https://github.com/mattpocock/skills/tree/main/skills/productivity/wait-what).
+It restates the last reply briefly and uses the user's wording when the project
+has no relevant glossary entry. The manifest excludes the upstream copy.
+
 `better` is explicit-only: Claude Code and Pi receive a manual skill adapter,
 while OpenCode receives a command adapter only. It rewrites a prompt with the
 "Depth" prompt from Felix Rieseberg's
