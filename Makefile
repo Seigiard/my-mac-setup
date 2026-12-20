@@ -6,6 +6,7 @@ help:
 	@echo "Chezmoi Dotfiles - Available commands:"
 	@echo ""
 	@echo "  make test-python      Run general Python contract tests"
+	@echo "  make restore-tinycast  Repair Tinycast commands on macOS"
 	@echo "  make test-ubuntu      Run tests in Ubuntu Docker container"
 	@echo "  make test-ubuntu-herdr  Run Ubuntu Docker tests through the checkout herdr-run"
 	@echo "  make test-suite       Run the post-apply suite in parallel (host-safe files)"
@@ -44,6 +45,12 @@ help:
 	@echo "  make shell-ubuntu     Open interactive shell in Ubuntu container"
 	@echo "  make build-docker     Build Docker image without running tests"
 	@echo "  make clean            Remove Docker containers and images"
+
+.PHONY: restore-tinycast
+restore-tinycast:
+	@test "$$(uname -s)" = Darwin
+	@cmp -s home/private_dot_config/tinycast/settings.json "$$HOME/.config/tinycast/settings.json" || { echo 'Review local settings and run chezmoi apply first.'; exit 1; }
+	source_dir="$(CURDIR)/home" bash home/.chezmoitemplates/tinycast/restore.sh
 
 test-python:
 	python3 -m unittest discover -s tests -p 'test_*.py'

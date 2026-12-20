@@ -1,0 +1,25 @@
+#!/bin/bash
+# {{ include ".chezmoitemplates/lid-wake/main.swift" | sha256sum }}
+# {{ include ".chezmoitemplates/lid-wake/WakeTrigger.swift" | sha256sum }}
+# {{ include "private_Library/LaunchAgents/com.andrew.lid-wake.plist.tmpl" | sha256sum }}
+set -euo pipefail
+
+if [[ "${MMS_DISPOSABLE_HOME:-}" == 1 ]]; then
+  exit 0
+fi
+
+src="{{ .chezmoi.sourceDir }}/.chezmoitemplates/lid-wake"
+mkdir -p "$HOME/.local/bin"
+tmp=$(mktemp -d "$HOME/.local/bin/lid-wake.XXXXXXXX")
+trap 'rm -rf "$tmp"' EXIT
+/usr/bin/swiftc -O "$src/main.swift" "$src/WakeTrigger.swift" -o "$tmp/lid-wake"
+mv -f "$tmp/lid-wake" "$HOME/.local/bin/lid-wake"
+
+domain="gui/$(id -u)"
+label=com.andrew.lid-wake
+if launchctl print "$domain" >/dev/null 2>&1; then
+  if launchctl print "$domain/$label" >/dev/null 2>&1; then
+    launchctl bootout "$domain/$label"
+  fi
+  launchctl bootstrap "$domain" "$HOME/Library/LaunchAgents/$label.plist"
+fi

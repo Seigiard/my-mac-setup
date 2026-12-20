@@ -60,6 +60,8 @@ Library/**
 .config/karabiner
 .config/karabiner/**
 .config/karabiner.edn
+.config/tinycast
+.config/tinycast/**
 .config/zed
 .config/zed/**
 .config/herdr-app
@@ -68,6 +70,11 @@ Library/**
 .chezmoiscripts/darwin/**
 # Tailscale CLI wrapper requires the macOS app.
 .local/bin/tailscale
+{{ end }}
+
+{{ if ne $machineRole "mbp2026" }}
+Library/LaunchAgents/com.andrew.lid-wake.plist
+.chezmoiscripts/darwin/lid-wake.sh
 {{ end }}
 
 # Python bytecode caches. Running a managed .py script can drop a __pycache__
@@ -90,4 +97,9 @@ Library/**
 {{ if ne .chezmoi.os "linux" }}
 .chezmoiscripts/linux
 .chezmoiscripts/linux/**
+{{ end }}
+
+# Only an interactive apply can offer to save local settings. Keep the prompt out of diffs.
+{{ if or (not (has .chezmoi.command (list "apply" "update"))) .chezmoi.flags.noTTY .chezmoi.flags.force .chezmoi.flags.dryRun }}
+.chezmoiscripts/darwin/tinycast-backup.sh
 {{ end }}
