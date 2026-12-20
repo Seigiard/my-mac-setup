@@ -414,7 +414,7 @@ describe("applicability derivation", () => {
     expect(decisions[1].verdict).toBe("allow");
     expect(decisions[2].verdict).toBe("allow");
     expect(invocations["fixture-context-hint"]).toBe(1);
-    expect(core.applicableClients(registry, policy)).toEqual(["claude"]);
+    expect(core.applicableClients(registry, policy)).toEqual(["claude", "codex"]);
   });
 
   test("the fff grep policy is applicable through every shipped profile", () => {
@@ -472,12 +472,12 @@ describe("cross-client parity (KTD8)", () => {
     // is a filter, so a policy that lost a client -- or a registry that lost a
     // policy -- drops silently out of the loop and every assertion in it.
     expect(compared).toEqual([
-      "fixture-reserved-guard: claude/opencode/pi",
+      "fixture-reserved-guard: claude/opencode/pi/codex",
       "fixture-content-guard: claude/opencode/pi",
-      "zsh-reserved-name-guard: claude/opencode/pi",
+      "zsh-reserved-name-guard: claude/opencode/pi/codex",
       "fff-grep-guard: claude/opencode/pi",
-      "protected-paths-guard: claude/opencode/pi",
-      "worktree-setup-guard: claude/opencode/pi",
+      "protected-paths-guard: claude/opencode/pi/codex",
+      "worktree-setup-guard: claude/opencode/pi/codex",
     ]);
   });
 });
@@ -541,28 +541,32 @@ describe("reason contract (R9)", () => {
       "fixture-reserved-guard@claude: block prefixed=true alternative=true",
       "fixture-reserved-guard@opencode: block prefixed=true alternative=true",
       "fixture-reserved-guard@pi: block prefixed=true alternative=true",
+      "fixture-reserved-guard@codex: block prefixed=true alternative=true",
       "fixture-content-guard@claude: block prefixed=true alternative=true",
       "fixture-content-guard@opencode: block prefixed=true alternative=true",
       "fixture-content-guard@pi: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@claude: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@opencode: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@pi: block prefixed=true alternative=true",
+      "zsh-reserved-name-guard@codex: block prefixed=true alternative=true",
       "fff-grep-guard@claude: block prefixed=true alternative=true",
       "fff-grep-guard@opencode: block prefixed=true alternative=true",
       "fff-grep-guard@pi: block prefixed=true alternative=true",
       "protected-paths-guard@claude: block prefixed=true alternative=true",
       "protected-paths-guard@opencode: block prefixed=true alternative=true",
       "protected-paths-guard@pi: block prefixed=true alternative=true",
+      "protected-paths-guard@codex: block prefixed=true alternative=true",
       "worktree-setup-guard@claude: block prefixed=true alternative=true",
       "worktree-setup-guard@opencode: block prefixed=true alternative=true",
       "worktree-setup-guard@pi: block prefixed=true alternative=true",
+      "worktree-setup-guard@codex: block prefixed=true alternative=true",
     ]);
   });
 });
 
 // --- scenario 8: layering (KTD1) --------------------------------------------
 
-const CLIENT_NAME_PATTERN = /\b(claude|opencode|pi)\b/i;
+const CLIENT_NAME_PATTERN = /\b(claude|opencode|pi|codex)\b/i;
 
 function policyModules(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -629,6 +633,7 @@ describe("selfcheck canary", () => {
       "fixture-reserved-guard@claude: true blocked",
       "fixture-reserved-guard@opencode: true blocked",
       "fixture-reserved-guard@pi: true blocked",
+      "fixture-reserved-guard@codex: true blocked",
       "fixture-dead-route@claude: false expected block, got allow",
       "fixture-dead-route@opencode: false expected block, got allow",
       "fixture-dead-route@pi: false expected block, got allow",
@@ -657,6 +662,7 @@ describe("selfcheck canary", () => {
         "fixture-reserved-guard@claude: true blocked",
         "fixture-reserved-guard@opencode: true blocked",
         "fixture-reserved-guard@pi: true blocked",
+        "fixture-reserved-guard@codex: true blocked",
       ]);
     } finally {
       if (previous === undefined) delete process.env.AGENT_HOOKS_DISABLE;
