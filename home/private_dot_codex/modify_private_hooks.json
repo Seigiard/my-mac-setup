@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+codex_hook="bun \"\$HOME/.local/lib/agent-hooks/codex.ts\""
+jq -s --arg command "$codex_hook" '
+  (if length == 0 then {} elif length == 1 then .[0] else error("expected one JSON document") end)
+  | .hooks = ((.hooks // {}) | .)
+  | .hooks.PreToolUse = (
+      (.hooks.PreToolUse // [])
+      | if any(.[]; (.matcher // "") == "^Bash$") then
+          map(if (.matcher // "") == "^Bash$" then
+            .hooks = ((.hooks // []) | map(select(.command != $command)) + [{"type":"command","command":$command}])
+          else . end)
+        else . + [{"matcher":"^Bash$","hooks":[{"type":"command","command":$command}]}]
+        end
+    )
+' 

@@ -102,6 +102,7 @@ const READERS: Record<ClientId, (raw: ParsedEvent) => RawRead> = {
   claude: readClaude,
   opencode: readOpencode,
   pi: readPi,
+  codex: readClaude,
 };
 
 /**
@@ -176,6 +177,7 @@ const WRITERS: Record<ClientId, Writer> = {
 
     return { toolName, input };
   },
+  codex: (toolName, payload) => ({ tool_name: toolName, tool_input: commonArguments(payload) }),
 };
 
 function commonArguments(payload: EventPayload): ToolArguments {

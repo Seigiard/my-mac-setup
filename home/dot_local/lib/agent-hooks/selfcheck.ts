@@ -23,9 +23,9 @@ export const CORE_DIR = dirname(fileURLToPath(import.meta.url));
 
 export const DEFAULT_STATE_DIR = join(homedir(), ".local", "state", "agent-hooks");
 
-// Claude runs the core as a fresh subprocess per tool call, so it has no loaded
-// identity to skew and writes no marker.
-export const MARKERLESS_CLIENTS: ClientId[] = ["claude"];
+// Claude and Codex run the core as fresh subprocesses per tool call, so they
+// have no loaded identity to skew and write no marker.
+export const MARKERLESS_CLIENTS: ClientId[] = ["claude", "codex"];
 
 function sourceFiles(dir: string): string[] {
   const found: string[] = [];

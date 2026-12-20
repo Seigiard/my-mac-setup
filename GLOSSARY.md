@@ -90,7 +90,7 @@ The rule that TUI theme files managed by this repo (Claude Code, opencode, pi) r
 ## Agent platform
 
 ### Hooks core
-The shared dispatch layer for agent-client hook policies. A policy is written once in the core and declared applicable per client and tool in a static registry; per-client adapters (Claude Code hook, OpenCode plugin, Pi extension) perform transport only — event normalization in, decision translation out. Decisions are `allow`, `block(reason)` with a `<policy-name>:` prefix, or `context(text)` (Claude-only). Every failure path fails open.
+The shared dispatch layer for agent-client hook policies. A policy is written once in the core and declared applicable per client and tool in a static registry; per-client adapters (Claude Code hook, Codex hook, OpenCode plugin, Pi extension) perform transport only — event normalization in, decision translation out. Decisions are `allow`, `block(reason)` with a `<policy-name>:` prefix, or `context(text)` (Claude Code and Codex). Every failure path fails open. After installation, review and trust the repository-owned Codex command in `/hooks`, then restart Codex to load it.
 
 ### Focused handoff
 A handoff built relative to the goal the next session must finish, rather than a summary of the session that produced it. It is extracted before compaction destroys the thread, by a separate cheap model that reads the full pre-compact session and keeps only what serves that goal — so decisions, rejected approaches, and verification state survive in proportion to their usefulness ahead, not their volume behind.

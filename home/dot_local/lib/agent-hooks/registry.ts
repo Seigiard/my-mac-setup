@@ -45,6 +45,11 @@ export const CLIENT_PROFILES: ClientProfile[] = [
     },
     outcomes: ["block"],
   },
+  {
+    client: "codex",
+    tools: { Bash: "bash" },
+    outcomes: ["block", "context"],
+  },
 ];
 
 export function createRegistry(overrides: Partial<Registry> = {}): Registry {
