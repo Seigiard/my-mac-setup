@@ -110,8 +110,8 @@ export type ClientProfile = {
   /** Client tool spelling -> canonical kind. Casing is per client. */
   tools: Record<string, ToolKind>;
   outcomes: OutcomeKind[];
-  /** Its shell runs agent-rm in place of rm (dot_zshenv.tmpl). */
-  proxiesRm?: boolean;
+  /** Codex needs a positive zsh observation. Claude defaults to zsh when unreported. */
+  proxiesRm?: "zsh" | "zsh-default";
 };
 
 export type Registry = {

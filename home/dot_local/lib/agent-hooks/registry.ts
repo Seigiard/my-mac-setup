@@ -23,7 +23,7 @@ export const CLIENT_PROFILES: ClientProfile[] = [
       WebFetch: "web-fetch",
     },
     outcomes: ["block", "context"],
-    proxiesRm: true,
+    proxiesRm: "zsh-default",
   },
   {
     client: "opencode",
@@ -46,6 +46,7 @@ export const CLIENT_PROFILES: ClientProfile[] = [
   },
   {
     client: "codex",
+    proxiesRm: "zsh",
     tools: { Bash: "bash" },
     outcomes: ["block", "context"],
   },

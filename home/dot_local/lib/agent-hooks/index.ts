@@ -102,7 +102,9 @@ export function dispatchTraced(client: ClientId | string, rawEvent: ToolEventVal
     if (options.cwd !== undefined) event.cwd = options.cwd;
 
     // The proxy is a zsh function.
-    if (profile.proxiesRm && !options.shell?.endsWith("bash")) event.proxiesRm = true;
+    if (profile.proxiesRm === "zsh-default" && !options.shell?.endsWith("bash")) event.proxiesRm = true;
+
+    if (profile.proxiesRm === "zsh" && (options.shell === "zsh" || options.shell?.endsWith("/zsh"))) event.proxiesRm = true;
 
     const disabled = disabledPolicyNames(env);
 
