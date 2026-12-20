@@ -135,9 +135,16 @@ Use the narrowest posture that can still write the report outside the checkout. 
 the same keys, so the same projection applies. The follow-up profile policy does not apply to
 prose rounds; the repeat and stop rules do.
 
-## 3. Check styles
+## 3. Check browser behavior and styles
 
-Skip this step when the scope adds or changes no styling. Styling means CSS, Tailwind
+For changes to markup, styles, or browser logic, use `modern-web-guidance` to check the
+affected feature against the project's browser targets. Report a missing fallback
+with the affected browser and the behavior that breaks. A newer API alone is
+no reason to request a rewrite. If guidance is unavailable, state the gap and continue.
+
+### Styles
+
+Skip this subsection when the scope adds or changes no styling. Styling means CSS, Tailwind
 classes, StyleX, CSS-in-JS, and inline styles, in any file type. Revmux reviewers do not
 carry the `good-css` rules, so the parent checks the changed styling itself.
 
@@ -190,7 +197,7 @@ and trims (last paragraph of this step).
 
 Confirm the in-scope tree still matches what was reviewed. If it changed during the
 round, review the new state before routing stale findings. Report the round's findings
-and the `good-css` results briefly, then act without another approval prompt:
+and the browser and style checks briefly, then act without another approval prompt:
 
 - Fix a reachable `critical` or `major` in the agreed scope through fresh `tdd` chain children.
 - Fix a reachable `minor` yourself, verdict `direct`, when its remedy is **mechanical** (global
@@ -237,7 +244,7 @@ other than a `direct` one comes from a child.
 
 The caller verifies child fixes through the complete `tdd` step 5, including any planned test
 calibration, on `tdd`'s evidence rules: a child's verdict is not evidence, its logs are. The
-caller still checks styling in code-review's own step 3.
+caller still checks browser behavior and styles in code-review's own step 3.
 
 When the round produced fix commits, size it, because the confirming round reviews everything
 the fixes added. `tdd` step 5 Scope has already tied each child hunk to a criterion; check here
