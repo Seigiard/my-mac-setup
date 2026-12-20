@@ -2,7 +2,7 @@ import { afterEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const root = join(import.meta.dir, "..");
 
@@ -24,7 +24,10 @@ test("repeated installation preserves user hooks and registers one working Bash 
   const original = {
     description: "user hooks",
     hooks: {
-      PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: "user-bash-hook" }] }],
+      PreToolUse: [
+        { matcher: "^Bash$", hooks: [{ type: "command", command: "user-bash-hook" }] },
+        { matcher: "^Bash$", hooks: [{ type: "command", command: "another-user-hook" }] },
+      ],
       Stop: [{ hooks: [{ type: "command", command: "user-stop-hook" }] }],
     },
   };
@@ -43,11 +46,11 @@ test("repeated installation preserves user hooks and registers one working Bash 
   const installed = JSON.parse(contents);
   expect(installed.description).toBe(original.description);
   expect(installed.hooks.Stop).toEqual(original.hooks.Stop);
-  expect(installed.hooks.PreToolUse).toContainEqual(original.hooks.PreToolUse[0]);
+  expect(installed.hooks.PreToolUse.slice(0, 2)).toEqual(original.hooks.PreToolUse);
 
-  const handlers = installed.hooks.PreToolUse.flatMap((group: { matcher?: string; hooks: { type: string; command: string }[] }) =>
+  const handlers = installed.hooks.PreToolUse.slice(2).flatMap((group: { matcher?: string; hooks: { type: string; command: string }[] }) =>
     !group.matcher || group.matcher === "*" || new RegExp(group.matcher).test("Bash")
-      ? group.hooks.filter((handler) => handler.type === "command" && handler.command !== "user-bash-hook")
+      ? group.hooks.filter((handler) => handler.type === "command")
       : [],
   );
 
@@ -57,7 +60,7 @@ test("repeated installation preserves user hooks and registers one working Bash 
   const result = spawnSync("/bin/sh", ["-c", handlers[0].command], {
     input: JSON.stringify({ hook_event_name: "PreToolUse", tool_name: "Bash", tool_input: { command: "status=$?" }, cwd: home }),
     encoding: "utf8",
-    env: { ...process.env, HOME: home, SHELL: "/bin/zsh" },
+    env: { ...process.env, HOME: home, SHELL: "/bin/zsh", PATH: `${dirname(process.execPath)}:${process.env.PATH}` },
   });
 
   expect(result.status).toBe(0);
