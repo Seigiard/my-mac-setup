@@ -1563,6 +1563,79 @@ type SetupState =
   | { status: "running"; alive: boolean; elapsedMs: number }
   | { status: "done"; exit: number; alreadyDenied: boolean };
 
+describe("Codex Bash policy routing", () => {
+  function dispatchCodex(command: string, setup: SetupState = { status: "absent" }) {
+    return core.dispatch(
+      "codex",
+      { tool_name: "Bash", tool_input: { command } },
+      {
+        env: {},
+        shell: "/bin/zsh",
+        cwd: "/Users/dev/Projects/app",
+        setup,
+      },
+    );
+  }
+
+  test("a build waits for a running setup while a harmless command proceeds", () => {
+    // #given
+    const setup: SetupState = { status: "running", alive: true, elapsedMs: 42_900 };
+    // #when
+    const decisions = [dispatchCodex("make test", setup), dispatchCodex("git status", setup)];
+    // #then
+    expect(decisions).toEqual([
+      { verdict: "block", reason: "worktree-setup-guard: worktree setup is running for 42 s; wait and retry." },
+      { verdict: "allow" },
+    ]);
+  });
+
+  test("a failed setup denies the first build but permits an acknowledged failure", () => {
+    // #given
+    const first: SetupState = { status: "done", exit: 7, alreadyDenied: false };
+    const acknowledged: SetupState = { status: "done", exit: 7, alreadyDenied: true };
+    // #when
+    const decisions = [dispatchCodex("npm test", first), dispatchCodex("npm test", acknowledged)];
+    // #then
+    expect(decisions).toEqual([
+      {
+        verdict: "block",
+        reason: "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.",
+      },
+      { verdict: "allow" },
+    ]);
+  });
+
+  test("a five-minute setup produces model-visible context without a block", () => {
+    // #given
+    const setup: SetupState = { status: "running", alive: true, elapsedMs: 300_000 };
+    // #when
+    const decision = dispatchCodex("make test", setup);
+    // #then
+    expect(decision).toEqual({
+      verdict: "context",
+      text: "worktree-setup-stuck-hint: worktree setup looks stuck after 300 s; the command will run.",
+    });
+  });
+
+  test("a reserved zsh variable is denied while an ordinary variable proceeds", () => {
+    // #given
+    const commands = ["status=$?", "rc=$?"];
+    // #when
+    const decisions = commands.map((command) => dispatchCodex(command));
+    // #then
+    expect(decisions).toEqual([{ verdict: "block", reason: expect.stringContaining("zsh-reserved-name-guard:") }, { verdict: "allow" }]);
+  });
+
+  test("moving a protected directory is denied while a temporary file move proceeds", () => {
+    // #given
+    const commands = ["mv /usr/local/bin/x /tmp/x", "mv /tmp/a /tmp/b"];
+    // #when
+    const decisions = commands.map((command) => dispatchCodex(command));
+    // #then
+    expect(decisions).toEqual([{ verdict: "block", reason: expect.stringContaining("protected-paths-guard:") }, { verdict: "allow" }]);
+  });
+});
+
 const RUNNING_SETUP: SetupState = { status: "running", alive: true, elapsedMs: 42_900 };
 
 const FAILED_SETUP: SetupState = { status: "done", exit: 7, alreadyDenied: false };
