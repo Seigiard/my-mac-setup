@@ -25,7 +25,7 @@
     "defaultMode": "bypassPermissions"
   },
   "disableClaudeAiConnectors": true,
-  "disableBundledSkills": true,
+  "disableBundledSkills": false,
   "hooks": {
     "WorktreeCreate": [
       {
@@ -104,7 +104,7 @@
     "command": "~/.claude/hooks/statusline.sh"
   },
   "enabledPlugins": {
-    "playwright@claude-plugins-official": true,
+    "playwright@claude-plugins-official": false,
     "plugin-dev@claude-plugins-official": false,
     "security-guidance@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true{{ if eq $machineRole "mbp2026" }},

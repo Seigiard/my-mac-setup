@@ -1,21 +1,14 @@
 #!/bin/bash
-# Modify ~/.claude.json to register the MCP servers.
-# Requires: jq.
-
+# T3 supplies shared servers. Clear the global set previously owned by chezmoi.
 existing=$(cat)
 
-# Every server entry is built with jq, so without it there is no way to write
-# the file at all and stdin is the only safe answer.
 if ! command -v jq &>/dev/null; then
   echo "$existing"
   exit 0
 fi
 
-# The managed set replaces mcpServers whole, so a server dropped from it is
-# removed from the live file on the next apply. Web search and DeepWiki run
-# through the curl scripts of the markdown-new skill, not through MCP.
-echo "$existing" | jq \
-  '.mcpServers = {
-    "memex": { "type": "stdio", "command": "memex", "args": ["mcp", "--transport", "stdio"], "env": {} },
-    "homelab-executor": { "type": "http", "url": "https://home.tailc9825c.ts.net:4443/mcp" }
-  }'
+printf '%s' "$existing" | jq -s '
+  (.[0] // {})
+  | del(.mcpServers.memex, .mcpServers["homelab-executor"],
+        .mcpServers.jina, .mcpServers["tavily-mcp"], .mcpServers.fff, .mcpServers.executor)
+'

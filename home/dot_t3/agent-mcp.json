@@ -1,0 +1,17 @@
+{
+  "memex": {
+    "enabled": true,
+    "command": "memex",
+    "args": [
+      "mcp",
+      "--transport",
+      "stdio"
+    ],
+    "env": {}
+  },
+  "homelab-executor": {
+    "enabled": true,
+    "url": "https://home.tailc9825c.ts.net:4443/mcp",
+    "headers": {}
+  }
+}

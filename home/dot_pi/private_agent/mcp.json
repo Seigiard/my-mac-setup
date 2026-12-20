@@ -1,16 +1,3 @@
 {
-  "mcpServers": {
-    "playwright": {
-      "transport": "stdio",
-      "command": "npx",
-      "args": [
-        "-y",
-        "@playwright/mcp@0.0.83"
-      ],
-      "lifecycle": "eager"
-    },
-    "homelab-executor": {
-      "url": "https://home.tailc9825c.ts.net:4443/mcp"
-    }
-  }
+  "mcpServers": {}
 }

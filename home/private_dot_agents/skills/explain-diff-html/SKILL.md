@@ -51,7 +51,7 @@ Real pixels beat drawings. Take the first source that yields frames, in this ord
 
 1. `--evidence <dir>`: every PNG there.
 2. Images already in the PR body (`![caption](url)`): download each and keep its caption.
-3. A visible surface with no frames yet: start the app or the affected Storybook stories the way the repository documents and capture with the Playwright tools, following `~/.agents/skills/make-pr/references/evidence.md`.
+3. A visible surface with no frames yet: start the app or the affected Storybook stories the way the repository documents and capture with the `playwright-cli` skill, following `~/.agents/skills/make-pr/references/evidence.md`.
 4. Only when none of these produced a frame: no picture. The page says in one sentence that no frame exists and describes the surface in words; it shows no invented screen.
 
 Embed frames as data URIs so the page stays self-contained. A test run or a log is not a frame: its closing lines go into the tests section as a `language-plain` block, never rendered into an image. Done when every visible state the reader must see has a frame or the one-sentence note that none exists.
