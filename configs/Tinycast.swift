@@ -48,7 +48,7 @@ var aliases = defaults.dictionary(forKey: "launcherAliases") as? [String: String
 let data = defaults.data(forKey: "customCommands") ?? Data("[]".utf8)
 var commands = try JSONSerialization.jsonObject(with: data) as! [[String: Any]]
 
-func add(_ alias: String, _ name: String, _ command: String, output: Bool = false) {
+func add(_ alias: String, _ name: String, _ command: String, previous: String) {
     let existing = commands.first { $0["name"] as? String == name }
     let id = existing?["id"] as? String ?? UUID().uuidString
     let key = "custom-command:" + id.lowercased()
@@ -59,34 +59,60 @@ func add(_ alias: String, _ name: String, _ command: String, output: Bool = fals
         }
         aliases.removeValue(forKey: owner)
     }
-    guard existing == nil || existing?["command"] as? String == command else {
+    if let existing, let current = existing["command"] as? String,
+       current != previous && current != command {
         fatalError("Command already exists: \(name)")
     }
-    if existing == nil {
-        commands.append(["id": id, "name": name, "command": command, "showsOutput": output])
+    var entry = existing ?? ["id": id, "name": name]
+    entry["command"] = command
+    entry["showsConfirmation"] = true
+    entry["showsOutput"] = false
+    if let index = commands.firstIndex(where: { $0["id"] as? String == id }) {
+        commands[index] = entry
+    } else {
+        commands.append(entry)
     }
     aliases[key] = alias
 }
 
-func spotify(_ alias: String, _ name: String, _ action: String, output: Bool = false) {
-    add(alias, "Spotify · " + name, "/usr/bin/osascript -e 'tell application \"Spotify\" to " + action + "'", output: output)
+let trackInfo = """
+    if player state is stopped then return "Spotify stopped"
+    set titleText to (artist of current track) & " — " & (name of current track)
+    if player state is paused then return "Paused · " & titleText
+    return "Playing · " & titleText
+    """
+let volumeInfo = #"return "Spotify volume: " & (sound volume as text) & "%""#
+
+func spotify(_ alias: String, _ name: String, _ action: String, report: String = trackInfo) {
+    let previous = "/usr/bin/osascript -e 'tell application \"Spotify\" to " + action + "'"
+    let command = """
+        /usr/bin/osascript -e 'tell application "Spotify"
+            \(action)
+            delay 0.25
+            try
+                with timeout of 2 seconds
+                    \(report)
+                end timeout
+            on error
+                return "Spotify · \(name)"
+            end try
+        end tell'
+        """
+    add(alias, "Spotify · " + name, command, previous: previous)
 }
 
 spotify("sp", "Play or pause", "playpause")
 spotify("spn", "Next track", "next track")
 spotify("spp", "Previous track", "previous track")
-spotify("spu", "Raise volume", "set sound volume to (sound volume + 10)")
-spotify("spd", "Lower volume", "set sound volume to (sound volume - 10)")
-spotify("spnow", "Now playing", "get (artist of current track) & \" — \" & (name of current track)", output: true)
+spotify("spu", "Raise volume", "set sound volume to (sound volume + 10)", report: volumeInfo)
+spotify("spd", "Lower volume", "set sound volume to (sound volume - 10)", report: volumeInfo)
+let nowPlaying = #"/usr/bin/osascript -e 'tell application "Spotify" to get (artist of current track) & " — " & (name of current track)'"#
+add("spnow", "Spotify · Now playing", nowPlaying, previous: nowPlaying)
+
 let previousCommand = password()
 let passwordCommand = previousCommand + "\n" + #"echo "Copied $length-character password""#
-if let index = commands.firstIndex(where: { $0["name"] as? String == "Generate password" }),
-   commands[index]["command"] as? String == previousCommand {
-    commands[index]["command"] = passwordCommand
-}
-add("pw", "Generate password", passwordCommand)
+add("pw", "Generate password", passwordCommand, previous: previousCommand)
 if let index = commands.firstIndex(where: { $0["name"] as? String == "Generate password" }) {
-    commands[index]["showsConfirmation"] = true
     commands[index]["arguments"] = [["name": "Length (blank uses last)", "isOptional": true]]
 }
 
