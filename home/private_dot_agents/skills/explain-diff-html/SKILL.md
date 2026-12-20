@@ -70,7 +70,7 @@ Copy `references/template.html` and fill each `<!-- slot: ... -->` in place, lea
 ### 5. Prose
 
 - Prose in the page language; identifiers, paths, commands, and error text in English inside `<code>` or a `language-*` block.
-- Short sentences, one idea each, plain punctuation.
+- Apply `~/.claude/shared/communication.md` to the page prose. Keep punctuation simple.
 - Lists for parallel things, prose for an argument.
 - A callout (`<blockquote>`) for an edge case or a rule that changes how the reader judges the code. At most one per screen.
 - Every claim about behaviour points at the code that shows it.

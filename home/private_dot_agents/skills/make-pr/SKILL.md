@@ -53,7 +53,7 @@ Read `references/evidence.md` and follow it. Done when every frame has a caption
 
 Read `~/.agents/skills/explain-for-manager/SKILL.md` as reference and write its block for the resolved range, in English, as the opening paragraph of a new body file. Reading keeps this workflow in charge of the turn; the Skill tool would make the block the reply and end the turn there.
 
-Done when the body file exists and opens with the block. Step 6 completes that file; steps 8 and 9 reuse the block from it.
+Done when the body file exists and opens with the block. Step 6 completes the file and checks the opening block.
 
 ### 6. Compose title and body
 
@@ -65,7 +65,9 @@ An existing body is rebuilt around three things kept: regions between paired HTM
 
 Title: imperative, under 70 characters, the outcome rather than the mechanism, keeping the ticket key prefix (`ABC-123: …`) when step 1 resolved one.
 
-Write the body into the file step 5 started. `gh` exits 0 with an empty body when the body arrives on stdin, so the file is the only accepted route.
+Write the body into the file step 5 started. Check the opening block against the completed body and its evidence. Correct any mismatch in the file before publishing. Steps 8 and 9 reuse that final block.
+
+`gh` exits 0 with an empty body when the body arrives on stdin, so the file is the only accepted route.
 
 ### 7. Publish
 
@@ -89,14 +91,14 @@ When the body carries `Fixes #N`, or a `#N` on the Related line before `later:`,
 gh issue comment "$N" --body-file "$summary_file"
 ```
 
-The comment begins with the block from step 5, followed by one line: `Delivered in <PR URL>.` Without a GitHub issue reference, say so in the report and move on.
+The comment begins with the final block from step 6, followed by one line: `Delivered in <PR URL>.` Without a GitHub issue reference, say so in the report and move on.
 
 ### 9. Report
 
 Report in the chat language, in this order, then continue to step 10; in `describe` mode this report ends the run:
 
 1. **PR status:** PR URL, evidence (frame count and where they are hosted, or why none), issue comment URL or "no related issue", and what the user should do next. In `describe` mode, report the updated PR and omit checks and actions that mode did not run.
-2. **For the manager:** reuse the stakeholder block written into the PR in step 5. Translate it into the chat language when needed, preserving its meaning and claims.
+2. **For the manager:** reuse the final stakeholder block from step 6. Translate it into the chat language when needed, preserving its meaning and claims.
 3. **Optional explanation:** when the PR is large or complex, offer to create an `explain-diff-html` page and briefly name what would benefit from a visual walkthrough (for example, changes across several subsystems, a migration, or a non-obvious control flow). Run that skill only if the user accepts the offer. Omit the offer for a small, straightforward PR.
 
 ### 10. Babysit the PR

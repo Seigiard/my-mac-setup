@@ -117,7 +117,7 @@ Read `~/.claude/shared/hc-agent-contract.md`. It defines hc addresses, the `<hc 
 
 <important if="you are reporting work done to a person who did not do it, or a problem to the person who owns it: an update, a weekly, a Linear comment, an issue for an area's owner, a brief, an explanation of a change">
 
-Read `~/.claude/shared/reporting-voice.md` and apply its sentence-level rules: achievements, was → now with the artifact, the evidence bound, a problem goes to its owner, facts once, zero context, plain words, the summary last.
+Read `~/.claude/shared/reporting-voice.md` for how to describe results, support claims with evidence and report problems to their owners. It includes the general writing rules in `~/.claude/shared/communication.md`.
 
 </important>
 

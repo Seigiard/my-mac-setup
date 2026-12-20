@@ -4,7 +4,7 @@ The message an agent sends when it stops the work for a decision only the user c
 
 ## The reader
 
-The user comes in cold. They were away while the work ran, they hold none of the session, and the problem they remember is the one they asked for, not the one the agent is standing in. The brief is written for that reader: it starts from their problem and walks to the decision.
+Read and apply `~/.claude/shared/communication.md` when writing the brief. Assume the user remembers their original problem and missed the work since then. Start with that problem and lead them to the decision.
 
 ## Ready to ask
 
@@ -19,7 +19,7 @@ A question the agent could still answer is the agent's remaining work, not a rea
 
 ## The brief
 
-In this order: the goal, the blocker, the options with their consequences, the recommendation, one question. Plain words. Concrete identifiers from the repository and the tracker stay; labels coined during the session, such as task ids, run names, and child names, go, because the reader has never seen them. Length follows content: a consequence may be half a sentence or a table.
+In this order: the goal, the blocker, the options with their consequences, the recommendation, one question. Concrete identifiers from the repository and the tracker stay; labels coined during the session, such as task ids, run names, and child names, go, because the reader has never seen them. Length follows content: a consequence may be half a sentence or a table.
 
 Judged from inside the session, every brief reads clear. So the test runs outside it: pipe the brief alone to `cold-read`, which prints the decision a reader without the session takes from it and each line that reader cannot follow. Where `cold-read` is absent, a fresh subagent asked what is being decided and why is the same test. A wrong answer means the brief is rewritten before it is sent.
 
