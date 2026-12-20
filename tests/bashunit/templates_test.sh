@@ -1041,15 +1041,15 @@ function test_templates_103_nonlogin_zsh_finds_orbstack_docker() {
   prepare_zshenv_dialect_fixture
   local home="$ZSHENV_DIALECT_DIR/home"
   mkdir -p "$home/.orbstack/bin" "$home/.local/bin"
-  ln -s /bin/echo "$home/.orbstack/bin/docker"
-  # A cached mise activation on the affected Mac restored its own PATH.
+  ln -s /usr/bin/true "$home/.orbstack/bin/docker"
+  # Reproduce the cached PATH reset without exposing the runner's system Docker.
   ln -s /usr/bin/true "$home/.local/bin/mise"
   mkdir -p "$home/.cache/zsh"
-  echo 'export PATH="$HOME/.local/bin:/usr/bin:/bin"' > "$home/.cache/zsh/mise-activate.zsh"
+  echo 'export PATH="$HOME/.local/bin"' > "$home/.cache/zsh/mise-activate.zsh"
 
-  run zshenv_dialect_probe "CODEX_THREAD_ID=codex-test" -c 'docker version'
+  run zshenv_dialect_probe "CODEX_THREAD_ID=codex-test" -c 'command -v docker'
   assert_success
-  assert_output 'version'
+  assert_output "$home/.orbstack/bin/docker"
 
   ln -s /usr/bin/true "$home/.local/bin/docker"
   run zshenv_dialect_probe "CODEX_THREAD_ID=codex-test" -c 'command -v docker'
