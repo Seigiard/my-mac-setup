@@ -21,11 +21,4 @@ export const OPENCODE_V2_CAPTURED_EVENTS = {
       newString: "edit-after\n",
     },
   },
-  nestedFffGrep: {
-    tool: "fff_grep",
-    input: {
-      query: "TDD_FFF_CONTROL",
-      maxResults: 3,
-    },
-  },
 } as const;

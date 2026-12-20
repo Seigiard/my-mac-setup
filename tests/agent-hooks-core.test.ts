@@ -124,7 +124,7 @@ const TEST_REGISTRY = registryWith([reservedNameGuard(), contentGuard(), context
 // from any dialect arrives on both sides as "", and the loop below stays green
 // for a field no client can actually deliver. A new canonical field has to be
 // added here and given a dialect fixture before this suite accepts it.
-const EMPTY_PAYLOAD = { filePath: "", content: "", command: "", query: "", url: "" };
+const EMPTY_PAYLOAD = { filePath: "", content: "", command: "", url: "" };
 
 describe("normalization of the three arg dialects", () => {
   test("every dialect of a fixture normalizes to one canonical payload", () => {
@@ -138,7 +138,6 @@ describe("normalization of the three arg dialects", () => {
       "multi-edit aggregation: claude opencode pi",
       "bash command: claude opencode pi",
       "codex exec command: pi",
-      "fff grep query: claude",
       "web fetch url: claude",
     ]);
     // The shipped payload record and the literal above name the same fields.
@@ -196,7 +195,6 @@ describe("normalization of the three arg dialects", () => {
       "edit",
       { ...EMPTY_PAYLOAD, filePath: "/tmp/agent-hooks-v2/edit-effect.txt", content: "edit-after\n" },
     ],
-    ["nested FFF grep", OPENCODE_V2_CAPTURED_EVENTS.nestedFffGrep, "fff-grep", { ...EMPTY_PAYLOAD, query: "TDD_FFF_CONTROL" }],
   ] as const) {
     test(`the captured V2 ${name} input preserves its canonical policy fields`, () => {
       // #given a native or nested event captured from OpenCode 2.0.28
@@ -244,15 +242,6 @@ describe("encoded OpenCode events", () => {
           path: OPENCODE_V2_CAPTURED_EVENTS.edit.input.path,
           newString: OPENCODE_V2_CAPTURED_EVENTS.edit.input.newString,
         },
-      },
-    ],
-    [
-      "nested FFF grep",
-      "fff-grep",
-      { query: OPENCODE_V2_CAPTURED_EVENTS.nestedFffGrep.input.query },
-      {
-        tool: OPENCODE_V2_CAPTURED_EVENTS.nestedFffGrep.tool,
-        input: { query: OPENCODE_V2_CAPTURED_EVENTS.nestedFffGrep.input.query },
       },
     ],
   ] as const) {
@@ -416,22 +405,6 @@ describe("applicability derivation", () => {
     expect(invocations["fixture-context-hint"]).toBe(1);
     expect(core.applicableClients(registry, policy)).toEqual(["claude"]);
   });
-
-  test("the fff grep policy is applicable through every shipped profile", () => {
-    // #given a block policy for the fff grep tool
-    const policy = {
-      name: "fixture-query-guard",
-      tools: ["fff-grep"],
-      outcomes: ["block"],
-      evaluate: () => core.block("fixture-query-guard: unreachable in this test."),
-    };
-
-    // #when applicability is derived
-    const clients = core.applicableClients(registryWith([policy]), policy);
-
-    // #then each verified spelling is declared statically
-    expect(clients).toEqual(["claude", "opencode", "pi"]);
-  });
 });
 
 // --- scenario 6: cross-client decision parity -------------------------------
@@ -475,7 +448,6 @@ describe("cross-client parity (KTD8)", () => {
       "fixture-reserved-guard: claude/opencode/pi",
       "fixture-content-guard: claude/opencode/pi",
       "zsh-reserved-name-guard: claude/opencode/pi",
-      "fff-grep-guard: claude/opencode/pi",
       "protected-paths-guard: claude/opencode/pi",
       "worktree-setup-guard: claude/opencode/pi",
     ]);
@@ -493,7 +465,6 @@ const R9_ALTERNATIVES = {
   "fixture-reserved-guard": "fixture-ok:",
   "fixture-content-guard": "Assert the capability that remains",
   "zsh-reserved-name-guard": "zsh-ok:",
-  "fff-grep-guard": "Pick one: search a single identifier",
   "protected-paths-guard": "give the user the exact command",
   "worktree-setup-guard": "mise exec -- make setup",
 };
@@ -547,9 +518,6 @@ describe("reason contract (R9)", () => {
       "zsh-reserved-name-guard@claude: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@opencode: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@pi: block prefixed=true alternative=true",
-      "fff-grep-guard@claude: block prefixed=true alternative=true",
-      "fff-grep-guard@opencode: block prefixed=true alternative=true",
-      "fff-grep-guard@pi: block prefixed=true alternative=true",
       "protected-paths-guard@claude: block prefixed=true alternative=true",
       "protected-paths-guard@opencode: block prefixed=true alternative=true",
       "protected-paths-guard@pi: block prefixed=true alternative=true",
@@ -595,7 +563,7 @@ describe("layering (KTD1)", () => {
   // A layering lint over source text, not a behavior test: the literal shape
   // *is* the contract KTD1 states. Its two known limits: `\bpi\b` also flags a
   // harmless mention in a comment, and client knowledge spelled without the
-  // word (a tool name such as `mcp__fff__grep`) passes. It belongs with
+  // word (a tool name such as `WebFetch`) passes. It belongs with
   // `make lint` rather than here once shellcheck gains a TypeScript sibling.
   test("no shipped policy module references a client", () => {
     // #given the core's policy directory
@@ -1193,7 +1161,6 @@ describe("selfcheck report", () => {
       MultiEdit: "edit",
       Write: "write",
       Bash: "bash",
-      mcp__fff__grep: "fff-grep",
       WebFetch: "web-fetch",
     });
     expect(claude.outcomes).toEqual(["block", "context"]);
@@ -1540,24 +1507,6 @@ describe("escape hatches (KTD3)", () => {
   });
 });
 
-describe("fff-grep-guard fail-open (R4)", () => {
-  test("a non-string query reaches the policy as empty text and allows", () => {
-    // #given a wire event whose query field is not a string
-    const malformed = { tool_name: "mcp__fff__grep", tool_input: { query: 42 } };
-
-    // #when it is dispatched
-    const trace = core.dispatchTraced("claude", malformed, {
-      registry: core.CORE_REGISTRY,
-      env: {},
-    });
-
-    // #then the normalizer coerced the number to "" rather than declining the
-    // event, the guard still ran on it, and the call proceeds
-    expect(trace.invoked).toEqual(["fff-grep-guard"]);
-    expect(trace.decision).toEqual({ verdict: "allow" });
-  });
-});
-
 type SetupState =
   | { status: "absent" }
   | { status: "running"; alive: boolean; elapsedMs: number }
@@ -1891,9 +1840,6 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
 
     // #then every derived route exists and blocks
     expect(results.map((result: any) => `${result.policy}@${result.client}`).sort()).toEqual([
-      "fff-grep-guard@claude",
-      "fff-grep-guard@opencode",
-      "fff-grep-guard@pi",
       "protected-paths-guard@claude",
       "protected-paths-guard@opencode",
       "protected-paths-guard@pi",

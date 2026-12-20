@@ -430,60 +430,6 @@ require_bun_for_shim() {
   command_exists bun || skip "bun not available"
 }
 
-function test_scripts_094_dispatcher_denies_a_fff_query_of_several_bare_wo() {
-  _bats_test_init 94 'dispatcher denies a fff query of several bare words'
-  require_bun_for_shim
-  run env HOME="$(agent_hooks_checkout_home)" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"TODO FIXME scheduling launchd cron"}}
-EOF
-  assert_success
-  assert_output --partial "fff-grep-guard:"
-  # R9 wants a named alternative, not a client's spelling of one. The reason is
-  # shown to every client the policy is applicable to, so pinning Claude's
-  # mcp__fff__multi_grep here would re-assert the bug that made an OpenCode deny
-  # point at a tool OpenCode does not have.
-  assert_output --partial "fff multi-grep tool"
-  # The decision is a field of a document the client parses, not a line of text.
-  # A substring match on the pretty-printed pair pins this shim's whitespace and
-  # would still pass with the value filed under the wrong key.
-  run python3 -c '
-import json, sys
-hook = json.loads(sys.argv[1])["hookSpecificOutput"]
-if hook.get("permissionDecision") != "deny":
-    raise SystemExit("permissionDecision is %r" % (hook.get("permissionDecision"),))
-' "$output"
-  assert_success
-}
-
-function test_scripts_095_dispatcher_stays_silent_on_a_single_identifier() {
-  _bats_test_init 95 'dispatcher stays silent on a single fff identifier'
-  require_bun_for_shim
-  run env HOME="$(agent_hooks_checkout_home)" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"AGENT_PROFILES"}}
-EOF
-  assert_success
-  assert_output ""
-}
-
-# Path-scoped and glob-scoped queries were the multi-token calls that actually
-# returned hits, so the guard must let them through.
-function test_scripts_096_dispatcher_stays_silent_on_a_path_scoped_or_glob() {
-  _bats_test_init 96 'dispatcher stays silent on a path-scoped or glob-scoped fff query'
-  require_bun_for_shim
-  local fake_home
-  fake_home="$(agent_hooks_checkout_home)"
-  run env HOME="$fake_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"KnowledgeContextField console/"}}
-EOF
-  assert_success
-  assert_output ""
-  run env HOME="$fake_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"useRouter *.tsx"}}
-EOF
-  assert_success
-  assert_output ""
-}
-
 function test_scripts_097_dispatcher_fails_open_on_malformed_input() {
   _bats_test_init 97 'dispatcher fails open on malformed input'
   require_bun_for_shim
@@ -593,22 +539,21 @@ PY
 function test_scripts_101_shim_exits_0_silently_when_bun_is_absent_from_pat() {
   _bats_test_init 101 'dispatch shim exits 0 silently when bun is absent from PATH'
   run env HOME="$(agent_hooks_checkout_home)" PATH="/usr/bin:/bin" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"TODO FIXME scheduling launchd cron"}}
+{"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
   assert_output ""
 }
 
-# The same known-bad input test_scripts_094 denies: with the core file gone the
-# shim must let it through, and say nothing while doing so. A degraded state
-# that printed would put a line of noise on every matched tool call.
+# With the core file gone, even a reserved zsh assignment must pass. The
+# shim must stay silent.
 function test_scripts_102_shim_exits_0_silently_when_the_core_file_is_absen() {
   _bats_test_init 102 'dispatch shim exits 0 silently when the deployed core file is absent'
   require_bun_for_shim
   local empty_home="$BATS_TEST_TMPDIR/agent-hooks-empty-home"
   mkdir -p "$empty_home"
   run env HOME="$empty_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"TODO FIXME scheduling launchd cron"}}
+{"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
   assert_output ""
@@ -634,11 +579,11 @@ function test_scripts_1021_claude_adapter_exits_0_silently_when_the_core_will_no
   cp -R "$AGENT_HOOKS_CORE" "$copied_home/.local/lib/agent-hooks"
 
   # Control on the intact copy: it proves the input below is the known-bad one
-  # test_scripts_094 denies and that a copied core still reaches the policy.
+  # the zsh policy denies and that a copied core still reaches the policy.
   # Without it, a fixture that never got as far as running claude.ts would be
   # indistinguishable from the fail-open this case is about to assert.
   run env HOME="$copied_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"TODO FIXME scheduling launchd cron"}}
+{"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
   assert_output --partial '"permissionDecision": "deny"'
@@ -646,7 +591,7 @@ EOF
   printf "throw new Error('core is broken');\n" \
     > "$copied_home/.local/lib/agent-hooks/index.ts"
   run env HOME="$copied_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
-{"tool_name":"mcp__fff__grep","tool_input":{"query":"TODO FIXME scheduling launchd cron"}}
+{"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
   assert_output ""
@@ -665,8 +610,7 @@ function test_scripts_245_claude_settings_modifier_replaces_the_server_set() {
 
   assert_success
   run jq -e '
-    ((.mcpServers | keys | sort) == ["fff","homelab-executor","memex"])
-    and (.mcpServers.fff == {"type":"stdio","command":"/stub/home/.local/bin/fff-mcp","args":[],"env":{}})
+    ((.mcpServers | keys | sort) == ["homelab-executor","memex"])
     and (.mcpServers["homelab-executor"] == {"type":"http","url":"https://home.tailc9825c.ts.net:4443/mcp"})
     and (.other == {"preserved":true})
   ' <<< "$output"
@@ -813,7 +757,7 @@ function test_scripts_251_pi_settings_modifier_is_idempotent() {
     (.lastChangelogVersion == "0.84.2") and
     (.model == "anthropic/claude-sonnet-4-5") and
     ((.packages | map(select(startswith("git:"))) | length) == 0) and
-    (.packages | all(startswith("npm:"))) and
+    (.packages | all(startswith("npm:") and . != "npm:@ff-labs/pi-fff")) and
     (.skills == ["~/custom/skills"])
   ' <<< "$once"
   assert_success
@@ -4368,9 +4312,8 @@ STUB
 # Consumer: the two chezmoi *source* files update-pins rewrites —
 # .chezmoiexternal.toml and private_dot_config/mise/config.toml. Observable
 # failure: a declined bump mutates a pin anyway, an accepted bump writes
-# something other than the value upstream returned, or a fff-mcp bump lands a
-# partial checksum set that breaks `chezmoi apply` on the platforms it did not
-# refresh. Oracle: the bytes of two test-owned representative files before
+# something other than the value upstream returned.
+# Oracle: the bytes of two test-owned representative files before
 # and after a run, against the values a stubbed fetcher returned. GitHub's own
 # semantics belong to GitHub and are not asserted here — every upstream answer
 # and every `mise outdated` report comes from a stub, so the suite never
@@ -4400,30 +4343,6 @@ pins_fixture() {
     type = "archive"
     url = "https://github.com/example/plugin/archive/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.tar.gz"
     stripComponents = 1
-{{ $fffMcpTarget := "" }}
-{{ $fffMcpSha256 := "" }}
-{{ if eq .chezmoi.os "darwin" }}
-{{ if eq .chezmoi.arch "arm64" }}
-{{ $fffMcpTarget = "aarch64-apple-darwin" }}
-{{ $fffMcpSha256 = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" }}
-{{ else }}
-{{ $fffMcpTarget = "x86_64-apple-darwin" }}
-{{ $fffMcpSha256 = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb" }}
-{{ end }}
-{{ else }}
-{{ if eq .chezmoi.arch "arm64" }}
-{{ $fffMcpTarget = "aarch64-unknown-linux-musl" }}
-{{ $fffMcpSha256 = "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc" }}
-{{ else }}
-{{ $fffMcpTarget = "x86_64-unknown-linux-musl" }}
-{{ $fffMcpSha256 = "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd" }}
-{{ end }}
-{{ end }}
-[".local/bin/fff-mcp"]
-    type = "file"
-    executable = true
-    url = "https://github.com/dmtrKovalenko/fff/releases/download/v1.0.0/fff-mcp-{{ $fffMcpTarget }}"
-    checksum.sha256 = "{{ $fffMcpSha256 }}"
 [".local/bin/unrelated-release"]
     type = "file"
     url = "https://github.com/example/unrelated/releases/download/v7.2.0/tool.zip"
@@ -4444,8 +4363,6 @@ experimental = true
 MISE
 
   PINS_STUB_HEAD_SHA="0123456789abcdef0123456789abcdef01234567"
-  PINS_STUB_TAG="v99.0.0"
-  PINS_STUB_CHECKSUM_FAILS_FOR=""
   PINS_OHMYZSH_SHA="$PINS_STUB_HEAD_SHA"
   if [ "${1:-drifted}" = current ]; then
     PINS_OHMYZSH_SHA="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
@@ -4454,10 +4371,6 @@ MISE
   PINS_FETCHER="$PINS_STUBS/upstream-stub"
   cat >"$PINS_FETCHER" <<'STUB'
 #!/usr/bin/env bash
-# Stubbed upstream. Answers in the shapes the real fetcher sees: a
-# `git ls-remote` line, a bare release tag, and a `.sha256` asset line. An
-# unknown asset exits non-zero, so a renamed target surfaces instead of
-# silently borrowing another platform's checksum.
 case "$1" in
   head-sha)
     case "$2" in
@@ -4465,22 +4378,6 @@ case "$1" in
       example/plugin) printf '%s\tHEAD\n' "$STUB_HEAD_SHA" ;;
       *) exit 2 ;;
     esac ;;
-  latest-tag) printf '%s\n' "$STUB_TAG" ;;
-  checksum)
-    # checksum REPO TAG ASSET
-    [ "$4" != "${STUB_CHECKSUM_FAILS_FOR:-}" ] || exit 1
-    case "$4" in
-      *aarch64-apple-darwin)
-        printf '%s  %s\n' "1111111111111111111111111111111111111111111111111111111111111111" "$4" ;;
-      *x86_64-apple-darwin)
-        printf '%s  %s\n' "2222222222222222222222222222222222222222222222222222222222222222" "$4" ;;
-      *aarch64-unknown-linux-musl)
-        printf '%s  %s\n' "3333333333333333333333333333333333333333333333333333333333333333" "$4" ;;
-      *x86_64-unknown-linux-musl)
-        printf '%s  %s\n' "4444444444444444444444444444444444444444444444444444444444444444" "$4" ;;
-      *) exit 1 ;;
-    esac
-    ;;
   *) exit 2 ;;
 esac
 STUB
@@ -4513,8 +4410,6 @@ run_pins() {
     "STUB_MISE_JSON=$PINS_MISE_JSON" \
     "STUB_HEAD_SHA=$PINS_STUB_HEAD_SHA" \
     "STUB_OHMYZSH_SHA=$PINS_OHMYZSH_SHA" \
-    "STUB_TAG=$PINS_STUB_TAG" \
-    "STUB_CHECKSUM_FAILS_FOR=$PINS_STUB_CHECKSUM_FAILS_FOR" \
     bash -c 'printf "%s" "$2" | bash "$1"' bash "$UPDATE_PINS" "$answers"
 }
 
@@ -4527,47 +4422,6 @@ pins_baseline_value() {
   sed -n "$1" "$PINS_BASELINE/externals" | head -1
 }
 
-# The externals file the fixture should hold after an accepted fff-mcp bump:
-# the pinned tag replaced, and each platform's checksum replaced by the one the
-# stub serves for that platform's asset.
-#
-# Every value here is a literal. The earlier form re-ran the script's own four
-# `sed -n` expressions, its asset-name substitution and its positional
-# target/checksum pairing, then called the fetcher for the sums -- so a wrong
-# pairing in the script produced a matching wrong expectation and 1453 stayed
-# green. The stub serves one fixed sum per platform, and the target name sits
-# on the line above the checksum it belongs to, so the expectation can be built
-# from the file's own text without sharing any parsing with the script.
-pins_expected_fff_bump() {
-  local out="$BATS_TEST_TMPDIR/expected-externals"
-  awk '
-    BEGIN {
-      sum["aarch64-apple-darwin"]       = "1111111111111111111111111111111111111111111111111111111111111111"
-      sum["x86_64-apple-darwin"]        = "2222222222222222222222222222222222222222222222222222222222222222"
-      sum["aarch64-unknown-linux-musl"] = "3333333333333333333333333333333333333333333333333333333333333333"
-      sum["x86_64-unknown-linux-musl"]  = "4444444444444444444444444444444444444444444444444444444444444444"
-    }
-    /\$fffMcpTarget = "/ {
-      target = $0
-      sub(/^.*\$fffMcpTarget = "/, "", target)
-      sub(/".*$/, "", target)
-      if (!(target in sum)) {
-        print "unknown fff-mcp target in the fixture: " target > "/dev/stderr"
-        exit 1
-      }
-    }
-    /\$fffMcpSha256 = "/ {
-      sub(/\$fffMcpSha256 = "[0-9a-f]+"/, "$fffMcpSha256 = \"" sum[target] "\"")
-    }
-    # Preserve the unrelated release URL and literal checksum, and both archives.
-    /releases\/download\// && /fff-mcp-/ {
-      sub(/\/releases\/download\/[^\/"]+\//, "/releases/download/v99.0.0/")
-    }
-    { print }
-  ' "$PINS_BASELINE/externals" >"$out" || return 1
-  printf '%s\n' "$out"
-}
-
 function test_scripts_1451_update_pins_declining_every_bump_leaves_the_pinned_files_byte_identical() {
   _bats_test_init 1451 'update-pins declining every bump leaves the pinned files byte-identical'
   # #given a source tree whose every pin has drifted upstream
@@ -4578,7 +4432,6 @@ function test_scripts_1451_update_pins_declining_every_bump_leaves_the_pinned_fi
 
   # #when every offer is declined
   run_pins 'n
-n
 n
 n
 '
@@ -4611,55 +4464,12 @@ function test_scripts_1452_update_pins_writes_exactly_the_fetched_sha_for_the_ac
   # #when only the first offer is accepted
   run_pins 'y
 n
-n
 '
 
   # #then that one pin carries the fetched sha and nothing else moved
   assert_success
   assert cmp -s "$expected" "$PINS_EXTERNAL"
   assert cmp -s "$PINS_BASELINE/mise" "$PINS_MISE"
-}
-
-function test_scripts_1453_update_pins_bumps_fff_mcp_to_the_fetched_tag_and_all_four_checksums() {
-  _bats_test_init 1453 'update-pins bumps fff-mcp to the fetched tag and all four checksums'
-  # #given ohmyzsh is already current, another archive has drifted, and the
-  # fetcher serves four distinct platform sums for the drifted fff release
-  pins_fixture current
-  local expected
-  expected="$(pins_expected_fff_bump)"
-
-  # #when every archive offer is declined and only the fff-mcp offer accepted
-  run_pins 'n
-y
-'
-
-  # #then the release tag and every platform checksum carry the fetched values
-  assert_success
-  assert cmp -s "$expected" "$PINS_EXTERNAL"
-  assert cmp -s "$PINS_BASELINE/mise" "$PINS_MISE"
-}
-
-function test_scripts_1454_update_pins_abandons_a_fff_mcp_bump_when_one_checksum_cannot_be_fetched() {
-  _bats_test_init 1454 'update-pins abandons a fff-mcp bump when one checksum cannot be fetched'
-  # #given one of the four platform checksums is unavailable upstream
-  pins_fixture
-  PINS_STUB_CHECKSUM_FAILS_FOR='fff-mcp-aarch64-unknown-linux-musl'
-
-  # #when the fff-mcp bump is accepted
-  run_pins 'n
-n
-y
-'
-
-  # #then the pin keeps its whole consistent set and the run names what it needs
-  assert_success
-  # Full text on each: 'pin left unchanged' alone does not say which pin or
-  # which tag, and 'unavailable' alone does not say it was reported against the
-  # release URL the operator has to fetch by hand.
-  assert_output --partial 'update-pins: could not fetch every dmtrKovalenko/fff checksum for v99.0.0; pin left unchanged'
-  assert_output --partial 'update-pins: the values a manual bump needs:'
-  assert_output --partial 'update-pins:   aarch64-unknown-linux-musl: unavailable <- https://github.com/dmtrKovalenko/fff/releases/download/v99.0.0/fff-mcp-aarch64-unknown-linux-musl.sha256'
-  assert_pins_files_unchanged
 }
 
 function test_scripts_1455_update_pins_reports_unreachable_upstreams_and_still_succeeds() {
@@ -4673,7 +4483,7 @@ function test_scripts_1455_update_pins_reports_unreachable_upstreams_and_still_s
   # #then each pin reports as unknown, the run succeeds, and nothing is written
   assert_success
   assert_output --partial 'ohmyzsh/ohmyzsh: unknown'
-  assert_output --partial 'dmtrKovalenko/fff: unknown'
+  assert_output --partial 'example/plugin: unknown'
   assert_pins_files_unchanged
 }
 
@@ -4698,7 +4508,6 @@ MISE
 
   # #when every externals offer is declined and the mise offer accepted
   run_pins 'n
-n
 n
 y
 '
@@ -4731,7 +4540,6 @@ function test_scripts_1457_update_pins_follows_the_chezmoiroot_indirection_into_
   # #when the first offer is accepted
   run_pins 'y
 n
-n
 '
 
   # #then the nested file was found and rewritten rather than reported missing
@@ -4751,7 +4559,6 @@ function test_scripts_1458_update_pins_reports_a_failed_mise_lookup_as_unknown()
 
   # #when every externals offer is declined
   run_pins 'n
-n
 n
 '
 
@@ -4787,7 +4594,6 @@ function test_scripts_1459_update_pins_commits_and_pushes_the_accepted_bump() {
   # #when the first offer is accepted
   run_pins 'y
 n
-n
 '
 
   # #then the source is clean again and origin carries the fetched sha
@@ -4811,7 +4617,6 @@ function test_scripts_1460_update_pins_creates_no_commit_when_every_bump_is_decl
   # #when every offer is declined
   run_pins 'n
 n
-n
 '
 
   # #then nothing was committed and origin never moved
@@ -4832,7 +4637,6 @@ function test_scripts_1461_update_pins_publishes_only_the_files_it_rewrote() {
 
   # #when the first offer is accepted
   run_pins 'y
-n
 n
 '
 
@@ -4864,7 +4668,6 @@ function test_scripts_1462_update_pins_syncs_remote_pins_before_offering_bumps()
   # #when this machine accepts the next upstream version from its stale clone
   run_pins 'y
 n
-n
 '
 
   # #then origin receives the new version without a competing local pin commit
@@ -4889,7 +4692,6 @@ function test_scripts_1463_update_pins_reports_rejected_push_and_retries_on_next
   # #when a bump is accepted but cannot be published
   run_pins 'y
 n
-n
 '
 
   # #then the caller sees failure and the accepted change remains recoverable
@@ -4913,7 +4715,6 @@ n
   # #when the next run declines all new offers
   run_pins 'n
 n
-n
 '
   # #then the previously accepted bump still reaches origin
   assert_success
@@ -4935,7 +4736,6 @@ function test_scripts_1464_update_pins_does_not_edit_when_source_cannot_sync() {
   # #when the user would accept the first bump
   run_pins 'y
 n
-n
 '
 
   # #then no new unpublished change is created
@@ -4955,7 +4755,6 @@ function test_scripts_1465_update_pins_reports_failed_commit_without_losing_bump
   chmod +x "$PINS_ROOT/.git/hooks/pre-commit"
   # #when a bump is accepted
   run_pins 'y
-n
 n
 '
   # #then the caller sees failure, with the accepted change still on disk

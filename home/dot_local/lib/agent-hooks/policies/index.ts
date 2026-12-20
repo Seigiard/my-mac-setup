@@ -9,7 +9,6 @@
 
 import type { Policy } from "../types.ts";
 import { agentDocWritingHint } from "./agent-doc-writing-hint.ts";
-import { fffGrepGuard } from "./fff-grep-guard.ts";
 import { protectedPathsGuard } from "./protected-paths-guard.ts";
 import { webfetchMarkdownHint } from "./webfetch-markdown-hint.ts";
 import { zshReservedNameGuard } from "./zsh-reserved-name-guard.ts";
@@ -18,7 +17,6 @@ import { worktreeSetupStuckHint } from "./worktree-setup-stuck-hint.ts";
 
 export const CORE_POLICIES: Policy[] = [
   zshReservedNameGuard,
-  fffGrepGuard,
   protectedPathsGuard,
   worktreeSetupGuard,
   webfetchMarkdownHint,

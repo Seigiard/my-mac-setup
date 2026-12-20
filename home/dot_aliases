@@ -284,8 +284,8 @@ omc() {
 # Updates
 # -------------------------------------------
 
-# update-pins closes the gap the pinned externals opened: Oh My Zsh, the four
-# zsh plugins and fff-mcp have no auto-refresh, so nothing else here would
+# update-pins closes the gap the pinned externals opened: Oh My Zsh and the four
+# zsh plugins have no auto-refresh, so nothing else here would
 # ever tell you an update exists. It syncs the chezmoi source and publishes any
 # pending commits, then offers pin bumps. Accepted bumps are committed and
 # pushed immediately; `chezmoi apply` deploys them afterwards.
