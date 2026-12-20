@@ -27,11 +27,6 @@ warn() { printf 'update-pins: %s\n' "$*" >&2; }
 
 # --------------------------------------------------------------------------
 # Upstream queries
-#
-# The whole network surface is these three operations behind one seam, so the
-# suite can substitute a fetcher and never touch the network. Both default
-# implementations avoid the GitHub REST API: `git ls-remote` and the
-# releases/latest redirect need no token and have no rate limit.
 # --------------------------------------------------------------------------
 
 default_fetcher() {
@@ -39,23 +34,9 @@ default_fetcher() {
   shift
   case "$operation" in
     head-sha)
-      # The low-speed knobs are git's own, so this stays bounded like its two
-      # curl siblings without depending on a `timeout` binary macOS does not
-      # ship. GIT_TERMINAL_PROMPT only suppresses a credential prompt; it does
-      # nothing about a server that accepts the connection and then stalls.
       GIT_TERMINAL_PROMPT=0 \
         GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=20 \
         git ls-remote "https://github.com/$1" HEAD 2>/dev/null
-      ;;
-    latest-tag)
-      curl -fsSL -o /dev/null --max-time 20 -w '%{url_effective}' \
-        "https://github.com/$1/releases/latest" 2>/dev/null |
-        sed -n 's|.*/releases/tag/\([^/]*\)$|\1|p'
-      ;;
-    checksum)
-      # Same `.sha256` sibling assets the pinned external's comment documents.
-      curl -fsSL --max-time 20 \
-        "https://github.com/$1/releases/download/$2/$3.sha256" 2>/dev/null
       ;;
     *)
       return 2
@@ -63,10 +44,6 @@ default_fetcher() {
   esac
 }
 
-# Every answer is one token: `git ls-remote` prints "<sha>\tHEAD" and a
-# `.sha256` asset prints "<sum>  <filename>". Normalizing here keeps that
-# shell-tool detail out of the fetcher seam, so a substituted fetcher may
-# print either the bare value or the upstream line.
 upstream() {
   local raw
   if [ -n "${UPDATE_PINS_FETCHER:-}" ]; then
@@ -78,7 +55,6 @@ upstream() {
 }
 
 is_sha1() { grep -q '^[0-9a-f]\{40\}$' <<<"$1"; }
-is_sha256() { grep -q '^[0-9a-f]\{64\}$' <<<"$1"; }
 short() { printf '%s' "${1:0:12}"; }
 
 # --------------------------------------------------------------------------
@@ -102,11 +78,7 @@ resolve_source_root() {
 }
 
 # replace_literal FILE OLD NEW [OLD NEW ...]
-#
-# Applies every pair in one atomic rewrite: a bump that needs several
-# substitutions (the fff-mcp tag plus its four checksums) can never land
-# half-written. Each OLD must occur exactly once, so a stale or ambiguous
-# pattern aborts before anything is written.
+# Each old value must occur exactly once to avoid editing an ambiguous pin.
 replace_literal() {
   local file="$1"
   shift
@@ -341,125 +313,6 @@ check_archive_pins() {
 }
 
 # --------------------------------------------------------------------------
-# fff-mcp: a release tag plus one sha256 per platform/arch
-# --------------------------------------------------------------------------
-
-fff_release_pin() {
-  sed -n \
-    's|.*https://github\.com/\([^/"]*/[^/"]*\)/releases/download/\([^/"]*\)/.*|\1 \2|p' \
-    "$1" | head -1
-}
-
-fff_asset_template() {
-  sed -n 's|.*/releases/download/[^/"]*/\([^"]*\)".*|\1|p' "$1" | head -1
-}
-
-fff_targets() {
-  sed -n 's|.*\$fffMcpTarget = "\([^"]*\)".*|\1|p' "$1"
-}
-
-fff_checksums() {
-  sed -n 's|.*\$fffMcpSha256 = "\([0-9a-f]\{64\}\)".*|\1|p' "$1"
-}
-
-# The asset name is the URL's filename with the Go-template target variable
-# substituted, so a renamed asset needs no second source of truth here.
-fff_asset_for() {
-  local template="$1" target="$2"
-  printf '%s%s%s' "${template%%\{\{*}" "$target" "${template##*\}\}}"
-}
-
-check_fff_pin() {
-  local file="$1"
-  local pin repo current latest template asset sum entry
-  local targets=() sums=() fetched=() index
-
-  pin="$(fff_release_pin "$file")"
-  if [ -z "$pin" ]; then
-    say 'fff-mcp: no pinned release found'
-    return 0
-  fi
-  repo="${pin%% *}"
-  current="${pin##* }"
-
-  latest="$(upstream latest-tag "$repo")"
-  if [ -z "${latest:-}" ]; then
-    say "$repo: unknown — upstream unreachable (pinned $current)"
-    return 0
-  fi
-  if [ "$latest" = "$current" ]; then
-    say "$repo: up to date ($current)"
-    return 0
-  fi
-
-  say "$repo: $current -> $latest"
-  if ! confirm "$repo"; then
-    say "  kept"
-    return 0
-  fi
-
-  template="$(fff_asset_template "$file")"
-  while IFS= read -r entry; do
-    [ -n "$entry" ] || continue
-    targets[${#targets[@]}]="$entry"
-  done < <(fff_targets "$file")
-  while IFS= read -r entry; do
-    [ -n "$entry" ] || continue
-    sums[${#sums[@]}]="$entry"
-  done < <(fff_checksums "$file")
-
-  if [ -z "$template" ] || [ "${#targets[@]}" -eq 0 ] ||
-    [ "${#targets[@]}" -ne "${#sums[@]}" ]; then
-    warn "cannot pair $repo targets with their checksums; left unchanged"
-    return 0
-  fi
-
-  # Every checksum is fetched before anything is written: a stale checksum
-  # next to a bumped tag would make `chezmoi apply` fail on the platforms that
-  # were not refreshed, so a single failed fetch aborts the whole bump.
-  index=0
-  while [ "$index" -lt "${#targets[@]}" ]; do
-    asset="$(fff_asset_for "$template" "${targets[$index]}")"
-    sum="$(upstream checksum "$repo" "$latest" "$asset")"
-    if ! is_sha256 "${sum:-}"; then
-      sum=""
-    fi
-    fetched[${#fetched[@]}]="$sum"
-    index=$((index + 1))
-  done
-
-  index=0
-  while [ "$index" -lt "${#fetched[@]}" ]; do
-    if [ -z "${fetched[$index]}" ]; then
-      warn "could not fetch every $repo checksum for $latest; pin left unchanged"
-      warn "the values a manual bump needs:"
-      index=0
-      while [ "$index" -lt "${#targets[@]}" ]; do
-        asset="$(fff_asset_for "$template" "${targets[$index]}")"
-        warn "  ${targets[$index]}: ${fetched[$index]:-unavailable} <- https://github.com/$repo/releases/download/$latest/$asset.sha256"
-        index=$((index + 1))
-      done
-      return 0
-    fi
-    index=$((index + 1))
-  done
-
-  set -- "$file" \
-    "/releases/download/$current/" "/releases/download/$latest/"
-  index=0
-  while [ "$index" -lt "${#targets[@]}" ]; do
-    set -- "$@" "\"${sums[$index]}\"" "\"${fetched[$index]}\""
-    index=$((index + 1))
-  done
-  if replace_literal "$@"; then
-    say "  bumped with ${#fetched[@]} refreshed checksums"
-    record_bump "$file" "$repo $current -> $latest"
-  else
-    warn "could not rewrite the $repo pin; left unchanged"
-  fi
-}
-
-# --------------------------------------------------------------------------
 # mise tool versions
 # --------------------------------------------------------------------------
 
@@ -592,7 +445,6 @@ main() {
   say "update-pins: accepted bumps are committed and pushed; run chezmoi apply to deploy"
   say ""
   check_archive_pins "$external"
-  check_fff_pin "$external"
   check_mise_pins "$mise_config"
   publish_bumps "$root"
 }

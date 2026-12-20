@@ -7,10 +7,6 @@
 import { CORE_POLICIES } from "./policies/index.ts";
 import type { ClientId, ClientProfile, OutcomeKind, Policy, Registry, ToolKind } from "./types.ts";
 
-// The fff MCP tool is spelled per client: Claude namespaces it mcp__fff__grep,
-// opencode flattens the server name to fff_grep (observed against the shipped
-// fff MCP server, U4), and pi-fff exposes ffgrep in its default tools-and-ui
-// mode. Pi's argument dialect for this route is handled in normalize.ts.
 export const CLIENT_PROFILES: ClientProfile[] = [
   {
     client: "claude",
@@ -19,7 +15,6 @@ export const CLIENT_PROFILES: ClientProfile[] = [
       MultiEdit: "edit",
       Write: "write",
       Bash: "bash",
-      mcp__fff__grep: "fff-grep",
       WebFetch: "web-fetch",
     },
     // Only Claude's transport can return additionalContext.
@@ -28,7 +23,7 @@ export const CLIENT_PROFILES: ClientProfile[] = [
   },
   {
     client: "opencode",
-    tools: { edit: "edit", write: "write", shell: "bash", fff_grep: "fff-grep" },
+    tools: { edit: "edit", write: "write", shell: "bash" },
     outcomes: ["block"],
   },
   {
@@ -41,7 +36,6 @@ export const CLIENT_PROFILES: ClientProfile[] = [
       write: "write",
       bash: "bash",
       exec_command: "bash",
-      ffgrep: "fff-grep",
     },
     outcomes: ["block"],
   },

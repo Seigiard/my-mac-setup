@@ -115,11 +115,9 @@ async function callExecWithShell(host: Host, shell: string, command: string) {
 // READERS half, so an encoder-derived event is the inverse of the parser it is
 // about to exercise: a pair that agreed on a wrong field name would keep every
 // test below green while real pi traffic reached no policy. Source is the same
-// as the corpus's hand-written `raw.pi` entries — the shipped adapter, with
-// `ffgrep`/`pattern` as pi-fff spells them in its default tools-and-ui mode.
+// as the corpus's hand-written `raw.pi` entries — the shipped adapter.
 const PI_WIRE = {
   bash: { toolName: "bash", fields: { command: "command" } },
-  "fff-grep": { toolName: "ffgrep", fields: { query: "pattern" } },
 };
 
 /** undefined = pi has no wire shape for that tool, i.e. no route exists. */
@@ -494,16 +492,8 @@ describe("pi arg dialect reaches Claude's verdicts (R3, KTD8)", () => {
     const shared = corpus.POLICY_FIXTURES.filter((fixture: any) => piRawFor(fixture) !== undefined);
     let denials = 0;
     let clearances = 0;
-    // Cardinality before the loop: `shared` is selected by this file's own wire
-    // table, so a route that disappears from it shrinks the loop instead of
-    // failing it. 19 is the corpus's own count of bash and fff-grep fixtures,
-    // 9 of which deny -- an independent side from the wire table doing the
-    // selecting.
-    expect([
-      shared.length,
-      shared.filter((fixture: any) => fixture.tool === "bash").length,
-      shared.filter((fixture: any) => fixture.tool === "fff-grep").length,
-    ]).toEqual([19, 14, 5]);
+    // A missing wire mapping would silently skip the entire bash corpus.
+    expect(shared).toHaveLength(14);
 
     for (const fixture of shared) {
       // #when the pi dialect goes through the handler and the claude dialect
@@ -523,7 +513,7 @@ describe("pi arg dialect reaches Claude's verdicts (R3, KTD8)", () => {
       } else {
         clearances += 1;
         expect(`${fixture.name}: ${JSON.stringify(decision)}`).toBe(`${fixture.name}: undefined`);
-        // `shared` holds only the bash and fff-grep fixtures, so allow is the
+        // `shared` holds only the bash fixtures, so allow is the
         // one non-block outcome here: a stray context decision is a defect,
         // not something this branch may accept.
         expect(claudeDecision).toEqual({ verdict: "allow" });
@@ -531,29 +521,7 @@ describe("pi arg dialect reaches Claude's verdicts (R3, KTD8)", () => {
     }
 
     // Both branches reached, and each for its whole share of the corpus.
-    expect([denials, clearances]).toEqual([9, 10]);
-  });
-
-  test("the fff route pi exposes denies a multi-token query and allows one identifier", async () => {
-    // #given the deny and control in pi-fff's observed wire shape
-    const denied = policyFixture("fff-grep-guard", "fff/multi-token bare query is denied");
-    const allowed = policyFixture("fff-grep-guard", "fff/single identifier passes");
-    const host = await loadExtension(CORE_DIR);
-
-    // #when both go through pi-fff's default tool spelling and argument dialect
-    const deniedDecision = await callToolCall(host, {
-      toolName: "ffgrep",
-      input: { pattern: denied.payload.query },
-    });
-
-    const allowedDecision = await callToolCall(host, {
-      toolName: "ffgrep",
-      input: { pattern: allowed.payload.query },
-    });
-
-    // #then only the multi-token query is refused
-    expect(deniedDecision).toEqual({ block: true, reason: denied.text });
-    expect(allowedDecision).toBeUndefined();
+    expect([denials, clearances]).toEqual([8, 6]);
   });
 });
 

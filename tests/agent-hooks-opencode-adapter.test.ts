@@ -129,12 +129,9 @@ async function callBeforeV2(host: Host, raw: any): Promise<string | undefined> {
 // into the READERS half, so an encoder-derived event is the inverse of the
 // parser it is about to exercise: a pair that agreed on a wrong field name
 // would keep every test below green while real opencode traffic reached no
-// policy at all. The tool names `shell` and `fff_grep` are the ones captured
-// from OpenCode 2.0.28 in `OPENCODE_V2_CAPTURED_EVENTS`; a deny only fires below
-// if the registry still agrees with them.
+// policy at all. OpenCode 2.0.28 reports shell commands as `shell`.
 const OPENCODE_WIRE_TOOLS = {
   bash: "shell",
-  "fff-grep": "fff_grep",
 } satisfies Record<string, string>;
 
 /** undefined = opencode has no wire shape for that tool, i.e. no route exists. */
@@ -372,23 +369,6 @@ describe("OpenCode V2 execute.before translation", () => {
     expect(allowedMessage).toBeUndefined();
   });
 
-  test("a nested FFF deny and its single-identifier control keep the shipped verdicts", async () => {
-    // #given the pre-port FFF deny and allow queries under the captured nested tool name
-    const denied = corpus.policyFixtures("fff-grep-guard").find((candidate) => candidate.name === "fff/multi-token bare query is denied");
-
-    const allowed = corpus.policyFixtures("fff-grep-guard").find((candidate) => candidate.name === "fff/single identifier passes");
-
-    const host = await loadV2Plugin(CORE_DIR);
-
-    // #when Code Mode's nested events reach the V2 callback
-    const deniedMessage = await callBeforeV2(host, { tool: "fff_grep", input: denied.payload });
-    const allowedMessage = await callBeforeV2(host, { tool: "fff_grep", input: allowed.payload });
-
-    // #then only the multi-token query is refused with the existing reason
-    expect(deniedMessage).toBe(denied.text);
-    expect(allowedMessage).toBeUndefined();
-  });
-
   test("native write and edit path and content survive transport translation", async () => {
     // #given a core that records the adapter event without deciding its value
     const capturing = temporaryDir("agent-hooks-v2-capturing-core-");
@@ -566,16 +546,8 @@ describe("opencode V2 input dialect reaches Claude's verdicts (R3, KTD8)", () =>
 
     let denials = 0;
     let clearances = 0;
-    // Cardinality before the loop: `shared` is selected by this file's own wire
-    // table, so a route that disappears from it shrinks the loop instead of
-    // failing it. 19 is the corpus's own count of bash and fff-grep fixtures,
-    // 9 of which deny -- an independent side from the wire table doing the
-    // selecting.
-    expect([
-      shared.length,
-      shared.filter((fixture: any) => fixture.tool === "bash").length,
-      shared.filter((fixture: any) => fixture.tool === "fff-grep").length,
-    ]).toEqual([19, 14, 5]);
+    // A missing wire mapping would silently skip the entire bash corpus.
+    expect(shared).toHaveLength(14);
 
     for (const fixture of shared) {
       // #when the opencode dialect goes through the handler and the claude
@@ -593,7 +565,7 @@ describe("opencode V2 input dialect reaches Claude's verdicts (R3, KTD8)", () =>
       } else {
         clearances += 1;
         expect(`${fixture.name}: ${thrown}`).toBe(`${fixture.name}: undefined`);
-        // `shared` holds only the bash and fff-grep fixtures, so allow is the
+        // `shared` holds only the bash fixtures, so allow is the
         // one non-block outcome here: a stray context decision is a defect,
         // not something this branch may accept.
         expect(claudeDecision).toEqual({ verdict: "allow" });
@@ -601,7 +573,7 @@ describe("opencode V2 input dialect reaches Claude's verdicts (R3, KTD8)", () =>
     }
 
     // Both branches reached, and each for its whole share of the corpus.
-    expect([denials, clearances]).toEqual([9, 10]);
+    expect([denials, clearances]).toEqual([8, 6]);
   });
 
   test("a tool opencode's profile does not map is left alone, its mapped spelling is denied", async () => {
