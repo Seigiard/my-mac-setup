@@ -1203,7 +1203,7 @@ describe("selfcheck report", () => {
       WebFetch: "web-fetch",
     });
     expect(claude.outcomes).toEqual(["block", "context"]);
-    expect(snapshot.clients.map((entry: any) => entry.client)).toEqual([...CLIENTS]);
+    expect(snapshot.clients.map((entry: any) => entry.client)).toEqual([...CLIENTS, "codex"]);
   });
 
   test("the human-readable report names each failing route", () => {
@@ -1229,6 +1229,7 @@ describe("selfcheck report", () => {
       "  claude: per-call",
       "  opencode: unknown",
       "  pi: unknown",
+      "  codex: per-call",
       "result: FAILED",
     ]);
   });
@@ -1869,10 +1870,11 @@ describe("worktree setup gate", () => {
     ]);
   });
 
-  test("a stuck setup note is Claude-only", () => {
+  test("Claude and Codex receive a stuck setup note", () => {
     // #given a running setup at the five-minute boundary
     const raw = {
       claude: { tool_name: "Bash", tool_input: { command: "make test" } },
+      codex: { tool_name: "Bash", tool_input: { command: "make test" } },
       opencode: { tool: "shell", input: { command: "make test" } },
       pi: { toolName: "bash", input: { command: "make test" } },
     };
@@ -1882,8 +1884,9 @@ describe("worktree setup gate", () => {
     // #when each adapter dialect enters the core with the same setup state
     const decisions = Object.entries(raw).map(([client, event]) => core.dispatch(client, event, { env: {}, setup }));
 
-    // #then only Claude receives the context transport outcome; all clients allow the command
+    // #then Claude and Codex receive context and all clients allow the command
     expect(decisions).toEqual([
+      { verdict: "context", text: "worktree-setup-stuck-hint: worktree setup looks stuck after 300 s; the command will run." },
       { verdict: "context", text: "worktree-setup-stuck-hint: worktree setup looks stuck after 300 s; the command will run." },
       { verdict: "allow" },
       { verdict: "allow" },
@@ -1905,13 +1908,13 @@ describe("context-only policy applicability (KTD8)", () => {
     expect(unobserved).toEqual(CONTEXT_ONLY_POLICIES);
   });
 
-  test("every context-only policy is derived Claude-only", () => {
+  test("only the setup hint also applies to Codex", () => {
     // #given the shipped registry
     // #when applicability is derived for each context-only policy
     const derived = CONTEXT_ONLY_POLICIES.map((name) => core.applicableClients(core.CORE_REGISTRY, policyByName(name)));
 
-    // #then only the profile that can express additionalContext carries them
-    expect(derived).toEqual(CONTEXT_ONLY_POLICIES.map(() => ["claude"]));
+    // #then each profile needs both the tool and the context outcome
+    expect(derived).toEqual([["claude"], ["claude"], ["claude", "codex"]]);
   });
 
   test("a profile that has the tool but not the outcome never runs it", () => {
@@ -1974,12 +1977,15 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
       "fff-grep-guard@opencode",
       "fff-grep-guard@pi",
       "protected-paths-guard@claude",
+      "protected-paths-guard@codex",
       "protected-paths-guard@opencode",
       "protected-paths-guard@pi",
       "worktree-setup-guard@claude",
+      "worktree-setup-guard@codex",
       "worktree-setup-guard@opencode",
       "worktree-setup-guard@pi",
       "zsh-reserved-name-guard@claude",
+      "zsh-reserved-name-guard@codex",
       "zsh-reserved-name-guard@opencode",
       "zsh-reserved-name-guard@pi",
     ]);
@@ -2003,6 +2009,7 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
       "zsh-reserved-name-guard@claude",
       "zsh-reserved-name-guard@opencode",
       "zsh-reserved-name-guard@pi",
+      "zsh-reserved-name-guard@codex",
     ]);
     expect(failures[0].detail).toBe("expected block, got allow");
   });
