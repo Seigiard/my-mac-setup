@@ -1035,6 +1035,28 @@ zshenv_dialect_probe() {
   fi
 }
 
+function test_templates_103_nonlogin_zsh_finds_orbstack_docker() {
+  _bats_test_init 103 'non-login zsh finds OrbStack Docker and respects a preferred CLI'
+  command_exists zsh || skip "zsh not installed"
+  prepare_zshenv_dialect_fixture
+  local home="$ZSHENV_DIALECT_DIR/home"
+  mkdir -p "$home/.orbstack/bin" "$home/.local/bin"
+  ln -s /bin/echo "$home/.orbstack/bin/docker"
+  # A cached mise activation on the affected Mac restored its own PATH.
+  ln -s /usr/bin/true "$home/.local/bin/mise"
+  mkdir -p "$home/.cache/zsh"
+  echo 'export PATH="$HOME/.local/bin:/usr/bin:/bin"' > "$home/.cache/zsh/mise-activate.zsh"
+
+  run zshenv_dialect_probe "CODEX_THREAD_ID=codex-test" -c 'docker version'
+  assert_success
+  assert_output 'version'
+
+  ln -s /usr/bin/true "$home/.local/bin/docker"
+  run zshenv_dialect_probe "CODEX_THREAD_ID=codex-test" -c 'command -v docker'
+  assert_success
+  assert_output "$home/.local/bin/docker"
+}
+
 function test_templates_098_agent_noninteractive_zsh_accepts_bash_dialect_words() {
   _bats_test_init 98 'agent non-interactive zsh accepts bash dialect word splitting, globs, and equals words'
   command_exists zsh || skip "zsh not installed"
