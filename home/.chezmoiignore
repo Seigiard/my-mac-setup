@@ -70,6 +70,11 @@ Library/**
 .local/bin/tailscale
 {{ end }}
 
+{{ if ne $machineRole "mbp2026" }}
+Library/LaunchAgents/com.andrew.lid-wake.plist
+.chezmoiscripts/darwin/lid-wake.sh
+{{ end }}
+
 # Python bytecode caches. Running a managed .py script can drop a __pycache__
 # directory next to it. Without this rule a stray cache inside home/ becomes a
 # managed file and shows up in every chezmoi diff. Python regenerates these on
