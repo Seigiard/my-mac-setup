@@ -9,8 +9,7 @@
 // It never blocks. A rename, a frontmatter tweak or a path fix inside one of
 // these files is a legitimate edit that owes nothing to the skill, and this
 // route cannot tell those from prose. So its only outcome is `context`, which
-// also confines it to the one client whose transport can carry additional
-// context — derived in the registry, never named here.
+// limits it to transports that support additional context.
 //
 // Which paths count is vocabulary, not dispatch, and lives in
 // ../agent-doc-paths.ts; that module documents why.
@@ -25,12 +24,12 @@ const HINT =
   "Reminder: this file is a document an agent reads, so the `writing-for-agents` skill governs its prose. Read the skill before writing or rewriting prose here. Skip it for an edit that touches no prose: a rename, a path fix, a frontmatter field.";
 
 function evaluate(event: NormalizedEvent): Decision {
-  return isAgentDoc(event.filePath) ? context(HINT) : ALLOW;
+  return isAgentDoc(event.filePath) || event.patchPaths?.some(isAgentDoc) ? context(HINT) : ALLOW;
 }
 
 export const agentDocWritingHint: Policy = {
   name: NAME,
-  tools: ["edit", "write"],
+  tools: ["edit", "write", "patch"],
   outcomes: ["context"],
   evaluate,
 };

@@ -33,7 +33,9 @@ CONTEXT_USAGE_LIBRARY="${CONTEXT_USAGE_LIBRARY:-${HOME:-}/.local/lib/context-usa
 # shellcheck source=home/dot_local/lib/context-usage.sh
 . "$CONTEXT_USAGE_LIBRARY" || exit 0
 
-HANDOFF_STORE="${HANDOFF_STORE_DIR:-${HOME:-}/.cache/claude-handoff}"
+client=claude
+if [ "${1:-}" = --codex ]; then client=codex; fi
+HANDOFF_STORE="${HANDOFF_STORE_DIR:-${HOME:-}/.cache/$client-handoff}"
 
 input=$(cat) || exit 0
 

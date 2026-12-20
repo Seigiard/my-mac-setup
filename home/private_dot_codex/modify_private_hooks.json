@@ -1,23 +1,34 @@
 #!/bin/sh
 # The first apply runs before the Brewfile installs jq.
-command="bun \"\$HOME/.local/lib/agent-hooks/codex.ts\""
+# $HOME must expand when Codex runs the command, after installation.
+# shellcheck disable=SC2016
 exec python3 -c '
 import json
 import sys
 
 raw = sys.stdin.read()
 config = json.loads(raw) if raw.strip() else {}
-groups = config.setdefault("hooks", {}).setdefault("PreToolUse", [])
-command = sys.argv[1]
-if not any(
-    group.get("matcher") == "^Bash$" and hook.get("command") == command
-    for group in groups
-    for hook in group["hooks"]
-):
+hooks = config.setdefault("hooks", {})
+
+def register(event, matcher, command, timeout, **options):
+    groups = hooks.setdefault(event, [])
+    if any(
+        group.get("matcher") == matcher and hook.get("command") == command
+        for group in groups
+        for hook in group["hooks"]
+    ):
+        return
     groups.append({
-        "matcher": "^Bash$",
-        "hooks": [{"type": "command", "command": command, "timeout": 5}],
+        "matcher": matcher,
+        "hooks": [{"type": "command", "command": command, "timeout": timeout, **options}],
     })
 
+dispatch = "bun \"$HOME/.local/lib/agent-hooks/codex.ts\""
+register("PreToolUse", "^Bash$", dispatch, 5)
+register("PreToolUse", "^(apply_patch|mcp__fetch__fetch)$", dispatch, 5)
+register("SessionStart", "^(startup|resume|clear|compact|fork)$", "bun \"$HOME/.local/lib/codex-local.ts\"", 5, additionalContextLimit=0)
+register("PreCompact", "^(auto|manual)$", "bash \"$HOME/.claude/hooks/handoff-pre-compact.sh\" --codex", 240)
+register("SessionStart", "^compact$", "bash \"$HOME/.claude/hooks/handoff-session-start.sh\" --codex", 10, additionalContextLimit=0)
+
 print(json.dumps(config, indent=2, ensure_ascii=False))
-' "$command"
+'

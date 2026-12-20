@@ -41,7 +41,7 @@ export const CLIENT_PROFILES: ClientProfile[] = [
   {
     client: "codex",
     proxiesRm: "zsh",
-    tools: { Bash: "bash" },
+    tools: { Bash: "bash", apply_patch: "patch", mcp__fetch__fetch: "web-fetch" },
     outcomes: ["block", "context"],
   },
 ];
