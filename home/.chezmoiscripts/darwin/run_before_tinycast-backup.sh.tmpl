@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ ${MMS_DISPOSABLE_HOME:-} == 1 || ${MMS_CHEZMOI_UNATTENDED:-} == 1 ]]; then
+  exit 0
+fi
+if ! { : </dev/tty; } 2>/dev/null; then
+  exit 0
+fi
+
+source_dir="{{ .chezmoi.sourceDir }}"
+exec /bin/bash "$source_dir/.chezmoitemplates/tinycast/backup.sh" \
+  "$source_dir/private_dot_config/tinycast/settings.json" \
+  "{{ .chezmoi.destDir }}/.config/tinycast/settings.json" </dev/tty >/dev/tty

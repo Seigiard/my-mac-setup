@@ -98,3 +98,8 @@ Library/LaunchAgents/com.andrew.lid-wake.plist
 .chezmoiscripts/linux
 .chezmoiscripts/linux/**
 {{ end }}
+
+# Only an interactive apply can offer to save local settings. Keep the prompt out of diffs.
+{{ if or (not (has .chezmoi.command (list "apply" "update"))) .chezmoi.flags.noTTY .chezmoi.flags.force .chezmoi.flags.dryRun }}
+.chezmoiscripts/darwin/tinycast-backup.sh
+{{ end }}

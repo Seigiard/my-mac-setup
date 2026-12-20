@@ -6,7 +6,6 @@ help:
 	@echo "Chezmoi Dotfiles - Available commands:"
 	@echo ""
 	@echo "  make test-python      Run general Python contract tests"
-	@echo "  make backup-tinycast  Review and save local Tinycast changes on macOS"
 	@echo "  make restore-tinycast  Repair Tinycast commands on macOS"
 	@echo "  make test-ubuntu      Run tests in Ubuntu Docker container"
 	@echo "  make test-ubuntu-herdr  Run Ubuntu Docker tests through the checkout herdr-run"
@@ -47,14 +46,7 @@ help:
 	@echo "  make build-docker     Build Docker image without running tests"
 	@echo "  make clean            Remove Docker containers and images"
 
-.PHONY: backup-tinycast restore-tinycast
-backup-tinycast:
-	@test "$$(uname -s)" = Darwin
-	@defaults read com.abueammar.tinycast settingsFileEnabled | grep -qx 1 || { echo 'Enable Sync settings file in Tinycast first.'; exit 1; }
-	@test -f "$$HOME/.config/tinycast/settings.json" || { echo 'No local Tinycast settings found.'; exit 1; }
-	@chezmoi --source "$(CURDIR)/home" diff --reverse "$$HOME/.config/tinycast/settings.json"
-	@chezmoi --source "$(CURDIR)/home" re-add --interactive "$$HOME/.config/tinycast/settings.json"
-
+.PHONY: restore-tinycast
 restore-tinycast:
 	@test "$$(uname -s)" = Darwin
 	@cmp -s home/private_dot_config/tinycast/settings.json "$$HOME/.config/tinycast/settings.json" || { echo 'Review local settings and run chezmoi apply first.'; exit 1; }
