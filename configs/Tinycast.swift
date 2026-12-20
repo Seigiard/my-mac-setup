@@ -78,8 +78,15 @@ spotify("spp", "Previous track", "previous track")
 spotify("spu", "Raise volume", "set sound volume to (sound volume + 10)")
 spotify("spd", "Lower volume", "set sound volume to (sound volume - 10)")
 spotify("spnow", "Now playing", "get (artist of current track) & \" — \" & (name of current track)", output: true)
-add("pw", "Generate password", password())
+let previousCommand = password()
+let passwordCommand = previousCommand + "\n" + #"echo "Copied $length-character password""#
+if let index = commands.firstIndex(where: { $0["name"] as? String == "Generate password" }),
+   commands[index]["command"] as? String == previousCommand {
+    commands[index]["command"] = passwordCommand
+}
+add("pw", "Generate password", passwordCommand)
 if let index = commands.firstIndex(where: { $0["name"] as? String == "Generate password" }) {
+    commands[index]["showsConfirmation"] = true
     commands[index]["arguments"] = [["name": "Length (blank uses last)", "isOptional": true]]
 }
 
