@@ -38,7 +38,7 @@ CLAUDE.local.md
 .direnv/
 
 .ce-doc-review-tmp/
-.playwright-mcp/
+.playwright-cli/
 
 # revmux review archive: per-round prompts, agent streams and stage snapshots.
 # Local evidence for a review that already happened, ~0.5MB per round.

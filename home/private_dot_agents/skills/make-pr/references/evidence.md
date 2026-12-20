@@ -9,8 +9,9 @@ The diff has a visible surface when it touches routes, components, stories, styl
 ## Capture a visible surface
 
 1. Start the app the way the repository documents. When it cannot start in this session, use the affected Storybook stories; when those are absent too, the change has no frame this session: keep the run's output as text and say which fallback applied.
-2. Drive the branch with the Playwright tools (`browser_navigate`, `browser_take_screenshot`): one PNG per state the reviewer must see, saved as `/tmp/<slug>/evidence/<nn>-<caption>.png`. The caption in the file name becomes the alt text.
-3. A "before" frame comes from the base only when a checkout of it is already running; otherwise the Before line of the body says it in words.
+2. Use the `playwright-cli` skill. Pick a session name unique to this run and pass the same `-s=<name>` to every command so concurrent agents keep separate tabs. Open the branch URL with `playwright-cli -s=<name> open <url>`. Wait for each state the reviewer needs to see.
+3. Create `/tmp/<slug>/evidence/` and capture each state with `playwright-cli -s=<name> screenshot --filename=/tmp/<slug>/evidence/<nn>-<caption>.png`. Verify each PNG exists and shows the intended state. The caption in the file name becomes the alt text. Close the session with `playwright-cli -s=<name> close` even if capture fails.
+4. A "before" frame comes from the base only when a checkout of it is already running; otherwise the Before line of the body says it in words.
 
 ## Host the frames
 

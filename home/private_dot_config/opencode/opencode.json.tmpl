@@ -15,49 +15,6 @@
       }
     }
   },
-  "mcp": {
-    "servers": {
-      "homelab-executor": {
-        "type": "remote",
-        "url": "https://home.tailc9825c.ts.net:4443/mcp",
-        "disabled": false,
-        "codemode": true
-      },
-      "memex": {
-        "type": "local",
-        "command": [
-          "memex",
-          "mcp",
-          "--transport",
-          "stdio"
-        ],
-        "disabled": false,
-        "codemode": true
-      },
-      "deepwiki": {
-        "type": "remote",
-        "url": "https://mcp.deepwiki.com/mcp",
-        "disabled": false,
-        "codemode": true
-      },
-      "tavily-mcp": {
-        "type": "remote",
-        "url": "https://mcp.tavily.com/mcp/?tavilyApiKey={env:TAVILY_API_KEY}",
-        "disabled": false,
-        "codemode": true
-      },
-      "playwright": {
-        "type": "local",
-        "command": [
-          "npx",
-          "-y",
-          "@playwright/mcp@0.0.83"
-        ],
-        "disabled": false,
-        "codemode": true
-      }
-    }
-  },
   "providers": {
     "openrouter": {
       "models": {

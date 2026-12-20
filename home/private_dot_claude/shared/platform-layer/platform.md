@@ -37,7 +37,7 @@ Before the first piece of work that needs the live environment — a screenshot,
 
 - **Stack** — `bun run dev:wait` reports ready, `bun run dev:url` names the port you will drive, and that stack serves the branch under test. Dependencies are installed and the build outputs the flow loads exist, so a missing module or an unbuilt bundle fails here instead of mid-flow.
 - **Roles** — the auth for each role the work acts as answers (`dev:token` for a seeded user), and any prod or cloud access the work reads answers one cheap call (for AWS, `aws sts get-caller-identity`).
-- **Browser and capture** — the Playwright MCP opens the `dev:url` page, and one `browser_take_screenshot` to the real target path leaves a file you can see on disk.
+- **Browser and capture** — use the `playwright-cli` skill to open the `dev:url` page in a session unique to this run. Verify that `playwright-cli -s=<name> screenshot --filename=<target.png>` writes a readable PNG at the intended path. Close that session when done.
 - **Async work** — for each background job the flow waits on, the explicit trigger (an API call or a command) and when the job should start. When that time passes, check the job's state once; a job that is neither queued nor running gets the explicit trigger.
 
 An item you cannot fix goes to the user as a blocker, with the failing command and its output, before the long pass starts. Work that does not depend on it continues.
