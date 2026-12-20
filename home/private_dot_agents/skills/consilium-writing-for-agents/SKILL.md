@@ -16,18 +16,20 @@ Two reviewers read the same documents against `writing-for-agents`, independentl
 
 ## Reviewers
 
-Both get the same prompt and run at the same time: two tool calls in one message.
+Give both reviewers the same read-only prompt and the current checkout, including uncommitted changes. Launch both before waiting for either. Use Claude Fable and OpenAI Astra at medium effort. Record a missing reviewer if the requested model or effort is unavailable. Reconcile only the reports received.
 
-| Reviewer | Inside the Herdr app (`HC_TERMINAL_ID` set) | Outside Herdr |
-|---|---|---|
-| Fable | `hc run --bg --json --name <alias> --cwd "$PWD" -- claude --model fable --effort medium --disallowed-tools Edit Write NotebookEdit AskUserQuestion`; then `hc wait <address>`, `hc send --json <address> "<prompt>"` and check `sent` (on false: `hc read <address>` first, resolve readiness, never blind-resend); then collect as below. | Agent tool with `model: fable`, `effort: medium`, and the prompt. |
-| Astra | `hc run --bg --json --name <alias> --cwd "$PWD" -- env OPENCODE_CONFIG_CONTENT='{"model":"openai/gpt-6.3-astra","permission":{"question":"deny","edit":"deny"},"agent":{"build":{"model":"openai/gpt-6.3-astra","variant":"medium","permission":{"question":"deny","edit":"deny"}}}}' opencode --standalone`; then `hc wait <address>`, `hc send --json <address> "<prompt>"` and check `sent` the same way; then collect as below. | `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SESSION_ID opencode run --model openai/gpt-6.3-astra#medium "<prompt>"` |
+In T3 Code, follow **Child agents** in `~/.claude/shared/long-running-work.md`. Start a fresh review task for each reviewer and each re-check with shared isolation and the prompt below. Collect each final report through its task handle.
 
-Collect each reviewer with `hc wait --json --timeout 1800 <address>`, then `hc get <address>` and branch on its status: `idle` or `done` means the report is in `hc read --lines 2000 <address>`; `blocked` means a dialog is open: `hc read <address>`, clear it (for example `hc keys <address> down enter`), wait again; `working` after the timeout gets one more wait, then the reviewer is absent: name it in the final report and reconcile the reports you have. Clean up only a terminal whose status is `idle`, `done` or `exited`: `hc kill <address>`, then `hc rm <address>`. A `working` or `blocked` terminal stays and is named in the report.
+### Outside T3 Code
+
+In an hc terminal, use **Writing reviewers** in `~/.claude/shared/hc-agent-contract.md`. Otherwise use the client's agent tool for each supported reviewer. If the client cannot launch Astra directly, use `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SESSION_ID opencode run --model openai/gpt-6.3-astra#medium "<prompt>"` when OpenCode is available.
+
+Collect the final answer from each successful run. Report a failed or incomplete run as an absent reviewer.
 
 ## Prompt
 
 ```text
+Read only. Leave the checkout unchanged and send questions to the caller in your report.
 Review these files as a reviewer of documents written for agents: <paths>, in <cwd>.
 First read ~/.agents/skills/writing-for-agents/SKILL.md and SKILL-MECHANICS.md in the same folder, and judge strictly by those rules.
 Report only actionable findings. For each: file and line, the rule it breaks (pointer wording, information hierarchy, co-location, completion criterion clarity or demand, negation, duplication, cache, leading word, sprawl), why it matters here, and the concrete rewrite.
