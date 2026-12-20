@@ -5067,3 +5067,30 @@ function test_scripts_27209_codex_limits_live_reply_matches_the_fake() {
   fi
   assert_success
 }
+
+function test_scripts_codex_retires_veche_without_changing_other_servers() {
+  _bats_test_init 27214 "Codex drops veche and preserves unrelated settings"
+  local modifier="$SOURCE_ROOT/private_dot_codex/modify_private_config.toml"
+  local input='developer_instructions = """
+[mcp_servers.veche]
+"""
+[mcp_servers.veche]
+command = "node"
+[mcp_servers.veche.env]
+VECHE_LOG_LEVEL = "info"
+[mcp_servers.veche_backup]
+command = "keep"
+[features]
+code_mode = true'
+  local expected='developer_instructions = """
+[mcp_servers.veche]
+"""
+[mcp_servers.veche_backup]
+command = "keep"
+[features]
+code_mode = true'
+
+  run bash "$modifier" <<< "$input"
+  assert_success
+  assert_output "$expected"
+}
