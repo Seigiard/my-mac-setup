@@ -1,0 +1,23 @@
+#!/bin/sh
+# The first apply runs before the Brewfile installs jq.
+command="bun \"\$HOME/.local/lib/agent-hooks/codex.ts\""
+exec python3 -c '
+import json
+import sys
+
+raw = sys.stdin.read()
+config = json.loads(raw) if raw.strip() else {}
+groups = config.setdefault("hooks", {}).setdefault("PreToolUse", [])
+command = sys.argv[1]
+if not any(
+    group.get("matcher") == "^Bash$" and hook.get("command") == command
+    for group in groups
+    for hook in group["hooks"]
+):
+    groups.append({
+        "matcher": "^Bash$",
+        "hooks": [{"type": "command", "command": command, "timeout": 5}],
+    })
+
+print(json.dumps(config, indent=2, ensure_ascii=False))
+' "$command"

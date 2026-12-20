@@ -17,9 +17,8 @@ export const CLIENT_PROFILES: ClientProfile[] = [
       Bash: "bash",
       WebFetch: "web-fetch",
     },
-    // Only Claude's transport can return additionalContext.
     outcomes: ["block", "context"],
-    proxiesRm: true,
+    proxiesRm: "zsh-default",
   },
   {
     client: "opencode",
@@ -38,6 +37,12 @@ export const CLIENT_PROFILES: ClientProfile[] = [
       exec_command: "bash",
     },
     outcomes: ["block"],
+  },
+  {
+    client: "codex",
+    proxiesRm: "zsh",
+    tools: { Bash: "bash" },
+    outcomes: ["block", "context"],
   },
 ];
 

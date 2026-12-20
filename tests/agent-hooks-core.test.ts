@@ -403,7 +403,7 @@ describe("applicability derivation", () => {
     expect(decisions[1].verdict).toBe("allow");
     expect(decisions[2].verdict).toBe("allow");
     expect(invocations["fixture-context-hint"]).toBe(1);
-    expect(core.applicableClients(registry, policy)).toEqual(["claude"]);
+    expect(core.applicableClients(registry, policy)).toEqual(["claude", "codex"]);
   });
 });
 
@@ -445,11 +445,11 @@ describe("cross-client parity (KTD8)", () => {
     // is a filter, so a policy that lost a client -- or a registry that lost a
     // policy -- drops silently out of the loop and every assertion in it.
     expect(compared).toEqual([
-      "fixture-reserved-guard: claude/opencode/pi",
+      "fixture-reserved-guard: claude/opencode/pi/codex",
       "fixture-content-guard: claude/opencode/pi",
-      "zsh-reserved-name-guard: claude/opencode/pi",
-      "protected-paths-guard: claude/opencode/pi",
-      "worktree-setup-guard: claude/opencode/pi",
+      "zsh-reserved-name-guard: claude/opencode/pi/codex",
+      "protected-paths-guard: claude/opencode/pi/codex",
+      "worktree-setup-guard: claude/opencode/pi/codex",
     ]);
   });
 });
@@ -512,25 +512,29 @@ describe("reason contract (R9)", () => {
       "fixture-reserved-guard@claude: block prefixed=true alternative=true",
       "fixture-reserved-guard@opencode: block prefixed=true alternative=true",
       "fixture-reserved-guard@pi: block prefixed=true alternative=true",
+      "fixture-reserved-guard@codex: block prefixed=true alternative=true",
       "fixture-content-guard@claude: block prefixed=true alternative=true",
       "fixture-content-guard@opencode: block prefixed=true alternative=true",
       "fixture-content-guard@pi: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@claude: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@opencode: block prefixed=true alternative=true",
       "zsh-reserved-name-guard@pi: block prefixed=true alternative=true",
+      "zsh-reserved-name-guard@codex: block prefixed=true alternative=true",
       "protected-paths-guard@claude: block prefixed=true alternative=true",
       "protected-paths-guard@opencode: block prefixed=true alternative=true",
       "protected-paths-guard@pi: block prefixed=true alternative=true",
+      "protected-paths-guard@codex: block prefixed=true alternative=true",
       "worktree-setup-guard@claude: block prefixed=true alternative=true",
       "worktree-setup-guard@opencode: block prefixed=true alternative=true",
       "worktree-setup-guard@pi: block prefixed=true alternative=true",
+      "worktree-setup-guard@codex: block prefixed=true alternative=true",
     ]);
   });
 });
 
 // --- scenario 8: layering (KTD1) --------------------------------------------
 
-const CLIENT_NAME_PATTERN = /\b(claude|opencode|pi)\b/i;
+const CLIENT_NAME_PATTERN = /\b(claude|opencode|pi|codex)\b/i;
 
 function policyModules(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true, recursive: true })
@@ -597,6 +601,7 @@ describe("selfcheck canary", () => {
       "fixture-reserved-guard@claude: true blocked",
       "fixture-reserved-guard@opencode: true blocked",
       "fixture-reserved-guard@pi: true blocked",
+      "fixture-reserved-guard@codex: true blocked",
       "fixture-dead-route@claude: false expected block, got allow",
       "fixture-dead-route@opencode: false expected block, got allow",
       "fixture-dead-route@pi: false expected block, got allow",
@@ -625,6 +630,7 @@ describe("selfcheck canary", () => {
         "fixture-reserved-guard@claude: true blocked",
         "fixture-reserved-guard@opencode: true blocked",
         "fixture-reserved-guard@pi: true blocked",
+        "fixture-reserved-guard@codex: true blocked",
       ]);
     } finally {
       if (previous === undefined) delete process.env.AGENT_HOOKS_DISABLE;
@@ -1164,7 +1170,7 @@ describe("selfcheck report", () => {
       WebFetch: "web-fetch",
     });
     expect(claude.outcomes).toEqual(["block", "context"]);
-    expect(snapshot.clients.map((entry: any) => entry.client)).toEqual([...CLIENTS]);
+    expect(snapshot.clients.map((entry: any) => entry.client)).toEqual([...CLIENTS, "codex"]);
   });
 
   test("the human-readable report names each failing route", () => {
@@ -1190,6 +1196,7 @@ describe("selfcheck report", () => {
       "  claude: per-call",
       "  opencode: unknown",
       "  pi: unknown",
+      "  codex: per-call",
       "result: FAILED",
     ]);
   });
@@ -1447,6 +1454,25 @@ describe("protected-paths-guard", () => {
     });
   }
 
+  test("Codex delegates Documents cleanup only to the zsh rm function", () => {
+    // #given a personal file the managed shell moves to the scratchpad
+    const file = "~/Documents/Notes/a.md";
+
+    const dispatch = (shell: string | undefined, command: string) =>
+      core.dispatch("codex", { tool_name: "Bash", tool_input: { command } }, { shell, cwd: CWD, env: {} }).verdict;
+
+    // #when the agent invokes the function or the system binary
+    const verdicts = [
+      dispatch("/bin/zsh", `rm ${file}`),
+      dispatch("/bin/zsh", `/bin/rm ${file}`),
+      dispatch("/bin/bash", `rm ${file}`),
+      dispatch(undefined, `rm ${file}`),
+    ];
+
+    // #then only the function can move the file safely
+    expect(verdicts).toEqual(["allow", "block", "block", "block"]);
+  });
+
   test("a client that runs commands in bash gets no proxy, so Documents stays protected", () => {
     // #given rm in Documents from the client whose zsh runs agent-rm for rm
     const raw = { tool_name: "Bash", tool_input: { command: "rm -f ~/Documents/Notes/a.md" } };
@@ -1511,6 +1537,79 @@ type SetupState =
   | { status: "absent" }
   | { status: "running"; alive: boolean; elapsedMs: number }
   | { status: "done"; exit: number; alreadyDenied: boolean };
+
+describe("Codex Bash policy routing", () => {
+  function dispatchCodex(command: string, setup: SetupState = { status: "absent" }) {
+    return core.dispatch(
+      "codex",
+      { tool_name: "Bash", tool_input: { command } },
+      {
+        env: {},
+        shell: "/bin/zsh",
+        cwd: "/Users/dev/Projects/app",
+        setup,
+      },
+    );
+  }
+
+  test("a build waits for a running setup while a harmless command proceeds", () => {
+    // #given
+    const setup: SetupState = { status: "running", alive: true, elapsedMs: 42_900 };
+    // #when
+    const decisions = [dispatchCodex("make test", setup), dispatchCodex("git status", setup)];
+    // #then
+    expect(decisions).toEqual([
+      { verdict: "block", reason: "worktree-setup-guard: worktree setup is running for 42 s; wait and retry." },
+      { verdict: "allow" },
+    ]);
+  });
+
+  test("a failed setup denies the first build but permits an acknowledged failure", () => {
+    // #given
+    const first: SetupState = { status: "done", exit: 7, alreadyDenied: false };
+    const acknowledged: SetupState = { status: "done", exit: 7, alreadyDenied: true };
+    // #when
+    const decisions = [dispatchCodex("npm test", first), dispatchCodex("npm test", acknowledged)];
+    // #then
+    expect(decisions).toEqual([
+      {
+        verdict: "block",
+        reason: "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.",
+      },
+      { verdict: "allow" },
+    ]);
+  });
+
+  test("a five-minute setup produces model-visible context without a block", () => {
+    // #given
+    const setup: SetupState = { status: "running", alive: true, elapsedMs: 300_000 };
+    // #when
+    const decision = dispatchCodex("make test", setup);
+    // #then
+    expect(decision).toEqual({
+      verdict: "context",
+      text: "worktree-setup-stuck-hint: worktree setup looks stuck after 300 s; the command will run.",
+    });
+  });
+
+  test("a reserved zsh variable is denied while an ordinary variable proceeds", () => {
+    // #given
+    const commands = ["status=$?", "rc=$?"];
+    // #when
+    const decisions = commands.map((command) => dispatchCodex(command));
+    // #then
+    expect(decisions).toEqual([{ verdict: "block", reason: expect.stringContaining("zsh-reserved-name-guard:") }, { verdict: "allow" }]);
+  });
+
+  test("moving a protected directory is denied while a temporary file move proceeds", () => {
+    // #given
+    const commands = ["mv /usr/local/bin/x /tmp/x", "mv /tmp/a /tmp/b"];
+    // #when
+    const decisions = commands.map((command) => dispatchCodex(command));
+    // #then
+    expect(decisions).toEqual([{ verdict: "block", reason: expect.stringContaining("protected-paths-guard:") }, { verdict: "allow" }]);
+  });
+});
 
 const RUNNING_SETUP: SetupState = { status: "running", alive: true, elapsedMs: 42_900 };
 
@@ -1739,10 +1838,11 @@ describe("worktree setup gate", () => {
     ]);
   });
 
-  test("a stuck setup note is Claude-only", () => {
+  test("Claude and Codex receive a stuck setup note", () => {
     // #given a running setup at the five-minute boundary
     const raw = {
       claude: { tool_name: "Bash", tool_input: { command: "make test" } },
+      codex: { tool_name: "Bash", tool_input: { command: "make test" } },
       opencode: { tool: "shell", input: { command: "make test" } },
       pi: { toolName: "bash", input: { command: "make test" } },
     };
@@ -1752,8 +1852,9 @@ describe("worktree setup gate", () => {
     // #when each adapter dialect enters the core with the same setup state
     const decisions = Object.entries(raw).map(([client, event]) => core.dispatch(client, event, { env: {}, setup }));
 
-    // #then only Claude receives the context transport outcome; all clients allow the command
+    // #then Claude and Codex receive context and all clients allow the command
     expect(decisions).toEqual([
+      { verdict: "context", text: "worktree-setup-stuck-hint: worktree setup looks stuck after 300 s; the command will run." },
       { verdict: "context", text: "worktree-setup-stuck-hint: worktree setup looks stuck after 300 s; the command will run." },
       { verdict: "allow" },
       { verdict: "allow" },
@@ -1775,13 +1876,13 @@ describe("context-only policy applicability (KTD8)", () => {
     expect(unobserved).toEqual(CONTEXT_ONLY_POLICIES);
   });
 
-  test("every context-only policy is derived Claude-only", () => {
+  test("only the setup hint also applies to Codex", () => {
     // #given the shipped registry
     // #when applicability is derived for each context-only policy
     const derived = CONTEXT_ONLY_POLICIES.map((name) => core.applicableClients(core.CORE_REGISTRY, policyByName(name)));
 
-    // #then only the profile that can express additionalContext carries them
-    expect(derived).toEqual(CONTEXT_ONLY_POLICIES.map(() => ["claude"]));
+    // #then each profile needs both the tool and the context outcome
+    expect(derived).toEqual([["claude"], ["claude"], ["claude", "codex"]]);
   });
 
   test("a profile that has the tool but not the outcome never runs it", () => {
@@ -1841,12 +1942,15 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
     // #then every derived route exists and blocks
     expect(results.map((result: any) => `${result.policy}@${result.client}`).sort()).toEqual([
       "protected-paths-guard@claude",
+      "protected-paths-guard@codex",
       "protected-paths-guard@opencode",
       "protected-paths-guard@pi",
       "worktree-setup-guard@claude",
+      "worktree-setup-guard@codex",
       "worktree-setup-guard@opencode",
       "worktree-setup-guard@pi",
       "zsh-reserved-name-guard@claude",
+      "zsh-reserved-name-guard@codex",
       "zsh-reserved-name-guard@opencode",
       "zsh-reserved-name-guard@pi",
     ]);
@@ -1870,6 +1974,7 @@ describe("selfcheck canary over the shipped registry (R8)", () => {
       "zsh-reserved-name-guard@claude",
       "zsh-reserved-name-guard@opencode",
       "zsh-reserved-name-guard@pi",
+      "zsh-reserved-name-guard@codex",
     ]);
     expect(failures[0].detail).toBe("expected block, got allow");
   });

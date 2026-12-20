@@ -3,7 +3,7 @@
 // Layering invariant (KTD1): client identity lives in the registry profiles
 // only. A policy module never names a client; applicability is derived.
 
-export type ClientId = "claude" | "opencode" | "pi";
+export type ClientId = "claude" | "opencode" | "pi" | "codex";
 
 /** Values carried by a client's JSON tool-call transport, before decoding. */
 export type ToolEventValue =
@@ -107,8 +107,8 @@ export type ClientProfile = {
   /** Client tool spelling -> canonical kind. Casing is per client. */
   tools: Record<string, ToolKind>;
   outcomes: OutcomeKind[];
-  /** Its shell runs agent-rm in place of rm (dot_zshenv.tmpl). */
-  proxiesRm?: boolean;
+  /** Codex needs a positive zsh observation. Claude defaults to zsh when unreported. */
+  proxiesRm?: "zsh" | "zsh-default";
 };
 
 export type Registry = {
