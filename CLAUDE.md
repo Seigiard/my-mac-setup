@@ -6,7 +6,7 @@ Reproducible dev environment for macOS (primary) and Linux (CI/Docker), managed 
 
 - `home/` — chezmoi source tree (`.chezmoiroot` = `home`); files map to `~/`
 - `home/.chezmoiscripts/` — run scripts executed by chezmoi during apply (install Homebrew, etc.)
-- `home/.chezmoiexternal.toml` — external archives/repos pulled by chezmoi (oh-my-zsh and its plugins, `fff-mcp`)
+- `home/.chezmoiexternal.toml` — external archives/repos pulled by chezmoi (oh-my-zsh and its plugins)
 - `home/.chezmoiignore` — OS-conditional ignore rules (darwin-only vs linux-only files)
 - `home/.chezmoi.yaml.tmpl` — template vars (`.name`, `.email`, `.is_darwin`, `.is_linux`)
 - `home/private_dot_config/brewfiles/` — `Brewfile` (cross-platform) and `Brewfile.macos` (macOS-only)
@@ -115,7 +115,7 @@ Tool versions (e.g. node) change only by editing `home/private_dot_config/mise/c
 
 Adding a managed config, step by step:
 
-1. Check `home/.chezmoiexternal.toml` — paths managed there (e.g., `.oh-my-zsh`, `.local/bin/fff-mcp`) must not be duplicated in `home/`, or chezmoi reports "inconsistent state".
+1. Check `home/.chezmoiexternal.toml` — paths managed there (e.g., `.oh-my-zsh`) must not be duplicated in `home/`, or chezmoi reports "inconsistent state".
 2. `chezmoi add ~/.config/tool` — creates the source file in `home/`.
 3. Add a `.tmpl` suffix if the file needs OS branching or secrets; OS-specific files also need a rule in `home/.chezmoiignore`.
 4. Apply the **test-oracle gate** before proposing coverage.
