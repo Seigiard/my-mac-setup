@@ -538,7 +538,7 @@ PY
 
 function test_scripts_101_shim_exits_0_silently_when_bun_is_absent_from_pat() {
   _bats_test_init 101 'dispatch shim exits 0 silently when bun is absent from PATH'
-  run env HOME="$(agent_hooks_checkout_home)" PATH="/usr/bin:/bin" bash "$AGENT_HOOKS_SHIM" <<'EOF'
+  run env SHELL=/bin/zsh HOME="$(agent_hooks_checkout_home)" PATH="/usr/bin:/bin" bash "$AGENT_HOOKS_SHIM" <<'EOF'
 {"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
@@ -552,7 +552,7 @@ function test_scripts_102_shim_exits_0_silently_when_the_core_file_is_absen() {
   require_bun_for_shim
   local empty_home="$BATS_TEST_TMPDIR/agent-hooks-empty-home"
   mkdir -p "$empty_home"
-  run env HOME="$empty_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
+  run env SHELL=/bin/zsh HOME="$empty_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
 {"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
@@ -582,7 +582,7 @@ function test_scripts_1021_claude_adapter_exits_0_silently_when_the_core_will_no
   # the zsh policy denies and that a copied core still reaches the policy.
   # Without it, a fixture that never got as far as running claude.ts would be
   # indistinguishable from the fail-open this case is about to assert.
-  run env HOME="$copied_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
+  run env SHELL=/bin/zsh HOME="$copied_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
 {"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
@@ -590,7 +590,7 @@ EOF
 
   printf "throw new Error('core is broken');\n" \
     > "$copied_home/.local/lib/agent-hooks/index.ts"
-  run env HOME="$copied_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
+  run env SHELL=/bin/zsh HOME="$copied_home" bash "$AGENT_HOOKS_SHIM" <<'EOF'
 {"tool_name":"Bash","tool_input":{"command":"status=$?"}}
 EOF
   assert_success
