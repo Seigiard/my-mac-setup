@@ -54,7 +54,7 @@ Done when:
 
 ## 4. Reply
 
-The reply carries conclusions; the notes file carries evidence. Write it in the language the user is addressed in, in plain words, in about 400 words, in this order:
+The reply carries conclusions; the notes file carries evidence. Apply `~/.claude/shared/communication.md` to the reply. Write about 400 words in the user’s language, in this order:
 
 1. **Context**: three to five lines on how this part of the product works, for the cold reader. Each project term is explained where it first appears.
 2. **Problem**: what goes wrong, or what is missing, and for whom.

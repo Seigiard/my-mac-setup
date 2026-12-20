@@ -1,8 +1,8 @@
 # Reporting voice
 
-How work done is told to a person who did not do it, and how a problem is told to the person who owns it: a weekly update, a Slack update, a PR description, a Linear comment, an issue filed for the owner of an area, a spoken brief, an explanation of a change for a manager. Reached from the reporting pointer in `~/.claude/CLAUDE.md`, from the `work-summary` skill and its formats, from `pull-requests.md`, and from `explain-for-manager`. A format owns its sections, length, and order; this file owns the sentences inside them.
+Read `~/.claude/shared/communication.md` for clear language. Apply the rules below when you report work or describe a problem to its owner. The format sets the sections, length and order.
 
-The reader lives in their own world: the product, its users, the company, the bets. They have not seen the tickets, the code, the session, or the earlier texts, and they open what they want to check. Every rule below serves one test: does the reader need this sentence to see what the work achieved, and can they verify it from the text alone?
+The reader may have missed the tickets, code and earlier discussions. Can they tell what changed, who benefits and how to verify it?
 
 ## Achievements
 
@@ -18,7 +18,7 @@ The first tells the reader what the writer did; the second tells them what the c
 
 ## Was → now, with the artifact
 
-A change is told as the state before and the state after, and the sentence that says shipped, fixed, works, or now carries the artifact that proves it: the PR, the dashboard line, the recording at the second it shows, the document that records the decision, the live page. In a written text the artifact is a link at that sentence; in a spoken one it is named. Link text says what opens ("the funnel", "recording, 0:31", "results"), and a source appears once: a number links to its source line, not every row to the same page. A claim whose artifact is missing goes into a written text as `[link needed: <what>]`, and the list of placeholders is named outside the text.
+A change is told as the state before and the state after, and the sentence that says shipped, fixed, works, or now carries the artifact that proves it: the PR, the dashboard line, the recording at the second it shows, the document that records the decision, the live page. In a written text the artifact is a link at that sentence; in a spoken one it is named. Link text says what opens ("the funnel", "recording, 0:31", "results"), and a source appears once: a number links to its source line, not every row to the same page. Put ticket IDs inside link text. A claim whose artifact is missing goes into a written text as `[link needed: <what>]`, and the list of placeholders is named outside the text.
 
 ## Evidence bound
 
@@ -28,22 +28,6 @@ An artifact proves what it shows. A recording that ends on a screen shows a pers
 
 A report to the person who owns an area names what fails in the owner's terms, shows the evidence, and describes the working state the owner can verify. The title names the breakage. The report ends at the working state: the fix is the owner's choice, and the reporter's plan stays with the reporter.
 
-## Facts once
-
-Every fact appears once in the body and at most once in a summary, with the same value in both. The sample size goes in the table and the conclusion in prose. A caveat about the data stays only when it changes the conclusion, and then as a clause.
-
-## Zero context
-
-Each thing is named by what it does for the reader, in words, at the point of use: what the bet is for, what the screen does, who the person is. A release, flag, component, command, identifier, or file path is told as what the reader sees happen. A ticket ID lives inside a link's text.
-
 ## Every sentence is about the work
 
 The text carries the work and its result. The reader does not know what they were told before or how the text was made, and the text does not tell them. When the user asks for less, that means fewer words about the thing.
-
-## Plain words
-
-Words a colleague from another team understands on first reading. Sentences under 20 words, one idea each, active voice. Product names and on-screen labels stay as the product shows them, in the product's language, whatever language the text is in.
-
-## The summary last
-
-A summary ("In short", a TL;DR, a PR's first paragraph) is written after the body, from the body: the body's facts compressed into fresh wording.
