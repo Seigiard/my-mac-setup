@@ -74,6 +74,12 @@ Read `~/.claude/shared/comments.md`. It carries what a comment is for, what happ
 
 </important>
 
+<important if="you are implementing or reviewing HTML, CSS, or browser behavior, including in a framework">
+
+Use `modern-web-guidance` before choosing a browser API or adding a dependency. Check the guide against the project's supported browsers. Keep a fallback where those browsers need it. Skip copy-only edits.
+
+</important>
+
 <important if="you are writing or reviewing TypeScript or TSX">
 
 Read `~/.claude/shared/typescript.md`. It carries how to navigate with LSP, the type-safety limits on `any` and `@ts-ignore`, the file layout, and the import, async, and React hook conventions.
