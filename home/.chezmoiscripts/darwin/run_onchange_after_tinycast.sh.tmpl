@@ -1,16 +1,17 @@
 #!/bin/bash
 # {{ include ".chezmoitemplates/tinycast/Tinycast.swift" | sha256sum }}
+# {{ include ".chezmoitemplates/tinycast/restore.sh" | sha256sum }}
 set -euo pipefail
 
 if [[ ${MMS_DISPOSABLE_HOME:-} == 1 || ! -d /Applications/Tinycast.app ]]; then
   exit 0
 fi
 
-source_dir={{ .chezmoi.sourceDir | quote }}
+export source_dir="{{ .chezmoi.sourceDir }}"
 # A skipped settings conflict must not enable file sync behind the user's back.
 if ! cmp -s "$source_dir/private_dot_config/tinycast/settings.json" "$HOME/.config/tinycast/settings.json"; then
   echo 'Tinycast kept local settings. Review with make backup-tinycast, then run make restore-tinycast.' >&2
   exit 0
 fi
 
-{{ include ".chezmoitemplates/tinycast/restore.sh" }}
+exec /bin/bash "$source_dir/.chezmoitemplates/tinycast/restore.sh"
