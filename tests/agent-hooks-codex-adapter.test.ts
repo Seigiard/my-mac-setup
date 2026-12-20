@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -32,15 +32,19 @@ test("repeated installation preserves user hooks and registers one working Bash 
     },
   };
 
+  const bin = join(home, "bin");
+  mkdirSync(bin);
+  const python = Bun.which("python3");
+
+  if (!python) throw new Error("Python 3 is required for bootstrap");
+  symlinkSync(python, join(bin, "python3"));
   let contents = JSON.stringify(original);
 
   // #when the chezmoi modifier is applied twice
   for (let i = 0; i < 2; i++) {
-    if (existsSync(modifier)) {
-      const result = spawnSync("bash", [modifier], { input: contents, encoding: "utf8", env: { ...process.env, HOME: home } });
-      expect(result.status).toBe(0);
-      contents = result.stdout;
-    }
+    const result = spawnSync("/bin/sh", [modifier], { input: contents, encoding: "utf8", env: { ...process.env, HOME: home, PATH: bin } });
+    expect(result.status).toBe(0);
+    contents = result.stdout;
   }
 
   const installed = JSON.parse(contents);

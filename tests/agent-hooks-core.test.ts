@@ -1487,6 +1487,25 @@ describe("protected-paths-guard", () => {
     });
   }
 
+  test("Codex delegates Documents cleanup only to the zsh rm function", () => {
+    // #given a personal file the managed shell moves to the scratchpad
+    const file = "~/Documents/Notes/a.md";
+
+    const dispatch = (shell: string | undefined, command: string) =>
+      core.dispatch("codex", { tool_name: "Bash", tool_input: { command } }, { shell, cwd: CWD, env: {} }).verdict;
+
+    // #when the agent invokes the function or the system binary
+    const verdicts = [
+      dispatch("/bin/zsh", `rm ${file}`),
+      dispatch("/bin/zsh", `/bin/rm ${file}`),
+      dispatch("/bin/bash", `rm ${file}`),
+      dispatch(undefined, `rm ${file}`),
+    ];
+
+    // #then only the function can move the file safely
+    expect(verdicts).toEqual(["allow", "block", "block", "block"]);
+  });
+
   test("a client that runs commands in bash gets no proxy, so Documents stays protected", () => {
     // #given rm in Documents from the client whose zsh runs agent-rm for rm
     const raw = { tool_name: "Bash", tool_input: { command: "rm -f ~/Documents/Notes/a.md" } };
