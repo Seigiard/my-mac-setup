@@ -4879,6 +4879,9 @@ command = "node"
 VECHE_LOG_LEVEL = "info"
 [mcp_servers.veche_backup]
 command = "keep"
+[mcp_servers."fetch"]
+command = "custom-fetch"
+enabled = false
 [features]
 code_mode = true'
   local expected='developer_instructions = """
@@ -4886,10 +4889,39 @@ code_mode = true'
 """
 [mcp_servers.veche_backup]
 command = "keep"
+[mcp_servers."fetch"]
+command = "custom-fetch"
+enabled = false
 [features]
 code_mode = true'
 
   run bash "$modifier" <<< "$input"
   assert_success
   assert_output "$expected"
+}
+
+function test_scripts_codex_registers_fetch_once() {
+  _bats_test_init 27215 'Codex can start Fetch after repeated applies'
+  local modifier="$SOURCE_ROOT/private_dot_codex/modify_private_config.toml"
+  local input='developer_instructions = """
+[mcp_servers.fetch]
+"""
+[mcp_servers.fetch_backup]
+command = "keep"'
+
+  run bash "$modifier" <<< "$input"
+  assert_success
+  local first="$output"
+  run bash "$modifier" <<< "$first"
+  assert_success
+  assert_output "$first"
+
+  run python3 -c '
+import sys, tomllib
+servers = tomllib.loads(sys.stdin.read())["mcp_servers"]
+print(servers["fetch"]["command"], *servers["fetch"]["args"])
+print(servers["fetch_backup"]["command"])
+' <<< "$first"
+  assert_success
+  assert_output $'uvx mcp-server-fetch\nkeep'
 }
