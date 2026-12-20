@@ -1,11 +1,6 @@
 import AppKit
 
-// After chezmoi apply, quit Tinycast and run make restore-tinycast.
-
 let domain = "com.abueammar.tinycast"
-guard NSRunningApplication.runningApplications(withBundleIdentifier: domain).isEmpty else {
-    fatalError("Quit Tinycast before installing commands.")
-}
 let generator = "Library/Application Support/\(domain)/bin/opgen"
 guard FileManager.default.isExecutableFile(atPath: NSHomeDirectory() + "/" + generator) else {
     fatalError("Install opgen first.")
@@ -114,8 +109,16 @@ if let index = commands.firstIndex(where: { $0["name"] as? String == "Generate p
     commands[index]["arguments"] = [["name": "Length (blank uses last)", "isOptional": true]]
 }
 
-defaults.set(try JSONSerialization.data(withJSONObject: commands), forKey: "customCommands")
+let updated = try JSONSerialization.data(withJSONObject: commands, options: .sortedKeys)
+let original = try JSONSerialization.data(withJSONObject: JSONSerialization.jsonObject(with: data), options: .sortedKeys)
+if updated == original && defaults.dictionary(forKey: "launcherAliases") as? [String: String] == aliases
+    && defaults.bool(forKey: "settingsFileEnabled") {
+    exit(0)
+}
+guard NSRunningApplication.runningApplications(withBundleIdentifier: domain).isEmpty else {
+    FileHandle.standardError.write(Data("Quit Tinycast and retry to install the updated commands.\n".utf8))
+    exit(1)
+}
+defaults.set(updated, forKey: "customCommands")
 defaults.set(aliases, forKey: "launcherAliases")
-defaults.set(true, forKey: "customCommandsEnabled")
-defaults.set(true, forKey: "customCommandsShowInLauncher")
 defaults.set(true, forKey: "settingsFileEnabled")
