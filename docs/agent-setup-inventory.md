@@ -3,6 +3,20 @@
 The repository reproduces the selected Claude Code, OpenCode, and Pi setup.
 Codex, Gemini CLI, and GitHub Copilot are intentionally out of scope.
 
+## Shared MCP servers in T3 Code
+
+Chezmoi enables the MCP gateway and installs the [server list](../home/dot_t3/agent-mcp.json)
+at `~/.t3/agent-mcp.json`. T3 does not import this file automatically.
+Standalone clients do not inherit the gateway.
+
+On a new machine or after changing the list, open a default or full-access T3 thread
+and ask the agent to sync shared MCP servers from `~/.t3/agent-mcp.json`.
+
+1. Read the environment with `t3_mcp_servers_read` without a project ID.
+2. For each missing or changed entry, call `t3_mcp_server_update` with the key as
+   `name` and the value as `server`. Leave other servers and project overrides alone.
+3. Read the environment again and verify every listed entry matches.
+
 ## Skill Ownership
 
 [The upstream skills manifest](../home/private_dot_config/agent-skills/manifest)
@@ -62,7 +76,11 @@ Successful upstream CLI output is hidden by default; use `skills --verbose
 Portable bare `ce-*` skills replace the former client-specific Compound
 Engineering providers.
 
-Claude retains `playwright`, `plugin-dev`, `security-guidance`, and
+Browser automation uses the Microsoft `playwright-cli` skill from the shared
+manifest and the `playwright-cli` Homebrew formula. The CLI needs a browser on the machine.
+The Claude Playwright plugin stays disabled on machines where it is installed.
+
+Claude retains `plugin-dev`, `security-guidance`, and
 `typescript-lsp` for non-skill functionality. Its Compound Engineering,
 `frontend-design`, and `claude-md-management` plugins are retired
 (`claude-md-improver` overlaps with the manifest-installed `improve-claude-md`

@@ -26,7 +26,8 @@ fi
 # async lets the agent start at once; the agent hooks hold build and test
 # commands until the setup marker says done, as they do for Herdr.
 printf '%s' "$existing" | jq '
-  .defaultThreadEnvMode = "worktree"
+  .mcpGatewayEnabled = true
+  | .defaultThreadEnvMode = "worktree"
   | .defaultProjectScripts = (
       [{
         id: "worktree-setup",

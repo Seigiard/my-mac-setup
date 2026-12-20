@@ -600,18 +600,17 @@ EOF
 # Claude settings modifier
 # ===========================================
 
-function test_scripts_245_claude_settings_modifier_replaces_the_server_set() {
-  _bats_test_init 245 'Claude settings modifier replaces mcpServers with the managed set and keeps other keys'
+function test_scripts_245_claude_settings_modifier_clears_the_managed_server_set() {
+  _bats_test_init 245 'Claude settings modifier clears managed MCP registrations and keeps other keys'
   local modifier="$SOURCE_ROOT/modify_dot_claude.json"
   # Retired servers (jina, tavily-mcp, the local stdio executor) must disappear from the live file on the next apply.
-  local input='{"mcpServers":{"jina":{"type":"http","url":"https://mcp.jina.ai/v1"},"tavily-mcp":{"type":"http","url":"https://old.tavily"},"fff":{"type":"stdio","command":"/old/fff"},"executor":{"type":"stdio","command":"/old/executor","args":["mcp"]}},"other":{"preserved":true}}'
+  local input='{"mcpServers":{"local":{"command":"local"},"memex":{"command":"memex"},"homelab-executor":{"url":"https://old.example"},"jina":{"type":"http","url":"https://mcp.jina.ai/v1"},"tavily-mcp":{"type":"http","url":"https://old.tavily"},"fff":{"type":"stdio","command":"/old/fff"},"executor":{"type":"stdio","command":"/old/executor","args":["mcp"]}},"other":{"preserved":true}}'
 
   run env HOME=/stub/home bash "$modifier" <<< "$input"
 
   assert_success
   run jq -e '
-    ((.mcpServers | keys | sort) == ["homelab-executor","memex"])
-    and (.mcpServers["homelab-executor"] == {"type":"http","url":"https://home.tailc9825c.ts.net:4443/mcp"})
+    (.mcpServers == {"local":{"command":"local"}})
     and (.other == {"preserved":true})
   ' <<< "$output"
   assert_success
@@ -4884,7 +4883,8 @@ command = "custom-fetch"
 enabled = false
 [features]
 code_mode = true'
-  local expected='developer_instructions = """
+  local expected='web_search = "disabled"
+developer_instructions = """
 [mcp_servers.veche]
 """
 [mcp_servers.veche_backup]
@@ -4903,7 +4903,9 @@ code_mode = true'
 function test_scripts_codex_registers_fetch_once() {
   _bats_test_init 27215 'Codex can start Fetch after repeated applies'
   local modifier="$SOURCE_ROOT/private_dot_codex/modify_private_config.toml"
-  local input='developer_instructions = """
+  local input='web_search = "live"
+developer_instructions = """
+web_search = "cached"
 [mcp_servers.fetch]
 """
 [mcp_servers.fetch_backup]
@@ -4918,10 +4920,13 @@ command = "keep"'
 
   run python3 -c '
 import sys, tomllib
-servers = tomllib.loads(sys.stdin.read())["mcp_servers"]
+config = tomllib.loads(sys.stdin.read())
+print(config["web_search"])
+print(config["developer_instructions"].splitlines()[0])
+servers = config["mcp_servers"]
 print(servers["fetch"]["command"], *servers["fetch"]["args"])
 print(servers["fetch_backup"]["command"])
 ' <<< "$first"
   assert_success
-  assert_output $'uvx mcp-server-fetch\nkeep'
+  assert_output $'disabled\nweb_search = "cached"\nuvx mcp-server-fetch\nkeep'
 }

@@ -12,6 +12,8 @@ awk '
   function managed() { print "code_mode = true" }
 
   BEGIN {
+    # Native web search bypasses the markdown reminder on MCP Fetch.
+    print "web_search = \"disabled\""
     servers = "(mcp_servers|\"mcp_servers\"|\047mcp_servers\047)"
     name = "(fetch|\"fetch\"|\047fetch\047)"
     ws = "[ \t]*"
@@ -33,6 +35,7 @@ awk '
     next
   }
 
+  ml == 0 && !seen_table && /^[ \t]*(web_search|"web_search"|\047web_search\047)[ \t]*=/ { next }
   ml == 0 && !seen_table && $0 ~ ("^" ws servers key "[=.]") { fetch = 1 }
   ml == 0 && in_servers && $0 ~ ("^" ws name ws "[=.]") { fetch = 1 }
   ml == 0 && in_features && /^[ \t]*code_mode[ \t]*=/ { next }
@@ -50,7 +53,7 @@ awk '
 
   END {
     if (!done) {
-      if (NR > 0) print ""
+      print ""
       print "[features]"
       managed()
     }
