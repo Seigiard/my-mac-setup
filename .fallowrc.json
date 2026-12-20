@@ -7,6 +7,7 @@
     "home/dot_local/lib/membrane-credential.cjs",
     "home/dot_local/lib/agent-hooks/agent-rm.ts",
     "home/dot_local/lib/agent-hooks/claude.ts",
+    "home/dot_local/lib/agent-hooks/codex.ts",
     "home/dot_pi/private_agent/extensions/*.ts",
     "home/dot_pi/private_agent/extensions/*/index.ts",
     "home/private_dot_agents/skills/*/assets/*.js",

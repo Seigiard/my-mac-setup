@@ -22,7 +22,6 @@ export const CLIENT_PROFILES: ClientProfile[] = [
       mcp__fff__grep: "fff-grep",
       WebFetch: "web-fetch",
     },
-    // Only Claude's transport can return additionalContext.
     outcomes: ["block", "context"],
     proxiesRm: true,
   },
