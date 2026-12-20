@@ -28,8 +28,6 @@ const COMMAND = "status=$? && exit $status";
 
 const CODEX_COMMAND = "make test-ubuntu; status=$?; print -- FINAL_EXIT:$status; exit $status";
 
-const QUERY = "KnowledgeContextField console";
-
 const URL = "https://example.com/docs";
 
 export const DIALECT_FIXTURES: DialectFixture[] = [
@@ -96,14 +94,6 @@ export const DIALECT_FIXTURES: DialectFixture[] = [
     payload: { command: CODEX_COMMAND },
     raw: {
       pi: { toolName: "exec_command", input: { cmd: CODEX_COMMAND } },
-    },
-  },
-  {
-    name: "fff grep query",
-    tool: "fff-grep",
-    payload: { query: QUERY },
-    raw: {
-      claude: { tool_name: "mcp__fff__grep", tool_input: { query: QUERY } },
     },
   },
   {
@@ -194,8 +184,6 @@ function zshFixture(name: string, command: string, verdict: PolicyFixture["verdi
 
   return fixture;
 }
-
-const FFF_BARE_QUERY = "KnowledgeContextField console";
 
 const WEBFETCH_HINT_TEXT =
   "Reminder: /markdown-new returns cleaner markdown for this URL, needs no API key, and handles JS-heavy pages that WebFetch renders as an empty shell. Keep WebFetch only if the skill already failed on this page or the content is plain HTML.";
@@ -398,42 +386,6 @@ ${ZSH_FIX_SENTENCE}`,
 zsh makes status ${ZSH_READONLY_SENTENCE}
 zsh ties path ${ZSH_TIED_SENTENCE}
 ${ZSH_FIX_SENTENCE}`,
-  },
-  {
-    name: "fff/multi-token bare query is denied",
-    policy: "fff-grep-guard",
-    tool: "fff-grep",
-    payload: { query: FFF_BARE_QUERY },
-    verdict: "block",
-    text: `fff-grep-guard: fff grep matches ONE literal line, so the query '${FFF_BARE_QUERY}' will return "0 exact matches". Pick one: search a single identifier with this same fff grep tool; search several identifiers with your client's fff multi-grep tool and a JSON array of patterns; or, for a literal phrase or a regex, use your client's built-in text search (a phrase such as 'Session interrupted' belongs there, not in fff grep). Adding a path token such as 'console/' also passes this guard.`,
-  },
-  {
-    name: "fff/single identifier passes",
-    policy: "fff-grep-guard",
-    tool: "fff-grep",
-    payload: { query: "KnowledgeContextField" },
-    verdict: "allow",
-  },
-  {
-    name: "fff/path-scoped query passes",
-    policy: "fff-grep-guard",
-    tool: "fff-grep",
-    payload: { query: "KnowledgeContextField console/" },
-    verdict: "allow",
-  },
-  {
-    name: "fff/glob query passes",
-    policy: "fff-grep-guard",
-    tool: "fff-grep",
-    payload: { query: "KnowledgeContextField *.tsx" },
-    verdict: "allow",
-  },
-  {
-    name: "fff/absent query fails open",
-    policy: "fff-grep-guard",
-    tool: "fff-grep",
-    payload: {},
-    verdict: "allow",
   },
   {
     name: "webfetch/ordinary url gets the hint",

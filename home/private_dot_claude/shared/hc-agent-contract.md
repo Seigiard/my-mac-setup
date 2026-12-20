@@ -66,3 +66,18 @@ Only clean up terminals you started. Check the child with `hc get <t>` before
 acting. Never run `hc kill <t>` for a child whose status is `working` or
 `blocked`. Once the child is settled and no continuation is needed, use
 `hc kill <t>` and then `hc rm <t>`.
+
+## Ticket children
+
+Run `hc-run --cwd <checkout> implementer-<tier> "$(cat <prompt>)"`, with `+` spelled `-plus`; the test writer uses the same read-write opencode role and its prompt carries the role. Record the printed `<address>`. In the same turn, arm the wake: `hc wait --json --timeout S <address>` in the background launch form of `~/.claude/shared/long-running-work.md`, with S twice the estimate you stated. A child that goes idle without a report sends you nothing, so that exit is the one wake you can count on.
+
+On exit 3, use the `hc` skill to check delivery before sending anything. To resume an existing attempt, use `hc send <address> '<the missing work>'` and wait again.
+
+## Writing reviewers
+
+For each reviewer, start the corresponding terminal with a unique alias.
+
+- Fable: `hc run --bg --json --name <alias> --cwd "$PWD" -- claude --model fable --effort medium --disallowed-tools Edit Write NotebookEdit AskUserQuestion`
+- Astra: `hc run --bg --json --name <alias> --cwd "$PWD" -- env OPENCODE_CONFIG_CONTENT='{"model":"openai/gpt-6.3-astra","permission":{"question":"deny","edit":"deny"},"agent":{"build":{"model":"openai/gpt-6.3-astra","variant":"medium","permission":{"question":"deny","edit":"deny"}}}}' opencode --standalone`
+
+Wait for readiness with `hc wait <address>`, then run `hc send --json <address> "<prompt>"`. If `sent` is false, inspect `hc read <address>` before any retry. Follow the parent and cleanup rules above. Use `hc wait --json --timeout 1800 <address>` and check `hc get <address>`. Collect idle or completed reports with `hc read --lines 2000 <address>`. A working reviewer gets one more wait before you report it absent.

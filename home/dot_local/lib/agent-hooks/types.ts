@@ -26,8 +26,6 @@ export type ToolArguments = {
   edits?: { new_string?: string; newText?: string }[];
   command?: string;
   cmd?: string;
-  query?: string;
-  pattern?: string;
   url?: string;
 };
 
@@ -37,7 +35,7 @@ export type EncodedEvent =
   | { toolName: string; input: ToolArguments };
 
 /** Canonical tool kinds. Client-specific spellings are registry data. */
-export type ToolKind = "edit" | "write" | "bash" | "fff-grep" | "web-fetch";
+export type ToolKind = "edit" | "write" | "bash" | "web-fetch";
 
 export type SetupState =
   | { status: "absent" }
@@ -68,7 +66,6 @@ export type EventPayload = {
   filePath: string;
   content: string;
   command: string;
-  query: string;
   url: string;
 };
 
@@ -120,7 +117,7 @@ export type Registry = {
 };
 
 export function emptyPayload(): EventPayload {
-  return { filePath: "", content: "", command: "", query: "", url: "" };
+  return { filePath: "", content: "", command: "", url: "" };
 }
 
 export function payloadOf(event: NormalizedEvent): EventPayload {
@@ -128,7 +125,6 @@ export function payloadOf(event: NormalizedEvent): EventPayload {
     filePath: event.filePath,
     content: event.content,
     command: event.command,
-    query: event.query,
     url: event.url,
   };
 }

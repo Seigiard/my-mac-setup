@@ -4,7 +4,7 @@
 // each client actually sends:
 //   claude   tool_input.content / file_path / new_string / edits[].new_string
 //   opencode input.content / path / newString (OpenCode 2.x)
-//   pi       input.content / path / edits[].newText / command | cmd / query | pattern
+//   pi       input.content / path / edits[].newText / command | cmd
 // Content is aggregated across the full-content and edit fields alike: a Write
 // call carries its text only in `content`, and dropping it would let full-file
 // writes past every content policy.
@@ -28,8 +28,6 @@ const argumentsSchema = z.object({
   edits: z.array(edit).catch([]),
   command: text,
   cmd: text,
-  query: text,
-  pattern: text,
   url: text,
 });
 
@@ -60,7 +58,6 @@ function readClaude(raw: ParsedEvent): RawRead {
       filePath: input.file_path,
       content: joinParts([input.content, input.new_string, ...input.edits.map((edit) => edit.new_string)]),
       command: input.command,
-      query: input.query,
       url: input.url,
     },
   };
@@ -76,7 +73,6 @@ function readOpencode(raw: ParsedEvent): RawRead {
       filePath: input.path,
       content: joinParts([input.content, input.newString]),
       command: input.command,
-      query: input.query,
       url: input.url,
     },
   };
@@ -84,15 +80,13 @@ function readOpencode(raw: ParsedEvent): RawRead {
 
 function readPi(raw: ParsedEvent): RawRead {
   const input = raw.input;
-  const clientToolName = raw.toolName;
 
   return {
-    clientToolName,
+    clientToolName: raw.toolName,
     payload: {
       filePath: input.path,
       content: joinParts([input.content, ...input.edits.map((edit) => edit.newText)]),
       command: input.command || input.cmd,
-      query: clientToolName === "ffgrep" ? input.pattern : input.query,
       url: input.url,
     },
   };
@@ -170,11 +164,6 @@ const WRITERS: Record<ClientId, Writer> = {
       else input.content = payload.content;
     }
 
-    if (payload.query && tool === "fff-grep") {
-      delete input.query;
-      input.pattern = payload.query;
-    }
-
     return { toolName, input };
   },
   codex: (toolName, payload) => ({ tool_name: toolName, tool_input: commonArguments(payload) }),
@@ -184,8 +173,6 @@ function commonArguments(payload: EventPayload): ToolArguments {
   const input: ToolArguments = {};
 
   if (payload.command) input.command = payload.command;
-
-  if (payload.query) input.query = payload.query;
 
   if (payload.url) input.url = payload.url;
 

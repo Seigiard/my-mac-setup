@@ -15,9 +15,7 @@ fi
 # removed from the live file on the next apply. Web search and DeepWiki run
 # through the curl scripts of the markdown-new skill, not through MCP.
 echo "$existing" | jq \
-  --arg home "$HOME" \
   '.mcpServers = {
-    "fff": { "type": "stdio", "command": ($home + "/.local/bin/fff-mcp"), "args": [], "env": {} },
     "memex": { "type": "stdio", "command": "memex", "args": ["mcp", "--transport", "stdio"], "env": {} },
     "homelab-executor": { "type": "http", "url": "https://home.tailc9825c.ts.net:4443/mcp" }
   }'

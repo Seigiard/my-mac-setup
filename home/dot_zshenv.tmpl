@@ -81,6 +81,11 @@ if has mise; then
   unset _mise_cache
 fi
 
+# Check after mise sets PATH. Non-login agent shells skip OrbStack's startup scripts.
+if [[ -x "$HOME/.orbstack/bin/docker" ]] && ! has docker; then
+    export PATH="$PATH:$HOME/.orbstack/bin"
+fi
+
 # -------------------------------------------
 # Editor
 # -------------------------------------------
