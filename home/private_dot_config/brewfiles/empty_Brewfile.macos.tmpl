@@ -31,6 +31,11 @@ brew "python"       # recovery requires Python 3.10+ for a shared monotonic cloc
 brew "schpet/tap/linear"
 brew "letstri/tap/druk"
 brew "coreutils"    # gtimeout, which agents use to bound long commands
+# Infisical CLI: `infisical run` wraps dev servers to inject secrets from the
+# self-hosted server in INFISICAL_API_URL (dot_zshenv.tmpl). The formula has
+# macOS builds only. Trust only this formula, not the tap: the tap also holds
+# hundreds of pinned old versions that a whole-tap trust would validate.
+brew "infisical/get-cli/infisical", trusted: true
 
 # ImageMagick delegates. imagemagick lives in Brewfile, but it reaches these
 # two by shelling out at runtime (`gs` for the pdf/ps/eps delegates,
