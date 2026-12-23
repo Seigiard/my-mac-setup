@@ -12,20 +12,7 @@ Done when the hand-back summary opens with the "Proportion" part.
 
 ## The second-model review
 
-When the spec writer reports that the spec has caught up with the chat, review the spec with a second model before "Handing back". Run opencode on the `high+` tier of `~/.claude/shared/model-tiers.md`, from the spec's draft worktree:
-
-```bash
-(
-  cd <root of the checkout>/.scratch/<session id>/draft || exit
-  exec opencode run \
-    -m <the `high+` OpenCode model and variant from model-tiers.md, as model#variant> \
-    --standalone \
-    -f <S/mock-a.png> -f <S/mock-b.png> ... \
-    "<review prompt>"
-) < /dev/null
-```
-
-The stdin redirect keeps `opencode run` from waiting for EOF, and `--standalone` gives the run a private server with this shell's environment. Pass every mockup as a real PNG through repeated `-f` flags. Run without `--auto`; the prompt is the mutation boundary. Start it as a background task and reply in chat meanwhile, as SPEC mode requires.
+When the spec writer reports that the spec has caught up with the chat, start a fresh read-only reviewer before "Handing back". Use the OpenAI `high+` tier in `~/.claude/shared/model-tiers.md` and follow **Child agents** in `~/.claude/shared/long-running-work.md`. Run in `<root of the checkout>/.scratch/<session id>/draft`. Attach every mockup as a PNG. Reply in chat while the review runs, as SPEC mode requires. Report a missing review if the agent cannot inspect the draft or images.
 
 The review prompt, filled in:
 

@@ -28,6 +28,11 @@ works.
 
 ## Decision
 
+**Scope narrowed 2026-12-23.** This decision governs agents launched in Herdr terminals.
+Shared skills now choose a launch method from the host's available tools so they can
+run in other clients. The dedicated `hc` skill and its dispatch branches are retired.
+The terminal contract still applies inside Herdr.
+
 Use herdr-core as the agent communication substrate. A child is an `hc run`
 terminal started from a template plus a task. `hc send` carries messages, and
 the core tags them as `<hc from="…" reach="…">`. The core records the parent

@@ -1,28 +1,22 @@
 # External coding-agent CLI flags (headless invocation)
 
-Reference for invoking external coding-agent command-line interfaces in **headless / one-shot** mode. The `hc` skill uses herdr-core to start live agents instead of these recipes. A headless peer consult was considered and declined ([frozen source record](https://github.com/Seigiard/my-mac-setup/blob/27f33a235548f19422b94565f6a14613219b5d5b/docs/issues/2026-08-18-003-headless-peer-consult-outside-herdr.md), wontfix): the Herdr requirement is pipeline-wide, not local to one script. These recipes are reference material for calling the external CLIs directly, not a route back to a peer consult.
+For working subagents, follow **Child agents** in `~/.claude/shared/long-running-work.md`. Check the permissions of each external CLI before use.
 
 **Provenance.** The `claude` row is **verified live** here (Claude Code 2.1.181:
 `claude -p` returns clean output, generates its own child session, does not
-contaminate the parent transcript). All other rows are transcribed from
+contaminate the parent transcript). The Codex row uses the installed CLI. The remaining rows are transcribed from
 **oh-my-claude source** and are **not independently verified** in this repo —
 treat them as a starting point, re-check each CLI's `--help` before wiring it in.
 
 Source files (oh-my-claude-sisyphus npm package):
 `scripts/run-provider-advisor.js` and `dist/team/model-contract.js`.
 
-## Why this is not a drop-in for hc
-
-Every recipe below runs the provider in **full-permission / yolo** mode (`--dangerously-…`, `--yolo`, `--always-approve`). `hc` instead delegates each live child's tool posture, coordinates, and callback channel to herdr-core. Anything built on these recipes must design its own containment and answer transport rather than copying these commands into the live-agent skill.
-
-Codex has sandbox modes and can provide a read-only sandbox after its exact flag is verified. Gemini, Grok, Cursor, and Antigravity have no clean per-call read-only mode in this document; their headless recipes are yolo.
-
 ## Flags
 
 | Provider | Binary | Headless invocation | Output |
 |---|---|---|---|
 | claude | `claude` | `claude -p <prompt>` (or `claude -p` reading the prompt from stdin) | plain text |
-| codex | `codex` | `codex exec --dangerously-bypass-approvals-and-sandbox <prompt>` | **JSONL** — parse the last `{type:"message",role:"assistant"}` line |
+| codex | `codex` | `codex exec --json -` with stdin | JSONL events |
 | gemini | `gemini` | `gemini -p <prompt> --yolo` (a.k.a. `--approval-mode yolo`) | plain text |
 | grok | `grok` | `grok -p <prompt> --always-approve` | plain text |
 | cursor | `cursor-agent` | `cursor-agent --print --force --trust --sandbox disabled <prompt>` | plain text |
@@ -44,8 +38,7 @@ Codex has sandbox modes and can provide a read-only sandbox after its exact flag
   - **antigravity (`agy`)** never pipes — `-p` takes the prompt as its **value**
     (next token); `agy -p` with no value errors "flag needs an argument".
 
-- **codex output is JSONL.** Read the last assistant `message` line; fall back to a
-  `result` / `output` field, else the raw text.
+- With `codex exec --json`, read the completed `agent_message` for the final answer. Check for `turn.completed` and a successful exit. Add `--sandbox read-only` to restrict filesystem writes.
 
 - **antigravity (`agy`) is fragile headless.** Known upstream non-TTY bug
   (`google-antigravity/antigravity-cli#76`): it can exit 0 with **no output**, or

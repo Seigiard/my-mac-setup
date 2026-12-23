@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 PROMPTS = Path(__file__).resolve().parents[1] / "readers"
-SOL_MODEL = "openai/gpt-6.2-sol#medium"
+SOL_MODEL = "openai-codex/gpt-6.2-sol:medium"
 HAIKU_MODEL, HAIKU_EFFORT = "haiku", "high"
 SECONDS = 400
 # A reader started from inside an agent session must not inherit that session.
@@ -26,26 +26,16 @@ LEVELS = {
 }
 
 
-def run(cmd, **extra):
+def run(cmd, prompt):
     try:
-        return subprocess.run(cmd, cwd=tempfile.mkdtemp(), capture_output=True, text=True, timeout=SECONDS, check=False, **extra).stdout
-    except subprocess.TimeoutExpired:
+        with tempfile.TemporaryDirectory() as cwd:
+            return subprocess.run(cmd, cwd=cwd, env=ENV, input=prompt, capture_output=True, text=True, timeout=SECONDS, check=True).stdout
+    except (OSError, subprocess.SubprocessError):
         return ""
 
 
 def sol(prompt):
-    env = dict(ENV, OPENCODE_CONFIG_CONTENT='{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}')
-    # The prompt goes in on stdin: an argument is visible to every process on the machine.
-    out = run(["opencode", "run", "--standalone", "--format", "json", "--model", SOL_MODEL], env=env, input=prompt)
-    text = ""
-    for line in out.splitlines():
-        try:
-            event = json.loads(line)
-        except ValueError:
-            continue
-        if event.get("type") == "text":
-            text += event.get("part", {}).get("text", "")
-    return text
+    return run(["pi-reader", SOL_MODEL], prompt)
 
 
 def haiku(prompt):
@@ -53,7 +43,7 @@ def haiku(prompt):
     sealed = ["--tools", "", "--strict-mcp-config", "--mcp-config", '{"mcpServers":{}}']
     cmd = ["claude", "-p", "--model", HAIKU_MODEL, "--effort", HAIKU_EFFORT, *sealed, "--output-format", "json"]
     try:
-        return json.loads(run(cmd, env=ENV, input=prompt)).get("result", "")
+        return json.loads(run(cmd, prompt)).get("result", "")
     except ValueError:
         return ""
 

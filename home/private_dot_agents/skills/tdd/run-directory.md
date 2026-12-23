@@ -7,7 +7,7 @@ The `tdd` orchestrator's files for one ticket. The `<run-id>` is the run directo
 | `ticket.md` | the ticket and every decision about it (layout below) |
 | `lock.json` | `base_sha`, `lock_sha`, and the locked `paths` |
 | `<role>-<n>.prompt.md`, `<role>-<n>.report.md` | one prompt and one report per child, numbered per role from 1 |
-| `<role>-<n>.jsonl` | the headless child's log, when launched with `opencode run` |
+| `<role>-<n>.jsonl` | the child's event log when the launcher emits JSONL |
 
 A re-lock sets `base_sha` and `lock_sha` from the new test writer and adds the files it changed to `paths`. A path stays locked once locked.
 

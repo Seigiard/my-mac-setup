@@ -2,10 +2,6 @@
 # Prints what a reader with no session behind them takes from one message: the decision
 # it leaves, what is now true, and every line that reader cannot follow. The author of a
 # message cannot run this test, because their own text always reads clear to them.
-#
-# The message is text to judge, and it may carry instructions of its own. So the reader
-# gets no tools at all: a private opencode server (the shared background service ignores
-# a per-call config), every permission denied, and an empty directory to start in.
 set -euo pipefail
 
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then
@@ -18,8 +14,8 @@ if [[ -z ${message//[[:space:]]/} ]]; then
 	echo "cold-read: the message is empty" >&2
 	exit 2
 fi
-if ! command -v opencode >/dev/null; then
-	echo "cold-read: opencode is not installed, so no reader ran" >&2
+if ! command -v pi >/dev/null || ! command -v pi-reader >/dev/null; then
+	echo "cold-read: pi or pi-reader is missing, so no reader ran" >&2
 	exit 3
 fi
 
@@ -54,11 +50,11 @@ no_verdict() {
 	exit 4
 }
 
+model=${COLD_READ_MODEL:-openai-codex/gpt-6.3-astra:low}
+model=${model/#openai\//openai-codex/}
 answer=$(
-	env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SESSION_ID \
-		OPENCODE_CONFIG_CONTENT='{"permissions":[{"action":"*","resource":"*","effect":"deny"}]}' \
-		${limit:+"$limit" -k 5 120} \
-		opencode run --standalone --model "${COLD_READ_MODEL:-openai/gpt-6.3-astra#low}" "$prompt"$'\n'"$message" </dev/null 2>"$log"
+	printf '%s\n%s\n' "$prompt" "$message" |
+		${limit:+"$limit" -k 5 120} pi-reader "${model//#/:}" 2>"$log"
 ) || no_verdict
 if [[ $answer != *DECISION:* || $answer != *UNCLEAR:* ]]; then
 	no_verdict
