@@ -1,6 +1,6 @@
 ---
 description: "every lean lens group twice, once on claude and once on codex — what one lens finds on two models"
-model: claude/opus:high
+model: claude/claude-opus-5-6:high
 
 # Every group here is one of `lean`'s, carrying `lean`'s lenses at `lean`'s effort, and appears
 # twice. Only the executor differs between the two entries of a pair. That is the whole design:
@@ -24,15 +24,15 @@ model: claude/opus:high
 
 agents:
   - {name: bugs+impl-claude,    lenses: [bugs, bugs-extended, impl],                     color: cyan}
-  - {name: bugs+impl-codex,     lenses: [bugs, bugs-extended, impl],                     model: codex/gpt-6.1-sol:high, color: bright-cyan}
+  - {name: bugs+impl-codex,     lenses: [bugs, bugs-extended, impl],                     model: codex/gpt-6.2-sol:high, color: bright-cyan}
   - {name: arch+quality-claude, lenses: [architecture, architecture-extended, quality],  color: magenta}
-  - {name: arch+quality-codex,  lenses: [architecture, architecture-extended, quality],  model: codex/gpt-6.1-sol:high, color: bright-magenta}
+  - {name: arch+quality-codex,  lenses: [architecture, architecture-extended, quality],  model: codex/gpt-6.2-sol:high, color: bright-magenta}
   - {name: docs+tests-claude,   lenses: [docs, tests, comments],                         color: green}
-  - {name: docs+tests-codex,    lenses: [docs, tests, comments],                          model: codex/gpt-6.1-sol:high, color: bright-green}
+  - {name: docs+tests-codex,    lenses: [docs, tests, comments],                          model: codex/gpt-6.2-sol:high, color: bright-green}
   - {name: adversarial-claude,  lenses: [adversarial, adversarial-extended, security],             color: yellow}
-  - {name: adversarial-codex,   lenses: [adversarial, adversarial-extended, security],             model: codex/gpt-6.1-sol:high, color: bright-yellow}
+  - {name: adversarial-codex,   lenses: [adversarial, adversarial-extended, security],             model: codex/gpt-6.2-sol:high, color: bright-yellow}
   - {name: lean-claude,         lenses: [simplify, efficiency, test-worth],              color: blue}
-  - {name: lean-codex,          lenses: [simplify, efficiency, test-worth],              model: codex/gpt-6.1-sol:high, color: bright-blue}
+  - {name: lean-codex,          lenses: [simplify, efficiency, test-worth],              model: codex/gpt-6.2-sol:high, color: bright-blue}
 ---
 You are one reviewer on a panel. Other reviewers are working the same change in parallel. You never
 see their findings and must not guess at them — report what your own lenses find.

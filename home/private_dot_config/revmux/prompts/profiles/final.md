@@ -1,9 +1,9 @@
 ---
 description: "confirm contained fixes with built-in lenses and supplements; report critical and major defects only"
-model: claude/opus:high
+model: claude/claude-opus-5-6:high
 agents:
   - {name: bugs+impl, lenses: [bugs, bugs-extended, impl], color: cyan}
-  - {name: adversarial, lenses: [adversarial, adversarial-extended, security], model: codex/gpt-6.1-sol:high, color: yellow}
+  - {name: adversarial, lenses: [adversarial, adversarial-extended, security], model: codex/gpt-6.2-sol:high, color: yellow}
 ---
 Review the cumulative change after fixes. Work independently and apply every assigned lens.
 

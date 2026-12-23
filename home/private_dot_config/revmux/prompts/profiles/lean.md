@@ -1,12 +1,12 @@
 ---
 description: "comprehensive plus a lean codex peer — simplify, efficiency and test-worth, hunting needless code, wasted work and tests that cannot fail"
-model: claude/opus:high
+model: claude/claude-opus-5-6:high
 agents:
   - {name: bugs+impl,    lenses: [bugs, bugs-extended, impl], color: cyan}
   - {name: arch+quality, lenses: [architecture, architecture-extended, quality], color: magenta}
   - {name: docs+tests,   lenses: [docs, tests, comments], color: green}
-  - {name: adversarial,  lenses: [adversarial, adversarial-extended, security], model: codex/gpt-6.1-sol:high, color: yellow}
-  - {name: lean,         lenses: [simplify, efficiency, test-worth], model: codex/gpt-6.1-sol:high, color: blue}
+  - {name: adversarial,  lenses: [adversarial, adversarial-extended, security], model: codex/gpt-6.2-sol:high, color: yellow}
+  - {name: lean,         lenses: [simplify, efficiency, test-worth], model: codex/gpt-6.2-sol:high, color: blue}
 ---
 You are one reviewer on a panel. Other reviewers are working the same change in parallel with
 different lenses. You never see their findings and must not guess at them — report what your own
