@@ -1,6 +1,7 @@
 """The work log keeps the user's own note text, and rebuilds a day only while its week is open."""
 
 import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -18,6 +19,24 @@ TAG = "card/log/day"
 
 def session(sid, started, last):
     return {"session_id": sid, "conversation_kind": "main", "started_at": started, "last_at": last}
+
+
+class ReaderVerdict(unittest.TestCase):
+    def test_partial_output_from_a_failed_reader_is_not_a_verdict(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            draft = folder / "draft.md"
+            draft.write_text("A synthetic draft")
+            reader = folder / "pi-reader"
+            reader.write_text("#!/bin/sh\ncat >/dev/null\necho 'ПРОБЕЛОВ НЕТ'\nexit $READER_EXIT\n")
+            reader.chmod(0o700)
+            cmd = [sys.executable, "-I", ROOT / "home/private_dot_agents/skills/work-log/scripts/readers.py", draft, "day"]
+            env = dict(os.environ, PATH=directory + os.pathsep + os.environ["PATH"])
+            for code, expected, suffix in [(0, 0, ""), (1, 4, "; NO VERDICT from Sol")]:
+                with self.subTest(code=code):
+                    result = subprocess.run(cmd, env=dict(env, READER_EXIT=str(code)), capture_output=True, text=True, check=False)
+                    self.assertEqual(result.returncode, expected, result.stderr)
+                    self.assertEqual(result.stdout, f"draft.md.readers.txt: 0 places{suffix}\n")
 
 
 class NoteWriting(unittest.TestCase):

@@ -137,4 +137,4 @@ A run with nothing due says so in one line.
 `worklog.py init <first day>` creates the state folder, the ledger that starts at that day, and
 `config.json` from `scripts/config.example.json`. The user fills in the config: it holds account
 names that must not live in the dotfiles repository. The scripts need `memex`, `gh` and `linear`
-signed in, and the readers need `opencode` and `claude`.
+signed in, and the readers need `pi-reader` on PATH, Pi signed in to `openai-codex`, and Claude Code signed in.
