@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Every element a narrative page uses, in bare markup, so a gap shows here before it shows on a real page. The only classes are language-x on code and mermaid on a diagram. Build: python3 assemble.py gallery.html -o /tmp/gallery.html -->
+<!-- Every element a narrative page uses, in bare markup, so a gap shows here before it shows on a real page. The classes are language-x on code, mermaid on a diagram, and chip on a category chip. Build: python3 assemble.py gallery.html -o /tmp/gallery.html -->
 <html lang="en">
 <head>
 <title>Render kit gallery</title>
@@ -56,7 +56,7 @@
 
   <h2 id="claims">Claims</h2>
   <article>
-    <header><strong>Old orders have no status</strong> <ins>corroborates</ins></header>
+    <header><strong>Old orders have no status</strong> <span class="chip good">corroborates</span></header>
     <p>Orders created before the March migration never received a payment status, so a status filter hides them unless it has an «unknown» option.</p>
     <table>
       <thead><tr><th>Created</th><th>Orders</th><th>With status</th></tr></thead>
@@ -68,21 +68,29 @@
     <footer><small>Sources: prod query on <code>orders</code> 2026-10-08; <code>migrations/0042_payment_status.sql:12</code></small></footer>
   </article>
   <article>
-    <header><strong>Refunds are a payment status</strong> <del>contradicts</del></header>
+    <header><strong>Refunds are a payment status</strong> <span class="chip bad">contradicts</span></header>
     <p>The brief treats a refund as a status; the contract keeps it as a separate entity, so «Refunded» needs a join, not a field.</p>
     <footer><small>Sources: <code>contracts/ia/order.ts:40</code></small></footer>
   </article>
   <article>
-    <header><strong>Shareable filtered views</strong> <mark>new capability</mark></header>
+    <header><strong>Shareable filtered views</strong> <span class="chip new">new capability</span></header>
     <p>A filter in the URL makes a filtered list a link that a teammate can open.</p>
     <footer><small>Sources: <code>console/orders/list.tsx:88</code></small></footer>
   </article>
   <blockquote>A filter never hides an order the user cannot otherwise reach: «unknown» is always an option.</blockquote>
+  <table>
+    <thead><tr><th>Evidence</th><th>Verdict</th><th>Source</th></tr></thead>
+    <tbody>
+      <tr><td>Old orders have no status</td><td><span class="chip good">corroborates</span><br><small>The migration query found no status on any order created before March.</small></td><td>Read-only query</td></tr>
+      <tr><td>Refunds are a status</td><td><span class="chip bad">contradicts</span></td><td>Contract</td></tr>
+    </tbody>
+  </table>
+  <p>The migration <ins>added a status history</ins>; the earlier claim that refunds share that field was <del>removed from the contract</del>. <mark>The new history preserves every change.</mark></p>
 
   <h2 id="steps">Flow steps</h2>
-  <h3>1. Open the order list <small>today</small></h3>
+  <h3>1. Open the order list <span class="chip">today</span></h3>
   <p>The user opens Orders and sees every order, newest first.</p>
-  <h3>2. Pick a status <mark>new</mark></h3>
+  <h3>2. Pick a status <span class="chip new">new</span></h3>
   <p>A status menu above the list narrows it; the URL gains <code>?status=paid</code>.</p>
 
   <h2 id="diagrams">Diagrams</h2>
@@ -111,7 +119,7 @@
 
   <h2 id="contracts">Contract diffs</h2>
   <article>
-    <header><strong>API · <code>listOrders</code></strong> <small>API: Additive</small></header>
+    <header><strong>API · <code>listOrders</code></strong> <span class="chip">API: Additive</span></header>
     <pre><code class="language-diff">@@ commands/listOrders.ts @@
  input: z.object({
 -  paidOnly: z.boolean().optional(),

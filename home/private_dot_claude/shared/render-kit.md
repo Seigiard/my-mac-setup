@@ -2,7 +2,7 @@
 
 Reached from the HTML-page pointer in `~/.claude/CLAUDE.md` for any HTML page, and from the `explain-diff-html` skill, whose template is built on it. `render-kit/gallery.html` shows, in working markup, every element a page uses; assemble it to see the kit in both themes.
 
-Write bare semantic HTML and let the kit style it. The kit is one base layer on CSS variables; page markup carries two classes, `language-x` on code and `mermaid` on a diagram, and every other element is styled by its tag. Two libraries load from jsDelivr as scripts: speed-highlight 2.1.0 colours code, and Mermaid draws diagrams.
+Write bare semantic HTML and let the kit style it. The kit is one base layer on CSS variables; page markup carries three classes: `language-x` on code, `mermaid` on a diagram, and `chip` on a category chip. Two libraries load from jsDelivr as scripts: speed-highlight 2.1.0 colours code, and Mermaid draws diagrams.
 
 ## Assembling a page
 
@@ -22,7 +22,7 @@ A page's own rules, when it needs any, go in a `<style>` after the components ma
 
 ## Publishing
 
-The assembled page carries the kit and every frame inside itself, so one built file is the whole report. Publish it through the `agent-reports` skill; each iteration hands over the newest link.
+The assembled page carries the kit and every frame inside itself, so one built file is the whole report. Before publishing, render the assembled page in a browser and look at every section, at desktop width, in the light and the dark theme. A table that scrolls sideways at desktop width is a finding: fix it first. `playwright-cli` refuses `file:` URLs, so serve the page from `127.0.0.1` to open it there. Then publish it through the `agent-reports` skill; each iteration hands over the newest link.
 
 ## Receiving annotations
 
@@ -49,7 +49,8 @@ Artifacts allow scripts from a few CDNs and block external stylesheets. The kit 
 | `dl` | `<dl><dt>Label</dt><dd>…</dd></dl>`, inside an `<article>` when it needs a title band | two-column grid, labels in the accent colour, one column on phones |
 | `article` | `<article><header>…</header>…<footer>…</footer></article>` | a soft-filled card; `header` and `footer` sit under and over a rule |
 | `figure` | `<figure><img …><figcaption>… <small>source</small></figcaption></figure>`; two to compare sit in a bare `<div>` | a bare frame with a muted caption numbered by a CSS counter whose label follows the nearest `lang` ("Frame N.", `ru`: «Кадр N.»; another language adds its own `:lang()` rule in the page's `<style>`); a tall frame stops at three quarters of the screen height; a click opens the frame at natural size, and a click or Escape closes it |
-| `ins`, `del`, `mark`, `small` | `<ins>corroborates</ins>`, `<del>contradicts</del>`, `<mark>new</mark>`, `<small>neutral</small>` | a label whose colour carries a verdict: good, bad, accent, muted. Beside a heading text it is small uppercase text; in an `article` header or a table cell it is a pill |
+| `span.chip` | `<span class="chip good">corroborates</span>`, `<span class="chip bad">contradicts</span>`, `<span class="chip new">new capability</span>` | names the category an item belongs to, from a set of names the author picks once for the page. In a card header or table cell it is a pill; beside an `h2`–`h4` heading it is small uppercase text. Put the explanation of a verdict in plain text beside the chip or in the next column, never inside it |
+| `ins`, `del`, `mark`, `small` | `<ins>inserted text</ins>`, `<del>deleted text</del>`, `<mark>highlighted text</mark>`, `<small>small print</small>` | inserted text is good-coloured; deleted text is bad-coloured and struck through; highlighted text has a tinted background; small print is muted. Each keeps its HTML meaning and wraps as inline text |
 | `table` | `<table>…</table>` | rows alternate a fill; a wide table scrolls inside itself |
 | `details` | `<details><summary>…</summary>…</details>` | a collapsed block; the summary is a fill button |
 | `blockquote` | `<blockquote>…</blockquote>` | a rule or edge case set apart from the prose, behind an accent line |
