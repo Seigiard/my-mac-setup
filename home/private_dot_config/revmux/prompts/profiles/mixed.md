@@ -1,6 +1,6 @@
 ---
 description: "each lean lens group on the model that carried it better across the dual-model archive, docs+tests on both — the dual-model finding rate at six agents"
-model: claude/opus:high
+model: claude/claude-opus-5-6:high
 
 # Derived from 67 archived `dual-model` rounds (508 findings, 158 major or critical). In that
 # archive the two models were not interchangeable — 42 gating findings came from claude alone and
@@ -25,9 +25,9 @@ agents:
   - {name: adversarial-claude,  lenses: [adversarial, adversarial-extended, security],             color: yellow}
   - {name: arch+quality-claude, lenses: [architecture, architecture-extended, quality],  color: magenta}
   - {name: docs+tests-claude,   lenses: [docs, tests, comments],                         color: green}
-  - {name: docs+tests-codex,    lenses: [docs, tests, comments],                         model: codex/gpt-6.1-sol:high, color: bright-green}
-  - {name: bugs+impl-codex,     lenses: [bugs, bugs-extended, impl],                     model: codex/gpt-6.1-sol:high, color: bright-cyan}
-  - {name: lean-codex,          lenses: [simplify, efficiency, test-worth],              model: codex/gpt-6.1-sol:high, color: bright-blue}
+  - {name: docs+tests-codex,    lenses: [docs, tests, comments],                         model: codex/gpt-6.2-sol:high, color: bright-green}
+  - {name: bugs+impl-codex,     lenses: [bugs, bugs-extended, impl],                     model: codex/gpt-6.2-sol:high, color: bright-cyan}
+  - {name: lean-codex,          lenses: [simplify, efficiency, test-worth],              model: codex/gpt-6.2-sol:high, color: bright-blue}
 ---
 You are one reviewer on a panel. Other reviewers are working the same change in parallel. You never
 see their findings and must not guess at them — report what your own lenses find.
