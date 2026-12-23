@@ -93,7 +93,7 @@ Path: `/tmp/YYYY-MM-DD-explanation-<slug>.html`, today's date, slug from the bra
 Before assembling, confirm in the draft:
 
 - every code block is a `<pre><code class="language-…">` with `<`, `>` and `&` escaped as entities; sketches are `language-diff` with raw `+` and `-` lines and no spans of your own;
-- the page adds no external resource and no class beyond `language-x` and `mermaid`; the kit adds the highlighter and its loader, and the Mermaid loader when the page has a diagram;
+- the page adds no external resource and no class beyond `language-x`, `mermaid` and `chip`; the kit adds the highlighter and its loader, and the Mermaid loader when the page has a diagram;
 - absolute paths from this machine appear only inside diff snippets.
 
 On macOS without `--no-open`, run `open "$file"`.
