@@ -2,7 +2,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Render kit, see ~/.claude/shared/render-kit.md: one base layer styles bare semantic HTML from CSS variables. It loads no external stylesheet, because Claude Artifacts block them. assemble.py places this at the kit head marker. -->
 <style>
-  /* Colours are the Harmony palette (github.com/evilmartians/harmony 1.4.0): OKLCH, and every hue has the same APCA contrast on the same step. Each role takes one step, light and dark in one light-dark() token. Text steps 700/300 give Lc 70 or more on the page and on a fill; labels (ins, del) take 800/200. The theme is color-scheme alone: the system sets it, and a host's data-theme overrides it. */
+  /* Colours are the Harmony palette (github.com/evilmartians/harmony 1.4.0): OKLCH, and every hue has the same APCA contrast on the same step. Each role takes one step, light and dark in one light-dark() token. Text steps 700/300 give Lc 70 or more on the page and on a fill; the good and bad colours take 800/200. The theme is color-scheme alone: the system sets it, and a host's data-theme overrides it. */
   :root {
     color-scheme: light dark;
     --bg: light-dark(oklch(98.8% 0.005 275), oklch(19.3% 0.016 275));      /* gray 50 / 950 */
@@ -75,13 +75,16 @@
   small { color: var(--muted); }
   code { font: .875em var(--mono); background: var(--code-bg); padding: .1em .35em; border-radius: 3px; }
 
-  /* Labels: ins is good, del bad, mark new, small neutral. Beside a heading a label is small uppercase text; in a card header or a table cell it is a pill. A label keeps the text face whatever stack the heading uses. */
-  ins, del, mark, small { text-decoration: none; background: none; }
+  /* A chip keeps the sans text face beside headings, whatever stack the heading uses; semantic text keeps its native meaning and wraps in prose. */
   ins { color: var(--good); }
   del { color: var(--bad); }
-  mark { color: var(--accent); }
-  :is(h2, h3, h4) :is(ins, del, mark, small) { margin-inline-start: .5rem; font: 600 .78rem var(--sans); letter-spacing: .08em; text-transform: uppercase; vertical-align: middle; }
-  :is(article > header, td) :is(ins, del, mark, small) { display: inline-block; padding: .05rem .55rem; border: 1px solid currentColor; border-radius: 1rem; font: 600 .78rem / 1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; vertical-align: middle; }
+  mark { color: var(--fg); background: color-mix(in oklch, var(--accent) 18%, transparent); }
+  .chip { color: var(--muted); }
+  .chip.good { color: var(--good); }
+  .chip.bad { color: var(--bad); }
+  .chip.new { color: var(--accent); }
+  :is(article > header, td) .chip { display: inline-block; padding: .05rem .55rem; border: 1px solid currentColor; border-radius: 1rem; font: 600 .78rem / 1.6 var(--sans); letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+  :is(h2, h3, h4) .chip { margin-inline-start: .5rem; font: 600 .78rem var(--sans); letter-spacing: .08em; text-transform: uppercase; vertical-align: middle; }
 
   /* A card is a soft fill, not a box with a border. */
   article { margin: 1.25rem 0; padding: 1rem 1.25rem; background: var(--tint); border-radius: var(--radius); }
