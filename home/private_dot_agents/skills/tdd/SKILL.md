@@ -76,4 +76,4 @@ Before any new dispatch, record a **diagnosis** `D<n>` in Verdicts: the artifact
 
 ## Dispatch
 
-Before starting or resuming a child, read [`dispatch.md`](dispatch.md): the prompt template, the launch modes, and resuming.
+Before starting or resuming a child, read [`dispatch.md`](dispatch.md): the prompt template, the launch requirements, and resuming.

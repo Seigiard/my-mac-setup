@@ -18,11 +18,7 @@ Two reviewers read the same documents against `writing-for-agents`, independentl
 
 Give both reviewers the same read-only prompt and the current checkout, including uncommitted changes. Launch both before waiting for either. Use Claude Fable and OpenAI Astra at medium effort. Record a missing reviewer if the requested model or effort is unavailable. Reconcile only the reports received.
 
-In T3 Code, follow **Child agents** in `~/.claude/shared/long-running-work.md`. Start a fresh review task for each reviewer and each re-check with shared isolation and the prompt below. Collect each final report through its task handle.
-
-### Outside T3 Code
-
-In an hc terminal, use **Writing reviewers** in `~/.claude/shared/hc-agent-contract.md`. Otherwise use the client's agent tool for each supported reviewer. If the client cannot launch Astra directly, use `env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SESSION_ID opencode run --model openai/gpt-6.3-astra#medium "<prompt>"` when OpenCode is available.
+Follow **Child agents** in `~/.claude/shared/long-running-work.md`. Start a fresh subagent for each reviewer and each re-check. Pass the prompt below.
 
 Collect the final answer from each successful run. Report a failed or incomplete run as an absent reviewer.
 
