@@ -44,7 +44,16 @@
       "toggleExpandedPane": ["cmd+shift+enter"],
       "splitRight": ["cmd+d"],
       "splitDown": ["cmd+shift+d"],
-      "splitTerminal": ["cmd+d"]
+      "splitTerminal": ["cmd+d"],
+      "insertSnippet": [],
+      "copyLinesDown": [],
+      "showPreviewSource": [],
+      "markdownHeading1": [],
+      "markdownHeading2": [],
+      "markdownHeading3": [],
+      "focusTerminal1": [],
+      "focusTerminal2": [],
+      "focusTerminal3": []
     }
   },
   "format": {
