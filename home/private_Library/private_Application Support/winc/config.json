@@ -6,8 +6,7 @@
     "fontWeight": 400,
     "tabWidth": 2,
     "rulers": [120],
-    "wordWrap": true,
-    "tabBarNavigation": false
+    "wordWrap": true
   },
   "ui": {
     "font": "IosevkaTerm Nerd Font",
@@ -34,8 +33,7 @@
       "toggleExpandedPane": ["cmd+shift+enter"],
       "splitRight": ["cmd+d"],
       "splitDown": ["cmd+shift+d"],
-      "splitTerminalRight": ["cmd+d"],
-      "splitTerminalDown": ["cmd+shift+d"]
+      "splitTerminal": ["cmd+d"]
     }
   },
   "format": {
