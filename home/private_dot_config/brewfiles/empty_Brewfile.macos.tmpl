@@ -75,6 +75,8 @@ cask "finetune"
 cask "setapp"
 cask "dropbox"
 cask "syncthing-app"
+# VoiceInk needs macOS 15; an unsupported cask fails the whole `brew bundle`.
+cask "voiceink" if MacOS.version >= :sequoia
 
 # Utilities
 cask "1password"
