@@ -1,0 +1,45 @@
+{
+  "theme": "light",
+  "editor": {
+    "font": "IosevkaTerm Nerd Font Mono",
+    "size": 19,
+    "fontWeight": 400,
+    "tabWidth": 2,
+    "rulers": [120],
+    "wordWrap": true,
+    "tabBarNavigation": false
+  },
+  "ui": {
+    "font": "IosevkaTerm Nerd Font",
+    "size": 19
+  },
+  "terminal": {
+    "font": "IosevkaTerm Nerd Font Mono",
+    "size": 18,
+    "position": "bottom",
+    "copyOnSelect": true,
+    "optionAsMeta": "none"
+  },
+  "keyboard": {
+    "keymap": "idea",
+    "shortcuts": {
+      "showFiles": ["cmd+1"],
+      "showOutline": ["cmd+2"],
+      "gitShowChanges": ["cmd+3"],
+      "revealActiveInTree": ["cmd+alt+1"],
+      "toggleTerminal": ["cmd+j"],
+      "newTerminal": ["cmd+shift+j"],
+      "replace": ["cmd+r"],
+      "openRecent": ["ctrl+r"],
+      "toggleExpandedPane": ["cmd+shift+enter"],
+      "splitRight": ["cmd+d"],
+      "splitDown": ["cmd+shift+d"],
+      "splitTerminalRight": ["cmd+d"],
+      "splitTerminalDown": ["cmd+shift+d"]
+    }
+  },
+  "format": {
+    "onSave": true,
+    "fixOnSave": true
+  }
+}

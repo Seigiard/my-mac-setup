@@ -82,7 +82,7 @@ _smoke_critical_paths() {
       .config/kitty/kitty.conf
       .config/kitty/herdr.conf
       .config/karabiner
-      .config/zed
+      "Library/Application Support/winc/config.json"
     )
   fi
 }

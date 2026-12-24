@@ -1,6 +1,5 @@
 local display = require("lib.display")
 local windowManager = require("lib.window-manager")
-local externalEditor = require("lib.external-editor")
 
 local M = {}
 
@@ -14,9 +13,6 @@ local function onBuiltIn(screen, showAlert)
   if config.window and config.window.builtIn then
     windowManager.applyLayout(config.window.builtIn, screen)
   end
-  if config.zed and config.zed.builtIn then
-    externalEditor.updateZedSettings(config.zed.builtIn)
-  end
 end
 
 local function onExternal(screen, showAlert)
@@ -25,9 +21,6 @@ local function onExternal(screen, showAlert)
   end
   if config.window and config.window.external then
     windowManager.applyLayout(config.window.external, screen)
-  end
-  if config.zed and config.zed.external then
-    externalEditor.updateZedSettings(config.zed.external)
   end
 end
 

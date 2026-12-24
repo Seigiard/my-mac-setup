@@ -62,8 +62,6 @@ Library/**
 .config/karabiner.edn
 .config/tinycast
 .config/tinycast/**
-.config/zed
-.config/zed/**
 .config/herdr-app
 .config/herdr-app/**
 .chezmoiscripts/darwin
