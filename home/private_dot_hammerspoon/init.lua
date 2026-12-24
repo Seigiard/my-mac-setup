@@ -21,7 +21,7 @@ local pos = {
 displayAwareLayouts.init({
   window = {
     builtIn = {
-      ["zed"]           = pos.fullscreen,
+      ["Winc"]          = pos.fullscreen,
       ["Figma"]         = pos.fullscreen,
       ["Ghostty"]       = pos.fullscreen,
       ["Slack"]         = pos.fullscreen,
@@ -30,27 +30,13 @@ displayAwareLayouts.init({
       ["Brave Browser"] = pos.fullscreen,
     },
     external = {
-      ["zed"]           = pos.fullscreen,
+      ["Winc"]          = pos.fullscreen,
       ["Figma"]         = pos.leftHalf,
       ["Ghostty"]       = pos.leftHalf,
       ["Slack"]         = pos.center50,
       ["Linear"]        = pos.center50,
       ["zen"]           = pos.rightHalf,
       ["Brave Browser"] = pos.rightHalf,
-    },
-  },
-  zed = {
-    builtIn = {
-      terminal = { dock = "bottom", default_width = 600, default_height = 500 },
-      outline_panel = { default_width = 350 },
-      git_panel = { default_width = 350 },
-      project_panel = { default_width = 350 },
-    },
-    external = {
-      terminal = { dock = "right", default_width = 1300, default_height = 600 },
-      outline_panel = { default_width = 500 },
-      git_panel = { default_width = 500 },
-      project_panel = { default_width = 500 },
     },
   },
 })

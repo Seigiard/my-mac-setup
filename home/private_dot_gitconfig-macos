@@ -1,6 +1,6 @@
 # macOS-specific git configuration
-# Diff via Zed; merge conflicts resolved inline (zdiff3 markers, no mergetool)
+# Diff via Winc; merge conflicts resolved inline (zdiff3 markers, no mergetool)
 
-[difftool "zed"]
-  cmd = zed --wait --diff $LOCAL $REMOTE
+[difftool "winc"]
+  cmd = winc --wait --diff $LOCAL $REMOTE
   trustExitCode = true

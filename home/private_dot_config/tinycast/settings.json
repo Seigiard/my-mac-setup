@@ -91,7 +91,7 @@
         "alias": null,
         "showInLauncher": true
       },
-      "dev.zed.Zed": {
+      "com.deeix.winc": {
         "shortcut": "ctrl+shift+cmd+e",
         "alias": "z",
         "showInLauncher": true

@@ -1,0 +1,42 @@
+{
+  "editor": {
+    "font": "Iosevka Nerd Font Propo",
+    "size": 19,
+    "lineHeight": 1.4,
+    "fontLigatures": true,
+    "wheelZoom": false,
+    "minimap": false,
+    "tabWidth": 2,
+    "rulers": [120],
+    "wordWrap": true
+  },
+  "ui": {
+    "size": 15
+  },
+  "terminal": {
+    "enabled": true,
+    "font": "IosevkaTerm Nerd Font Mono",
+    "size": 18,
+    "position": "bottom",
+    "copyOnSelect": true,
+    "optionAsMeta": "none"
+  },
+  "git": {
+    "enabled": true
+  },
+  "lsp": {
+    "enabled": true
+  },
+  "plugins": {
+    "enabled": true
+  },
+  "keyboard": {
+    "keymap": "idea"
+  },
+  "format": {
+    "onSave": true,
+    "fixOnSave": true
+  },
+  "appIcon": "blue-teal",
+  "lightTheme": "winc-day"
+}
