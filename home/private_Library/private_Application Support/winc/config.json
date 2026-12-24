@@ -31,30 +31,7 @@
     "enabled": true
   },
   "keyboard": {
-    "keymap": "idea",
-    "shortcuts": {
-      "showFiles": ["cmd+1"],
-      "showOutline": ["cmd+2"],
-      "gitShowChanges": ["cmd+3"],
-      "revealActiveInTree": ["cmd+alt+1"],
-      "toggleTerminal": ["cmd+j"],
-      "newTerminal": ["cmd+shift+j"],
-      "replace": ["cmd+r"],
-      "openRecent": ["ctrl+r"],
-      "toggleExpandedPane": ["cmd+shift+enter"],
-      "splitRight": ["cmd+d"],
-      "splitDown": ["cmd+shift+d"],
-      "splitTerminal": ["cmd+d"],
-      "insertSnippet": [],
-      "copyLinesDown": [],
-      "showPreviewSource": [],
-      "markdownHeading1": [],
-      "markdownHeading2": [],
-      "markdownHeading3": [],
-      "focusTerminal1": [],
-      "focusTerminal2": [],
-      "focusTerminal3": []
-    }
+    "keymap": "idea"
   },
   "format": {
     "onSave": true,
