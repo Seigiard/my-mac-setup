@@ -13,16 +13,27 @@ cp "$backup" "$work/backup"
 cp "$local_file" "$work/local"
 diff -u -L 'my-mac-setup (Tinycast backup)' -L 'This Mac (~/.config/tinycast/settings.json)' "$work/backup" "$work/local" || [[ $? == 1 ]]
 echo
-echo 'Press Enter to leave the backup unchanged and continue chezmoi apply.'
-printf "Replace the Tinycast backup in my-mac-setup with this Mac's settings.json? [y/N] "
-IFS= read -r answer || exit 1
+echo 'Tinycast settings differ.'
+echo '  [Enter] Skip     Keep both copies unchanged'
+echo '  [s]     Save     Copy settings from this Mac to my-mac-setup'
+echo '  [r]     Restore  Replace settings on this Mac with the my-mac-setup backup'
+printf 'Choose Skip, Save or Restore [Skip] '
+IFS= read -r answer || answer=
 case "$answer" in
-  y|Y|yes|YES) ;;
-  *) exit 0 ;;
+  s|S|save|Save|SAVE) action=save ;;
+  r|R|restore|Restore|RESTORE) action=restore ;;
+  *) echo 'Skipped Tinycast settings. Both copies are unchanged.'; exit 0 ;;
 esac
 if ! cmp -s "$work/backup" "$backup" || ! cmp -s "$work/local" "$local_file"; then
   echo 'Tinycast settings changed during review. Run chezmoi apply again.' >&2
   exit 1
 fi
-mv "$work/local" "$backup"
-echo 'Replaced the Tinycast backup in my-mac-setup. Review with git diff before committing.'
+if [[ $action == save ]]; then
+  cat "$work/local" > "$work/backup"
+  mv "$work/backup" "$backup"
+  echo 'Saved Tinycast settings in my-mac-setup. Review with git diff before committing.'
+else
+  cat "$work/backup" > "$work/local"
+  mv "$work/local" "$local_file"
+  echo 'Restored Tinycast settings on this Mac.'
+fi
