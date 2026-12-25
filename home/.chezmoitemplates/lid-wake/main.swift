@@ -129,6 +129,9 @@ if CommandLine.arguments.contains("--status") {
 }
 log.notice("Started \(state, privacy: .public)")
 
+// A bare RunLoop misses NSWorkspace screen sleep and wake events on macOS 27.
+let app = NSApplication.shared
+app.setActivationPolicy(.prohibited)
 let monitor = Monitor(sensor: sensor)
 let center = NSWorkspace.shared.notificationCenter
 center.addObserver(forName: NSWorkspace.screensDidSleepNotification, object: nil, queue: .main) { _ in
@@ -141,4 +144,4 @@ center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queu
     monitor.stop("System sleeping")
 }
 if asleep { monitor.start() }
-RunLoop.main.run()
+app.run()
