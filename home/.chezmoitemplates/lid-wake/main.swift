@@ -61,7 +61,8 @@ func wakeDisplay() {
 
 final class Monitor {
     let sensor: LidSensor
-    private var timer: Timer?
+    private var timer: DispatchSourceTimer?
+    private var lastSample: DispatchTime?
     private var trigger = WakeTrigger()
     private var lastAngle: Int?
     private var failures = 0
@@ -71,7 +72,8 @@ final class Monitor {
     }
 
     func stop(_ event: String) {
-        timer?.invalidate()
+        timer?.cancel()
+        lastSample = nil
         timer = nil
         trigger.setScreensAsleep(false, mirrored: false)
         log.notice("\(event, privacy: .public) lastAngle=\(self.lastAngle ?? -1)")
@@ -85,10 +87,11 @@ final class Monitor {
         trigger.setScreensAsleep(true, mirrored: display != nil)
         guard trigger.monitoring else { return }
         failures = 0
-        sample()
-        timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak self] _ in
-            self?.sample()
-        }
+        let sampler = DispatchSource.makeTimerSource(flags: .strict, queue: .main)
+        sampler.schedule(deadline: .now(), repeating: .milliseconds(50))
+        sampler.setEventHandler { [weak self] in self?.sample() }
+        timer = sampler
+        sampler.activate()
     }
 
     private func sample() {
@@ -99,9 +102,13 @@ final class Monitor {
             return
         }
         failures = 0
+        let now = DispatchTime.now()
+        let gap = lastSample.map { (now.uptimeNanoseconds - $0.uptimeNanoseconds) / 1_000_000 } ?? 0
+        lastSample = now
+        let prior = lastAngle ?? -1
         if lastAngle == nil { log.notice("Monitoring from angle=\(angle)") }
-        if angle <= 5, let previous = lastAngle, previous > 5 {
-            log.notice("Lid nearly closed angle=\(angle)")
+        if angle <= 5, prior > 5 {
+            log.notice("Lid nearly closed angle=\(angle) previous=\(prior) gapMs=\(gap)")
         }
         lastAngle = angle
         guard trigger.shouldWake(angle: angle) else { return }
@@ -110,7 +117,7 @@ final class Monitor {
             stop("Mirror disconnected")
             return
         }
-        log.notice("Closing angle=\(angle) \(describe(display), privacy: .public)")
+        log.notice("Closing angle=\(angle) previous=\(prior) gapMs=\(gap) \(describe(display), privacy: .public)")
         wakeDisplay()
     }
 }
