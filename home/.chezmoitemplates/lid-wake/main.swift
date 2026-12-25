@@ -36,7 +36,14 @@ func mirroredDisplay() -> CGDirectDisplayID? {
     guard CGGetOnlineDisplayList(32, &ids, &count) == .success else { return nil }
     let displays = ids.prefix(Int(count))
     guard let panel = displays.first(where: { CGDisplayIsBuiltin($0) != 0 }) else { return nil }
-    return displays.first { CGDisplayIsBuiltin($0) == 0 && CGDisplayMirrorsDisplay($0) == panel }
+    return displays.first { display in
+        guard CGDisplayIsBuiltin(display) == 0 else { return false }
+        if CGDisplayMirrorsDisplay(display) == panel { return true }
+        // During sleep both displays can report a null primary. With only two
+        // online displays, hardware mirror membership identifies the pair.
+        return count == 2 && CGDisplayIsInHWMirrorSet(panel) != 0
+            && CGDisplayIsInHWMirrorSet(display) != 0
+    }
 }
 
 func describe(_ id: CGDirectDisplayID?) -> String {

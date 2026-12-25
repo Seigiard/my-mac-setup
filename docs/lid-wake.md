@@ -33,9 +33,12 @@ process and exit code, and screen wake notifications.
 An exit code of zero only confirms that caffeinate completed. Compare the
 time of `Screens awake` with lid closure in the power log.
 
-To check timing, save your work and let the mirrored screens sleep. Lower the
-lid slowly to about 60° and pause there. Check for an image before closing it
-fully. If the screen stays dark, reopen the lid and inspect the log.
+Save your work before testing. With the mirrored displays awake, lower the
+lid to about 55° from the keyboard. Wait for the displays to sleep. Lower
+the lid to 45° without touching the keyboard or mouse and pause for five
+seconds. If the monitor stays dark, reopen the lid and inspect the log.
+This checks automatic wake from a partial opening. It cannot establish
+whether the monitor wakes in time during a fast close.
 
 ## Pause or resume for this login
 
