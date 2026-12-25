@@ -48,12 +48,4 @@ HOMEBREW_BUNDLE_NO_UPGRADE=1 brew bundle --file="$BREWFILES_DIR/Brewfile.macos"
 echo "=== Package installation complete! ==="
 # # {{ end }}
 
-# # {{ if eq .chezmoi.os "darwin" }}
-# Install Yazi plugins (macOS)
-if command -v ya &> /dev/null; then
-    ya pkg add yazi-rs/plugins:piper || true
-    ya pkg add ndtoan96/ouch || true
-fi
-# # {{ end }}
-
 echo "=== Setup complete! ==="
