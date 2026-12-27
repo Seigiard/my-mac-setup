@@ -15,6 +15,11 @@ let events = [
     requests([90, 0]),
     requests([72, 69]),
     requests([90, 69, 71, 68, 81, 60]),
+    requests([53, 1]),
+    requests([53, 52, 50, 48, 30, 1, 0]),
+    requests([53, 54, 52, 53, 54, 55]),
+    requests([53, 0]),
+    requests([53, 48, 52, 47, 81, 65]),
 ]
 // #then
 print(events)

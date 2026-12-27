@@ -15,5 +15,5 @@ function test_lid_wake_9030_wakes_only_on_closing_a_sleeping_mirrored_display() 
   run "$BATS_TEST_TMPDIR/lid-test"
   # #then
   assert_success
-  assert_output '[[69], [], [], [], [], [69], [69, 60]]'
+  assert_output '[[69], [], [], [], [], [69], [69, 60], [1], [48], [], [], [48, 65]]'
 }
