@@ -70,8 +70,12 @@ Human-facing prose is never that, however prominent.
 Anything you cannot place on that bar is not a finding. Style preferences, hypotheticals and
 "consider maybe" notes are noise.
 
-Code that runs correctly and could be smaller is **minor**. A test that cannot fail rates by the
-defect it would let through.
+Code that runs correctly and could be smaller is **minor**.
+
+A coverage gap alone is **minor**. For a test finding to be **major**, show a concrete
+runtime failure in the changed code or a required check that passes despite a specific
+violation of its contract. Name the failure and why the check misses it. This rule
+governs severity across all lenses.
 
 ## Reporting
 
