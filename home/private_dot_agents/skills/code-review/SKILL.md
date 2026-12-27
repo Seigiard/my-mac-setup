@@ -184,11 +184,34 @@ review loop. Each fix round is followed by one confirming round (step 2). The lo
 has been confirmed. In closeout, apply no fix, `direct` included: defer every remaining `minor`, and report a
 reachable critical or major as remaining work; the loop then finishes blocked (step 5).
 
-A reachable finding against the mechanism the previous round's fix changed, when it is not
-that round's defect returning, means the mechanism is wrong rather than one instance of it.
-Route no fix for it: put narrowing the ticket against redesigning the mechanism to the user
-as a decision brief (`~/.claude/shared/decision-brief.md`), with the occurrences each option
-keeps and loses.
+### Simplify before a second fix
+
+On a confirming round, compare verified reachable defects with earlier fixes in this loop.
+Trigger when the same defect returns or a mechanism changed by a fix causes another
+defect. Losing a request first on reopen and then on retry counts. Sharing a file
+alone does not. Skip polish, test-only requests and deferred minors in closeout.
+
+Before routing fixes or asking for a decision, start one fresh read-only simplifier for
+all such mechanisms that have not yet had one in this loop. Give it only the original
+user goal and constraints, the concrete failures before and after each fix, and the
+current cumulative diff for the affected paths. Start without conversation history.
+Use this brief even when revmux already ran its `simplify` lens:
+
+> Group failures by the mechanism that causes them. Can we remove the mechanism or relax
+> the requirement that creates it? Name the behavior and users each option would lose.
+> Give the simplest design that still meets the original goal. Flag any constraint it
+> would change. If no simpler alternative works, explain why. Return at most ten lines
+> per group. Write no code and make no edits.
+
+Record the advice, your recommendation and why in the round's review file. If the child
+cannot run, record that gap. Reuse the analysis on later rounds. For a returning defect,
+diagnose the failed remedy before retrying within the rules below. Repeated attempts
+without progress stay blocked for a decision. For a new defect from the same mechanism,
+route no fix. Give the user a decision brief (`~/.claude/shared/decision-brief.md`) comparing
+narrowing the ticket with redesigning the mechanism, including which occurrences each
+preserves. Advice never changes the agreed scope or extends the fix budget.
+
+### Verdicts
 
 Write `<run-dir>/review-<round>.md` with one grade, the path that establishes reachability,
 and one verdict per finding and open question: `test`, `code`, `direct`, `decision`, `defer`,
@@ -215,7 +238,7 @@ and the browser and style checks briefly, then act without another approval prom
 - Keep false positives, disputed fixes, and decisions out of the apply batch and explain
   why. Keep `pre_existing` and `immaterial` separate.
 
-Before the first delegation, run `tdd`'s "Before the chain" in the run directory when it has no
+Before the first fix delegation, run `tdd`'s "Before the chain" in the run directory when it has no
 `ticket.md`; this performs the clean-tree check and defines the review scope and goal.
 
 Fix the mechanism, including matching in-scope occurrences, rather than only the quoted
@@ -271,11 +294,8 @@ Apply these rules in order:
    the review clean. Report deferred findings and open decisions as remaining work, not as an
    empty findings list.
 
-If the same defect returns after its attempted fix, diagnose the failed remedy before routing it
-again. Repeated fixes that make no progress need a decision and remain blocked; they are not a
-reason to silently lower the review bar.
-
 Report first why the loop stopped and the findings and decisions that remain. Then the task and
 rounds, actual profile and source coverage, applied fixes, each fix round's diff size before and
-after with its trims, check results, deferred findings, and commit status.
+after with its trims, check results, deferred findings, and commit status. When simplification
+was triggered, summarize the alternative, its cost and the decision or the analysis gap.
 Use revmux's finding tags and report format, with a decision question only when one remains.
