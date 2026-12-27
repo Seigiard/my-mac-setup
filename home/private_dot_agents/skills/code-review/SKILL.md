@@ -283,6 +283,8 @@ it exceeded.
 
 ## 5. Repeat or finish
 
+For a returning defect, apply the diagnosis rule in step 4 before retrying.
+
 Apply these rules in order:
 
 1. If checks fail, coverage is incomplete, or the round's `tdd` batch ended blocked, stop as
