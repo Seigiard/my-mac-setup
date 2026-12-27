@@ -209,8 +209,10 @@ Reuse the analysis on later rounds. For a returning defect,
 diagnose the failed remedy before retrying within the rules below. Repeated attempts
 without progress stay blocked for a decision. For a new defect from the same mechanism,
 route no fix. Assess narrowing the ticket and redesigning the mechanism against the goal.
-Explain any infeasible option. Include only viable choices and the occurrences each preserves
-in the decision brief (`~/.claude/shared/decision-brief.md`) when a choice remains. Advice never changes the agreed scope or extends the fix budget.
+Give the user a decision brief (`~/.claude/shared/decision-brief.md`). Compare each viable
+remedy with leaving the defect open, even when only one remedy works. Name the occurrences
+each choice preserves or loses and explain why any discarded remedy fails the goal.
+Advice never changes the agreed scope or extends the fix budget.
 
 ### Verdicts
 
