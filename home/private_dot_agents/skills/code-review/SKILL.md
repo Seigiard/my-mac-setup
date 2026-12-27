@@ -203,8 +203,9 @@ Use this brief even when revmux already ran its `simplify` lens:
 > would change. If no simpler alternative works, explain why. Return at most ten lines
 > per group. Write no code and make no edits.
 
-Record the advice, your recommendation and why in the round's review file. If the child
-cannot run, record that gap. Reuse the analysis on later rounds. For a returning defect,
+Wait for the child to finish before routing. For each mechanism, record its advice or
+the reason it is missing, your recommendation and why in the round’s review file.
+Reuse the analysis on later rounds. For a returning defect,
 diagnose the failed remedy before retrying within the rules below. Repeated attempts
 without progress stay blocked for a decision. For a new defect from the same mechanism,
 route no fix. Give the user a decision brief (`~/.claude/shared/decision-brief.md`) comparing
