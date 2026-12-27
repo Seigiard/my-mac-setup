@@ -208,9 +208,9 @@ the reason it is missing, your recommendation and why in the round’s review fi
 Reuse the analysis on later rounds. For a returning defect,
 diagnose the failed remedy before retrying within the rules below. Repeated attempts
 without progress stay blocked for a decision. For a new defect from the same mechanism,
-route no fix. Give the user a decision brief (`~/.claude/shared/decision-brief.md`) comparing
-narrowing the ticket with redesigning the mechanism, including which occurrences each
-preserves. Advice never changes the agreed scope or extends the fix budget.
+route no fix. Assess narrowing the ticket and redesigning the mechanism against the goal.
+Explain any infeasible option. Include only viable choices and the occurrences each preserves
+in the decision brief (`~/.claude/shared/decision-brief.md`) when a choice remains. Advice never changes the agreed scope or extends the fix budget.
 
 ### Verdicts
 
