@@ -1,0 +1,14 @@
+cmd:Translate to English	en
+cmd:Translate to Ukrainian	ua
+cmd:Translate to Slovak	sk
+cmd:Fix Grammar	fix
+script:spotify/toggle.sh	sp
+script:spotify/next.sh	spn
+script:spotify/previous.sh	spp
+script:spotify/now.sh	np
+app:/Applications/Ghostty.app	t
+sys:Left Half		ctrl+shift+cmd+left
+sys:Right Half		ctrl+shift+cmd+right
+sys:Maximize		ctrl+shift+cmd+up
+sys:Center Half		ctrl+shift+cmd+down
+view:clipboard		shift+cmd+v

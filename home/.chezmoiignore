@@ -43,6 +43,11 @@ LICENSE
 .bashrc
 {{ end }}
 
+{{ if not (and (eq .chezmoi.os "darwin") (stat (joinPath .chezmoi.destDir ".config/bloodcast-homebrew"))) }}
+.bloodcast
+.bloodcast/**
+{{ end }}
+
 # macOS-only files (ignore on Linux)
 # Patterns match target paths, not source names
 {{ if ne .chezmoi.os "darwin" }}
