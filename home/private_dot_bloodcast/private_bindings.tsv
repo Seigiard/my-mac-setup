@@ -13,3 +13,5 @@ sys:Maximize		ctrl+shift+cmd+up
 sys:Center Half		ctrl+shift+cmd+down
 view:clipboard		shift+cmd+v
 app:/Applications/Telegram.app	tg
+app:/Applications/Zen.app	bz
+app:/Applications/Helium.app	bw
