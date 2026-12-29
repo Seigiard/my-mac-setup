@@ -60,8 +60,6 @@ Library/**
 .config/karabiner
 .config/karabiner/**
 .config/karabiner.edn
-.config/tinycast
-.config/tinycast/**
 .chezmoiscripts/darwin
 .chezmoiscripts/darwin/**
 # Tailscale CLI wrapper requires the macOS app.
@@ -87,14 +85,4 @@ Library/LaunchAgents/com.andrew.lid-wake.plist
 {{ if ne .chezmoi.os "linux" }}
 .chezmoiscripts/linux
 .chezmoiscripts/linux/**
-{{ end }}
-
-# The Tinycast prompt owns existing settings. A second write would undo Skip.
-{{ if and (has .chezmoi.command (list "apply" "update")) (stat (joinPath .chezmoi.destDir ".config/tinycast/settings.json")) }}
-.config/tinycast/settings.json
-{{ end }}
-
-# Keep the prompt out of diffs and unattended runs.
-{{ if or (not (has .chezmoi.command (list "apply" "update"))) .chezmoi.flags.noTTY .chezmoi.flags.force .chezmoi.flags.dryRun }}
-.chezmoiscripts/darwin/tinycast-backup.sh
 {{ end }}
