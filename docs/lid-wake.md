@@ -5,6 +5,12 @@ displays went to sleep. Waking the displays first avoided the failure in two
 observed sessions. The agent tries to do this automatically. A fast lid close
 can still finish before the external display wakes.
 
+A lid below 30° leaves no time to react: macOS reported the lid closed from 7°
+before one sample showed movement. While the lid is open below 30° over a
+mirrored display, the agent holds a `PreventUserIdleDisplaySleep` assertion, so
+the displays stay awake until the lid closes or reopens. It checks once a
+second. The assertion does not stop a display sleep that you request yourself.
+
 On this Mac, `chezmoi apply` compiles the helper with the Xcode Command Line
 Tools and loads the LaunchAgent in the current GUI session. It also starts at
 login. Other machine roles do not install it.
@@ -29,7 +35,8 @@ launchctl print "gui/$(id -u)/com.andrew.lid-wake"
 The status command reads the current sensor and display state without waking a
 display. The macOS unified log records display IDs, start angle, threshold
 crossing, previous angle, sample interval in milliseconds, the caffeinate
-process and exit code, and screen wake notifications.
+process and exit code, screen wake notifications, and when the low-lid
+assertion starts and ends. `pmset -g assertions` lists it while it is held.
 An exit code of zero only confirms that caffeinate completed. Compare the
 time of `Screens awake` with lid closure in the power log.
 

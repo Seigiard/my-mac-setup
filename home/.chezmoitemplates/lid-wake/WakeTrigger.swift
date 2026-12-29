@@ -27,3 +27,12 @@ struct WakeTrigger {
         return true
     }
 }
+
+// macOS reported the lid closed from 7° before a single 50 ms sample showed
+// movement, so a lid this low leaves no time to wake the displays.
+let lowLidAngle = 30
+
+func shouldKeepDisplaysAwake(angle: Int?, lidClosed: Bool, mirrored: Bool) -> Bool {
+    guard let angle, mirrored, !lidClosed else { return false }
+    return angle < lowLidAngle
+}

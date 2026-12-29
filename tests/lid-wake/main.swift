@@ -23,3 +23,15 @@ let events = [
 ]
 // #then
 print(events)
+
+// #when
+let keepAwake = [
+    shouldKeepDisplaysAwake(angle: 7, lidClosed: false, mirrored: true),
+    shouldKeepDisplaysAwake(angle: 29, lidClosed: false, mirrored: true),
+    shouldKeepDisplaysAwake(angle: 30, lidClosed: false, mirrored: true),
+    shouldKeepDisplaysAwake(angle: 7, lidClosed: false, mirrored: false),
+    shouldKeepDisplaysAwake(angle: 0, lidClosed: true, mirrored: true),
+    shouldKeepDisplaysAwake(angle: nil, lidClosed: false, mirrored: true),
+]
+// #then
+print(keepAwake)

@@ -1,5 +1,6 @@
 import AppKit
 import IOKit.hid
+import IOKit.pwr_mgt
 import OSLog
 
 let log = Logger(subsystem: "com.andrew.lid-wake", category: "display")
@@ -43,6 +44,55 @@ func mirroredDisplay() -> CGDirectDisplayID? {
         // online displays, hardware mirror membership identifies the pair.
         return count == 2 && CGDisplayIsInHWMirrorSet(panel) != 0
             && CGDisplayIsInHWMirrorSet(display) != 0
+    }
+}
+
+func lidClosed() -> Bool {
+    let root = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPMrootDomain"))
+    guard root != 0 else { return false }
+    defer { IOObjectRelease(root) }
+    let state = IORegistryEntryCreateCFProperty(root, "AppleClamshellState" as CFString, nil, 0)
+    return state?.takeRetainedValue() as? Bool ?? false
+}
+
+final class LowLidGuard {
+    let sensor: LidSensor
+    private var assertion: IOPMAssertionID?
+    private var timer: DispatchSourceTimer?
+
+    init(sensor: LidSensor) {
+        self.sensor = sensor
+    }
+
+    func start() {
+        let poller = DispatchSource.makeTimerSource(queue: .main)
+        poller.schedule(deadline: .now(), repeating: .seconds(1))
+        poller.setEventHandler { [weak self] in self?.check() }
+        timer = poller
+        poller.activate()
+    }
+
+    private func check() {
+        let angle = sensor.angle()
+        let keep = shouldKeepDisplaysAwake(
+            angle: angle, lidClosed: lidClosed(), mirrored: mirroredDisplay() != nil)
+        if keep, assertion == nil {
+            var id = IOPMAssertionID(0)
+            let result = IOPMAssertionCreateWithName(
+                kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
+                IOPMAssertionLevel(kIOPMAssertionLevelOn),
+                "lid-wake: lid is nearly closed over a mirrored display" as CFString, &id)
+            guard result == kIOReturnSuccess else {
+                log.error("Display sleep assertion failed code=\(result)")
+                return
+            }
+            assertion = id
+            log.notice("Keeping displays awake angle=\(angle ?? -1)")
+        } else if !keep, let id = assertion {
+            IOPMAssertionRelease(id)
+            assertion = nil
+            log.notice("Display sleep allowed angle=\(angle ?? -1)")
+        }
     }
 }
 
@@ -158,4 +208,6 @@ center.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queu
     monitor.stop("System sleeping")
 }
 if asleep { monitor.start() }
+let lowLidGuard = LowLidGuard(sensor: sensor)
+lowLidGuard.start()
 app.run()
