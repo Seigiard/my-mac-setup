@@ -1,14 +1,20 @@
 #!/usr/bin/ruby
-defaults = {
-  'hotkey' => 'option+space',
+managed = {
+  'hotkey' => 'cmd+space',
   'input_source' => 'latin',
-  'currency' => 'on',
+  'appearance' => 'auto',
   'clipboard' => 'on',
+  'clipboard_hours' => '0',
   'commands' => 'on',
-  'system_actions' => 'on'
+  'snippets' => 'on',
+  'system_settings' => 'on',
+  'system_actions' => 'on',
+  'paste' => 'on',
+  'menu_bar' => 'on',
+  'updates' => 'on',
+  'currency' => 'on'
 }
 STDIN.each_line do |line|
-  defaults.delete(line.split('=', 2).first.strip)
-  puts line
+  puts line unless managed.key?(line.split('=', 2).first.strip)
 end
-defaults.each { |key, value| puts "#{key} = #{value}" }
+managed.each { |key, value| puts "#{key} = #{value}" }
