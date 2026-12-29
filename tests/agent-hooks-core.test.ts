@@ -1278,23 +1278,6 @@ describe("zsh reserved names respect the observed shell", () => {
     expect(decisions.slice(1).map((decision) => decision.reason?.includes("zsh") === true)).toEqual([true, true]);
   });
 
-  test("bash allows commands passed to Herdr tools", () => {
-    // #given commands whose arguments may contain names that only zsh reserves
-    const commands = [
-      'hc send t3 "make test; status=$?"',
-      'hc run t3 "make test; status=$?"',
-      'hc-run reviewer "read path handling in foo.ts"',
-      "herdr-run check -- bash -c 'make test; status=$?; exit $status'",
-      "cat > /tmp/x <<'EOF'\nhc exec t3 'status=0'\nEOF",
-    ];
-
-    // #when bash dispatches them through the core
-    const decisions = commands.map((command) => dispatchWithShell(command, "/bin/bash"));
-
-    // #then the observed bash boundary allows every command
-    expect(decisions.map((decision) => decision.verdict)).toEqual(["allow", "allow", "allow", "allow", "allow"]);
-  });
-
   test("zsh denies reserved loop and read variables but preserves its documented bypasses", () => {
     // #given the incident loop, the related zsh forms, and nearby ordinary and bypass controls
     const commands = [

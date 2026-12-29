@@ -109,12 +109,6 @@ I read a **final report** cold: I did not watch the run, and I hold many other s
 
 </important>
 
-<important if="HC_TERMINAL_ID is set in the environment, so you are running inside the Herdr app">
-
-Read `~/.claude/shared/hc-agent-contract.md`. It defines hc addresses, the `<hc from>` marker, question handling, child and parent duties, and cleanup.
-
-</important>
-
 <important if="you are reporting work done to a person who did not do it, or a problem to the person who owns it: an update, a weekly, a Linear comment, an issue for an area's owner, a brief, an explanation of a change">
 
 Read `~/.claude/shared/reporting-voice.md` for how to describe results, support claims with evidence and report problems to their owners. It includes the general writing rules in `~/.claude/shared/communication.md`.

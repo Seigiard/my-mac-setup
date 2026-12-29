@@ -1,6 +1,6 @@
 # Decision brief
 
-The message an agent sends when it stops the work for a decision only the user can make, and the form of each decision a final report leaves with the user. Reached from the door rule and the final-report block in `~/.claude/CLAUDE.md`, from the child duties in `hc-agent-contract.md`, from `platform-layer/research.md` (the decision left to the user), and from `implement-spec` (a stopped chain).
+The message an agent sends when it stops the work for a decision only the user can make, and the form of each decision a final report leaves with the user. Reached from the door rule and the final-report block in `~/.claude/CLAUDE.md`, from `platform-layer/research.md` (the decision left to the user), and from `implement-spec` (a stopped chain).
 
 ## The reader
 

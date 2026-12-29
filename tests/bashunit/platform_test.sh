@@ -130,10 +130,10 @@ function test_platform_001_chezmoiignore_filters_macos_files_on_linux() {
   # The refutation is load-bearing because the source tree really provides
   # these targets — this anchor proves the derived list names a sourced one,
   # so a parser that emitted junk cannot pass. Test 002 owns the other side.
-  run grep -Fx '.hammerspoon' "$PLATFORM_ENTRIES"
+  run grep -Fx '.config/ghostty' "$PLATFORM_ENTRIES"
   assert_success
-  assert_output '.hammerspoon'
-  assert_dir_exists "$SOURCE_ROOT/private_dot_hammerspoon"
+  assert_output '.config/ghostty'
+  assert_dir_exists "$SOURCE_ROOT/private_dot_config/ghostty"
 
   # #then no darwin-only entry, and nothing under one, is managed on Linux
   run managed_block_entries "$PLATFORM_ENTRIES" "$PLATFORM_MANAGED"

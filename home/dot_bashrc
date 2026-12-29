@@ -18,7 +18,7 @@ for _hb in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew; do
 done
 unset _hb
 
-# bash reads this file for a command sent over ssh (`ssh agents hc connect`),
+# bash reads this file for a command sent over ssh (`ssh agents <command>`),
 # so the managed binaries must be on PATH before the interactive check.
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;

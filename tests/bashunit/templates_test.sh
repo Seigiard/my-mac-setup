@@ -461,20 +461,19 @@ function test_templates_042_authorized_keys_render_the_required_access_matrix() 
     case "$role" in
       mbp2026)
         assert_output --partial 'SHA256:EHMTK4CF46qEsk/z2atgPgQdsXThJX55V7J+/lPLUNY'
-        assert_output --partial 'SHA256:XzdmUVMW2ReuuXlbyOMlWG2LHbElPizP8PVAPnRSJC4'
         refute_output --partial 'SHA256:i1+gX+0ai2jgE0ovOq6lxX59NwDqoUrLS8KizkWpA2Y'
         ;;
       mbp2021)
         assert_output --partial 'SHA256:i1+gX+0ai2jgE0ovOq6lxX59NwDqoUrLS8KizkWpA2Y'
-        assert_output --partial 'SHA256:XzdmUVMW2ReuuXlbyOMlWG2LHbElPizP8PVAPnRSJC4'
         refute_output --partial 'SHA256:EHMTK4CF46qEsk/z2atgPgQdsXThJX55V7J+/lPLUNY'
         ;;
       server | agents)
         assert_output --partial 'SHA256:i1+gX+0ai2jgE0ovOq6lxX59NwDqoUrLS8KizkWpA2Y'
         assert_output --partial 'SHA256:EHMTK4CF46qEsk/z2atgPgQdsXThJX55V7J+/lPLUNY'
-        refute_output --partial 'SHA256:XzdmUVMW2ReuuXlbyOMlWG2LHbElPizP8PVAPnRSJC4'
         ;;
     esac
+    # The revoked phone key (ADR-0029) is admitted nowhere.
+    refute_output --partial 'SHA256:XzdmUVMW2ReuuXlbyOMlWG2LHbElPizP8PVAPnRSJC4'
   done
 }
 
@@ -1215,27 +1214,6 @@ function test_templates_0151_private_settings_registers_handoff_and_worktree_hoo
   assert_file_exists "$output"
   run chezmoi_host_partial source-path \
     --source "$SOURCE_ROOT" "$hooks_dir/claude-worktree-remove.sh"
-  assert_success
-  assert_file_exists "$output"
-}
-
-function test_templates_0154_private_settings_registers_hc_child_wake_stop_hook() {
-  _bats_test_init 154 'private settings register the managed hc child wake stop hook'
-  local hook="$HOME/.claude/hooks/hc-child-wake-stop.sh"
-  BATS_TEST_TMPFILE="$(mktemp)"
-
-  # given
-  run render_template "$SOURCE_ROOT/private_dot_claude/private_settings.json.tmpl"
-  assert_success
-  printf '%s\n' "$output" > "$BATS_TEST_TMPFILE"
-
-  # when
-  run jq -r '.hooks.Stop[]?.hooks[]?.command' "$BATS_TEST_TMPFILE"
-  # then
-  assert_success
-  assert_line "bash '$hook'"
-
-  run chezmoi_host_partial source-path --source "$SOURCE_ROOT" "$hook"
   assert_success
   assert_file_exists "$output"
 }

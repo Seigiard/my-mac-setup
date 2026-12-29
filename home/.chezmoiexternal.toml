@@ -47,37 +47,15 @@
     stripComponents = 1
     include = ["*/setup.ts", "*/vendor/**", "*/LICENSE", "*/README.md", "*/herdr-plugin.toml"]
 
-{{- if eq .chezmoi.os "darwin" }}
-# Herdr remote-open mod, pinned to a reviewed commit; reread its code before updating (ADR-0009).
-[".config/herdr-app/mods/remote-open"]
-    type = "archive"
-    url = "https://github.com/jeffarese/herdr-remote-open/archive/ed52283d8da3298babd2febbc7504aec09bcfac1.tar.gz"
-    exact = true
-    stripComponents = 3
-    include = ["*/mods/remote-open/**"]
-{{- end }}
-
-# herdr-core and nono for the agents VM, the one Linux machine that runs
-# agents (ADR-0027). The laptops get both from the Herdr app and Homebrew, so
-# these entries render only for that role. Each is pinned to a release with
-# the publisher's sha256 for the archive: herdr-core from
-# https://releases.herdr.dev/core/<version>/manifest.json, nono from the
-# release's asset digest. `hc update` and `hc machine update` replace
-# ~/.local/bin/herdr-core in place; the next apply restores the pinned build,
-# so move the pin here instead.
+# nono for the agents VM, the one Linux machine that runs agents (ADR-0027).
+# The laptops get it from Homebrew, so this entry renders only for that role.
+# It is pinned to a release with the sha256 from the release's asset digest.
 # The cross-platform Brewfile also installs a nono on this role; ~/.local/bin
 # precedes Homebrew on PATH, so the pinned build is the one that runs.
 {{- if eq (includeTemplate "machine-role" . | trim) "agents" }}
 {{-   if ne .chezmoi.arch "amd64" }}
-{{-     fail (printf "agents role: no pinned herdr-core and nono build for %s" .chezmoi.arch) }}
+{{-     fail (printf "agents role: no pinned nono and claude build for %s" .chezmoi.arch) }}
 {{-   end }}
-[".local/bin/herdr-core"]
-    type = "archive-file"
-    executable = true
-    url = "https://releases.herdr.dev/core/0.1.22/herdr-core-linux-x86_64.tar.gz"
-    checksum.sha256 = "3054ec3992ce80c5715d721caa9dcefa6056721d15dc113f4750afce763ba5df"
-    path = "herdr-core"
-
 [".local/bin/nono"]
     type = "archive-file"
     executable = true
