@@ -1,3 +1,0 @@
-#!/usr/bin/env bash
-# T3 may still have the previous project command in memory until restart.
-exec "$HOME/.local/bin/worktree-setup" "$@"

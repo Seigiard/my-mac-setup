@@ -75,7 +75,6 @@ _smoke_critical_paths() {
     .local/bin/worktree-setup
     .local/lib/worktree-setup/setup.ts
     .config/worktree-setup/config.toml
-    .config/herdr-worktree-setup/config.toml
   )
   if is_macos; then
     paths+=(

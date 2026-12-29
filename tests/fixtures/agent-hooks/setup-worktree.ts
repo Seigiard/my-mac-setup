@@ -30,7 +30,7 @@ export function createSetupWorktree(prefix: string): SetupWorktree {
   git(repository, ["commit", "--quiet", "-m", "initial"]);
   git(repository, ["worktree", "add", "--quiet", "-b", "setup-status-test", directory]);
 
-  const marker = git(directory, ["rev-parse", "--path-format=absolute", "--git-path", "herdr-worktree-setup"]);
+  const marker = git(directory, ["rev-parse", "--path-format=absolute", "--git-path", "worktree-setup"]);
 
   return { repository, directory, marker };
 }

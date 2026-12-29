@@ -14,7 +14,7 @@ steps = ["bun install --frozen-lockfile"]
 [projects."github.com/Seigiard/epg-scrapper"]
 steps = ["npm ci"]
 
-[projects."github.com/Seigiard/herdr-worktree-setup"]
+[projects."github.com/Seigiard/worktree-setup"]
 steps = ["npm ci"]
 
 [projects."github.com/Seigiard/jk-nav"]

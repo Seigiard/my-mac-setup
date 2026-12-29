@@ -42,7 +42,7 @@
 # Worktree setup package pinned to a reviewed commit; update this ref by hand.
 [".local/lib/worktree-setup"]
     type = "archive"
-    url = "https://github.com/Seigiard/herdr-worktree-setup/archive/03252f05651299179a59ef0c3f47e93fbaf2f624.tar.gz"
+    url = "https://github.com/Seigiard/worktree-setup/archive/d52b4866b53fd3669f5d51a330fad357b42c20fb.tar.gz"
     exact = true
     stripComponents = 1
     include = ["*/setup.ts", "*/vendor/**", "*/LICENSE", "*/README.md"]

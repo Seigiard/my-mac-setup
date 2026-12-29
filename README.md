@@ -113,9 +113,8 @@ After running chezmoi, configure these manually:
 
 ### Worktree setup
 
-T3 Code and Claude Code run the same [worktree-setup CLI](https://github.com/Seigiard/herdr-worktree-setup).
-The shared `~/.config/worktree-setup/config.toml` links to the existing policy
-in `~/.config/herdr-worktree-setup/config.toml`. T3 waits for setup before
+T3 Code and Claude Code run the same [worktree-setup CLI](https://github.com/Seigiard/worktree-setup).
+Both clients read `~/.config/worktree-setup/config.toml`. T3 waits for setup before
 the first turn. See [worktree setup](docs/herdr-worktrees.md) for recovery.
 
 ### Membrane workspace clones

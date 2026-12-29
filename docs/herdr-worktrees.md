@@ -1,13 +1,11 @@
 # Worktrees and their setup
 
 T3 Code and Claude Code run `~/.local/bin/worktree-setup` after creating a checkout.
-This command links to the [CLI](https://github.com/Seigiard/herdr-worktree-setup)
-that chezmoi installs in `~/.local/lib/worktree-setup`. The previous command
-for T3 forwards to the same executable until T3 reloads its settings.
+This command links to the [CLI](https://github.com/Seigiard/worktree-setup)
+that chezmoi installs in `~/.local/lib/worktree-setup`.
 
-Edit the single policy file in `home/private_dot_config/herdr-worktree-setup/config.toml`.
-Chezmoi links the CLI's default `~/.config/worktree-setup/config.toml` to this
-policy in `~/.config/herdr-worktree-setup/`. Tables are keyed by the canonical
+Edit the shared policy in `home/private_dot_config/worktree-setup/config.toml`.
+Chezmoi installs it as `~/.config/worktree-setup/config.toml`. Tables are keyed by the canonical
 `origin` remote, matching the former Worktrunk project keys. A repository with
 no table receives no setup or fresh-base mutation.
 
@@ -28,7 +26,7 @@ project provides one. No fresh-base policy was added.
 | `github.com/Seigiard/Bento` | `bun install --frozen-lockfile` from the Bun CI workflow and `bun.lock`. |
 | `github.com/Seigiard/dnd-generator` | Copy the existing ignored `.env.local`, then run `bun install --frozen-lockfile`. The copy preserves the local `NEXT_PUBLIC_CONVEX_URL`; its value is not read or recorded. |
 | `github.com/Seigiard/epg-scrapper` | `npm ci`, documented in the README and CI, with `package-lock.json`. |
-| `github.com/Seigiard/herdr-worktree-setup` | `npm ci`, required by the development README and CI, with `package-lock.json`. |
+| `github.com/Seigiard/worktree-setup` | `npm ci`, required by the development README and CI, with `package-lock.json`. |
 | `github.com/Seigiard/jk-nav` | `npm ci`, documented in the README and CI, with `package-lock.json`. |
 | `github.com/Seigiard/opds-generator` | Initialize `ui/vendor/foliate-js` with Git, then run selected policy `bun install --frozen-lockfile` with `bun.lock`. CI runs plain `bun install` at `.github/workflows/docker.yml:34-35`; the frozen flag matches the production Dockerfile stage. |
 | `github.com/Seigiard/opds-viewer` | `bun install --frozen-lockfile` from the repository instructions and CI, with `bun.lock`. |
@@ -83,7 +81,7 @@ and build with the repository-pinned toolchain.
 ## Setup-status gate
 
 When a configured setup is active, `worktree-setup` writes
-`herdr-worktree-setup` in the checkout's Git administrative directory. The
+`worktree-setup` in the checkout's Git administrative directory. The
 marker is one line:
 
 ```text
@@ -241,7 +239,7 @@ defaults on first run, so the modifier leaves a missing file missing.
 
 - Chezmoi pins the reviewed `worktree-setup` package as an external at
   `~/.local/lib/worktree-setup`; the repository-keyed policy file remains
-  here at `~/.config/herdr-worktree-setup/config.toml`.
+  here at `~/.config/worktree-setup/config.toml`.
 - The package is independent of the retired Herdr TUI components. Applying the
   dotfiles installs the external and leaves the policy available to both
   supported callers.
