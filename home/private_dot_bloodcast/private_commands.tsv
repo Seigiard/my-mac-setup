@@ -1,0 +1,8 @@
+Search Google	url	https://www.google.com/search?q={query}
+GitHub	url	https://github.com
+Hacker News	url	https://news.ycombinator.com
+Open config folder	shell	open ~/.bloodcast
+Translate to English	shell show	exec "$HOME/.bloodcast/helpers/writing.sh" en < <(builtin printf '%s' {selection})
+Translate to Ukrainian	shell show	exec "$HOME/.bloodcast/helpers/writing.sh" ua < <(builtin printf '%s' {selection})
+Translate to Slovak	shell show	exec "$HOME/.bloodcast/helpers/writing.sh" sk < <(builtin printf '%s' {selection})
+Fix Grammar	shell show	exec "$HOME/.bloodcast/helpers/writing.sh" fix < <(builtin printf '%s' {selection})
