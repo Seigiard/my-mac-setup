@@ -1,0 +1,13 @@
+# switchblade-overrides v2
+A	sp	cmd:media_play_pause
+A	spn	cmd:media_next
+A	spp	cmd:media_prev
+A	en	ext:writing/en
+A	ua	ext:writing/ua
+A	sk	ext:writing/sk
+A	fix	ext:writing/fix
+K	opt+space
+V	0
+CS	0
+FS	0
+DC	EUR

@@ -1,0 +1,9 @@
+SWITCHBLADE_WIDGETS_V1
+PRICE	AAPL
+SLOT	schedule	0
+SLOT	weather	0
+SLOT	clipboard	0
+SLOT	opencode	0
+SLOT	timer	0
+SLOT	now_playing	1
+SLOT	price	0
