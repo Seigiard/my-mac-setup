@@ -33,6 +33,7 @@ struct Keyboard {
     }
 
     mutating func process(_ event: CGEvent, _ prefs: Preferences) -> Action {
+        if !prefs.hyper && layer { self = Keyboard() }
         let code = Int(event.getIntegerValueField(.keyboardEventKeycode))
         let now = event.timestamp
         let flags = event.flags
@@ -67,15 +68,20 @@ struct Keyboard {
         command = nil
         shift = nil
         guard down || event.type == .keyUp else { return .pass }
-        if (prefs.hyper || layer) && code == kVK_F18 {
+        if prefs.hyper && code == kVK_F18 {
             layer = down
             return .consume
+        }
+        let fresh = down && event.getIntegerValueField(.keyboardEventAutorepeat) == 0
+        if fresh {
+            held.remove(code)
+            arrows.removeValue(forKey: code)
         }
         if held.contains(code) {
             if !down { held.remove(code) }
             return .consume
         }
-        if layer && prefs.navigation && down && event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+        if layer && prefs.navigation && fresh {
             if code == kVK_ANSI_D || code == kVK_ANSI_F {
                 held.insert(code)
                 return .consume
@@ -89,8 +95,8 @@ struct Keyboard {
             if !down { arrows.removeValue(forKey: code) }
         } else if layer && held.isEmpty {
             event.flags.formUnion([.maskControl, .maskShift, .maskCommand])
-        } else if !layer && down && code == kVK_Space && flags.intersection(modifiers) == .maskCommand &&
-                    !prefs.space.isEmpty && event.getIntegerValueField(.keyboardEventAutorepeat) == 0 {
+        } else if !layer && fresh && code == kVK_Space && flags.intersection(modifiers) == .maskCommand &&
+                    !prefs.space.isEmpty {
             return .select(prefs.space)
         }
         if layer || route != nil {

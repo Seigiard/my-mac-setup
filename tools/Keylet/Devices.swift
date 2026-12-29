@@ -32,9 +32,15 @@ struct Layout: Identifiable {
 }
 
 final class Devices {
-    private let client = IOHIDEventSystemClientCreateSimpleClient(nil)
-    private let key = "UserKeyMapping" as CFString
-    private typealias Map = [[String: UInt64]]
+    typealias Map = [[String: UInt64]]
+    struct Device {
+        let id: UInt64
+        let read: () throws -> Map
+        let write: (Map) -> Bool
+    }
+
+    private let enumerate: () -> [Device]?
+    private let defaults: UserDefaults
     private let src = "HIDKeyboardModifierMappingSrc"
     private let dst = "HIDKeyboardModifierMappingDst"
     private let caps: UInt64 = 0x700000039
@@ -47,52 +53,73 @@ final class Devices {
     }
 
     // A force quit leaves mappings on the keyboard until it disconnects.
-    private var saved = UserDefaults.standard.data(forKey: "keyboards")
-        .flatMap { try? JSONDecoder().decode([UInt64: Snapshot].self, from: $0) } ?? [:]
+    private var saved: [UInt64: Snapshot]
+
+    init(defaults: UserDefaults = .standard, enumerate: (() -> [Device]?)? = nil) {
+        self.defaults = defaults
+        self.enumerate = enumerate ?? Self.systemReader()
+        saved = defaults.data(forKey: "keyboards")
+            .flatMap { try? JSONDecoder().decode([UInt64: Snapshot].self, from: $0) } ?? [:]
+    }
 
     private func remember(_ value: Snapshot?, for id: UInt64) {
         guard saved[id] != value else { return }
         saved[id] = value
-        UserDefaults.standard.set(try? JSONEncoder().encode(saved), forKey: "keyboards")
+        defaults.set(try? JSONEncoder().encode(saved), forKey: "keyboards")
     }
 
-    private var keyboards: [IOHIDServiceClient] {
-        let services = IOHIDEventSystemClientCopyServices(client) as? [IOHIDServiceClient] ?? []
-        return services.filter { IOHIDServiceClientConformsTo($0, 1, 6) != 0 }
+    private static func systemReader() -> () -> [Device]? {
+        let client = IOHIDEventSystemClientCreateSimpleClient(nil)
+        let key = "UserKeyMapping" as CFString
+        return {
+            guard let services = IOHIDEventSystemClientCopyServices(client) as? [IOHIDServiceClient] else { return nil }
+            var devices = [Device]()
+            for service in services where IOHIDServiceClientConformsTo(service, 1, 6) != 0 {
+                guard let id = IOHIDServiceClientGetRegistryID(service) as? UInt64 else { return nil }
+                if IOHIDServiceClientCopyProperty(service, "VendorID" as CFString) as? Int == 1452,
+                   IOHIDServiceClientCopyProperty(service, "ProductID" as CFString) as? Int == 34304 { continue }
+                devices.append(Device(id: id, read: {
+                    guard let raw = IOHIDServiceClientCopyProperty(service, key) else { return [] }
+                    guard let value = raw as? Map else { throw Failure("Unknown keyboard mapping format.") }
+                    return value
+                }, write: { IOHIDServiceClientSetProperty(service, key, $0 as CFArray) }))
+            }
+            return devices
+        }
     }
 
     func inspect() throws -> Int {
-        let services = keyboards
-        for service in services { _ = try mapping(service) }
+        guard let services = enumerate() else { throw Failure("Cannot read the keyboard list.") }
+        for device in services { _ = try device.read() }
         return services.count
     }
 
-    private func mapping(_ service: IOHIDServiceClient) throws -> Map {
-        guard let raw = IOHIDServiceClientCopyProperty(service, key) else { return [] }
-        guard let value = raw as? Map else { throw Failure("Unknown keyboard mapping format.") }
-        return value
+    func restore() throws {
+        guard !saved.isEmpty else { return }
+        do { try update(nil, layout: "") }
+        catch {
+            // A transient HID failure during shutdown has no next timer tick.
+            try update(nil, layout: "")
+        }
     }
 
     func update(_ prefs: Preferences?, layout: String) throws {
+        guard let keyboards = enumerate() else { throw Failure("Cannot read the keyboard list.") }
         var failure: Error?
         var connected = Set<UInt64>()
-        for service in keyboards {
-            guard let id = IOHIDServiceClientGetRegistryID(service) as? UInt64 else { continue }
-            connected.insert(id)
+        for device in keyboards {
+            connected.insert(device.id)
             do {
-                try configure(service, id: id, prefs: prefs, layout: layout)
+                try configure(device, prefs: prefs, layout: layout)
             } catch { failure = error }
         }
         for id in saved.keys where !connected.contains(id) { remember(nil, for: id) }
         if let failure { throw failure }
     }
 
-    private func configure(_ service: IOHIDServiceClient, id: UInt64, prefs: Preferences?, layout: String) throws {
-        func property(_ name: String) -> Int? {
-            IOHIDServiceClientCopyProperty(service, name as CFString) as? Int
-        }
-        if property("VendorID") == 1452 && property("ProductID") == 34304 { return }
-        let current = try mapping(service)
+    private func configure(_ device: Device, prefs: Preferences?, layout: String) throws {
+        let id = device.id
+        let current = try device.read()
         if let previous = saved[id], current == previous.original {
             remember(nil, for: id)
         } else if let previous = saved[id], current != previous.applied {
@@ -120,11 +147,11 @@ final class Devices {
             }
         }
         if target != current {
-            guard IOHIDServiceClientSetProperty(service, key, target as CFArray) else {
+            guard device.write(target) else {
                 throw Failure("macOS denied keyboard mapping. Check Input Monitoring and Accessibility.")
             }
         }
-        remember(prefs == nil ? nil : Snapshot(original: original, applied: target), for: id)
+        remember(target == original ? nil : Snapshot(original: original, applied: target), for: id)
     }
 
     func toggleCaps() throws {

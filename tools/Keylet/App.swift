@@ -7,6 +7,7 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var item: NSStatusItem?
     private var window: NSWindow?
     private var timer: Timer?
+    private var signals = [DispatchSourceSignal]()
     var active = false
     var message = ""
     var layouts: [Layout] { monitor.layouts }
@@ -23,16 +24,31 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         monitor.failed = { [weak self] reason in self?.pause(reason) }
         monitor.preferences = prefs
-        for name in [kTISNotifySelectedKeyboardInputSourceChanged, kTISNotifyEnabledKeyboardInputSourcesChanged] {
-            DistributedNotificationCenter.default().addObserver(self, selector: #selector(sourcesChanged),
-                name: Notification.Name(name! as String), object: nil)
+        for number in [SIGTERM, SIGINT] {
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler { NSApp.terminate(nil) }
+            signals.append(source)
+            source.resume()
         }
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(sourcesChanged),
+        let notifications = DistributedNotificationCenter.default()
+        notifications.addObserver(self, selector: #selector(selectionChanged),
+            name: Notification.Name(kTISNotifySelectedKeyboardInputSourceChanged as String), object: nil)
+        notifications.addObserver(self, selector: #selector(sourcesChanged),
+            name: Notification.Name(kTISNotifyEnabledKeyboardInputSourcesChanged as String), object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(wake),
             name: NSWorkspace.didWakeNotification, object: nil)
         if UserDefaults.standard.bool(forKey: "enabled") { toggle() }
         updateMenu()
         if !active && !UserDefaults.standard.bool(forKey: "hasShownSettings") { settings() }
     }
+
+    @objc func wake() {
+        monitor.resetKeys()
+        sourcesChanged()
+    }
+
+    @objc func selectionChanged() { refresh(layoutOnly: true) }
 
     @objc func sourcesChanged() {
         if active || window != nil { loadLayouts() }
@@ -44,9 +60,9 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
         controls?.updateLayouts()
     }
 
-    func refresh() {
+    func refresh(layoutOnly: Bool = false) {
         guard active else { return }
-        do { try monitor.refresh() }
+        do { try monitor.refresh(layoutOnly: layoutOnly) }
         catch { pause(error.localizedDescription) }
     }
 
@@ -59,12 +75,14 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
             active = true
             UserDefaults.standard.set(true, forKey: "enabled")
             timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.refresh() }
+            timer?.tolerance = 1
             updateMenu()
         } catch { pause(error.localizedDescription) }
     }
 
     func pause(_ reason: String) {
         timer?.invalidate()
+        timer = nil
         active = false
         UserDefaults.standard.set(false, forKey: "enabled")
         message = reason
@@ -84,15 +102,15 @@ final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
                                      accessibilityDescription: "Keylet")
         item?.button?.image?.isTemplate = true
         item?.button?.toolTip = active ? "Keylet" : "Keylet paused"
-        let menu = NSMenu()
-        for (title, action, key) in [
-            (active ? "Pause Keylet" : "Enable Keylet", #selector(toggle), ""),
-            ("Settings…", #selector(settings), ","), ("Quit Keylet", #selector(quit), "q")
-        ] {
-            if key == "q" { menu.addItem(.separator()) }
-            menu.addItem(withTitle: title, action: action, keyEquivalent: key).target = self
+        if item?.menu == nil {
+            let menu = NSMenu()
+            menu.addItem(withTitle: "", action: #selector(toggle), keyEquivalent: "").target = self
+            menu.addItem(withTitle: "Settings…", action: #selector(settings), keyEquivalent: ",").target = self
+            menu.addItem(.separator())
+            menu.addItem(withTitle: "Quit Keylet", action: #selector(quit), keyEquivalent: "q").target = self
+            item?.menu = menu
         }
-        item?.menu = menu
+        item?.menu?.item(at: 0)?.title = active ? "Pause Keylet" : "Enable Keylet"
         controls?.update()
     }
 

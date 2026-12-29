@@ -103,4 +103,55 @@ let firstRelease = send(kVK_Command, .flagsChanged, rightKey, at: 40)
 let lastRelease = send(kVK_RightCommand, .flagsChanged, at: 60)
 // #then
 expect([firstRelease.action, lastRelease.action], [.pass, .pass])
+
+// #given
+keys = Keyboard()
+send(kVK_F18, .keyDown)
+send(kVK_ANSI_H, .keyDown)
+send(kVK_ANSI_D, .keyDown)
+send(kVK_F18, .keyUp)
+// #when
+let freshH = send(kVK_ANSI_H, .keyDown)
+let freshD = send(kVK_ANSI_D, .keyDown)
+// #then
+expect([freshH, freshD], [Stroke(kVK_ANSI_H), Stroke(kVK_ANSI_D)])
+
+// #given
+keys = Keyboard()
+send(kVK_F18, .keyDown)
+// #when
+settings.hyper = false
+let plainA = send(kVK_ANSI_A, .keyDown)
+// #then
+expect(plainA, Stroke(kVK_ANSI_A))
+
+func checkRestoration() throws {
+    // #given
+    let suite = "KeyletTests." + UUID().uuidString
+    let defaults = UserDefaults(suiteName: suite)!
+    defer { defaults.removePersistentDomain(forName: suite) }
+    let original: Devices.Map = [["HIDKeyboardModifierMappingSrc": 0x700000004,
+                                  "HIDKeyboardModifierMappingDst": 0x700000005]]
+    var current = original
+    let device = Devices.Device(id: 1, read: { current }, write: { current = $0; return true })
+    var available = true
+    let devices = Devices(defaults: defaults) { available ? [device] : nil }
+    try devices.update(Preferences(), layout: Preferences.english)
+    expect(current, original + [["HIDKeyboardModifierMappingSrc": 0x700000039,
+                                 "HIDKeyboardModifierMappingDst": 0x70000006d]])
+    // #when
+    available = false
+    do {
+        try devices.update(Preferences(), layout: Preferences.english)
+        fatalError("A failed keyboard scan must not look like a successful update")
+    } catch is Failure {}
+    let restarted = Devices(defaults: defaults) {
+        defer { available = true }
+        return available ? [device] : nil
+    }
+    try restarted.restore()
+    // #then
+    expect(current, original)
+}
+try checkRestoration()
 print("Keyboard scenarios passed")
