@@ -52,11 +52,13 @@ keybind = shift+enter=text:\x1b[13;2u
 keybind = ctrl+key_c=text:\x03
 
 # SSH HOST PICKER
-# cmd+shift+n opens the command palette; an "SSH <machine>" entry types the
-# ssh command into the focused tab. The entries are every machine role except
-# the one this file is rendered for. The shortcut does not open a tab first:
-# after new_tab the palette appears with a delay of about a second.
-keybind = super+shift+n=toggle_command_palette
+# cmd+shift+n runs ssh-pick (~/.aliases) in the focused tab: a numbered host
+# list, one digit opens the connection in a new tab. The leading space keeps
+# the command out of the shell history.
+keybind = super+shift+n=text:\x20ssh-pick\n
+# The same hosts in the command palette (cmd+shift+p), for connecting in the
+# focused tab. The entries are every machine role except the one this file is
+# rendered for.
 {{- $machineRole := includeTemplate "machine-role" . | trim }}
 {{- range $targetRole, $target := .machines.roles }}
 {{- if ne $targetRole $machineRole }}
