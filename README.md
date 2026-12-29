@@ -178,13 +178,15 @@ home/
 │   │   ├── Brewfile          # Cross-platform CLI tools
 │   │   └── Brewfile.macos    # macOS apps and casks
 │   ├── ghostty/
-│   ├── karabiner/
 │   └── yazi/
 ├── dot_zshenv.tmpl           # Exports API keys from the age-encrypted machine secrets
 ├── dot_aliases
 ├── dot_gitconfig.tmpl
 └── ...
 ```
+
+On macOS, Homebrew installs [Keylet](https://github.com/Seigiard/Keylet) for keyboard shortcuts.
+Existing Karabiner installations and local configurations stay on disk. Pause Karabiner before enabling Keylet.
 
 ## Usage
 

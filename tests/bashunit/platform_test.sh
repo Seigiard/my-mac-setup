@@ -12,12 +12,6 @@ load 'helpers/common'
 DARWIN_GUARD='{{ if ne .chezmoi.os "darwin" }}'
 LINUX_GUARD='{{ if ne .chezmoi.os "linux" }}'
 
-# The single darwin-block entry the repository provides no source for, in the
-# tree or in .chezmoiexternal.toml. chezmoi cannot manage it on any platform, so
-# its absence from managed output proves nothing; naming it here is what lets
-# test 002 assert the other entries exactly instead of per-entry.
-UNSOURCED_DARWIN_ENTRY='.config/karabiner.edn'
-
 # Entries of one platform block in home/.chezmoiignore: the lines between the
 # given template guard and its {{ end }}, minus comments, blanks, and the
 # '/**' content globs (the bare directory entry already names the target).
@@ -147,13 +141,10 @@ function test_platform_002_chezmoiignore_includes_macos_files_on_macos() {
   # #given this host's managed evaluation and the darwin-only ignore block
   capture_platform_sides "$DARWIN_GUARD"
 
-  # #then every darwin-only entry is managed here, and the only exception is
-  # the one entry no source provides. A broken guard drops real entries into
-  # this list; a renamed or deleted source shows up here too, instead of being
-  # skipped silently.
+  # #then every darwin-only entry has a managed target on macOS
   run unmanaged_block_entries "$PLATFORM_ENTRIES" "$PLATFORM_MANAGED"
   assert_success
-  assert_output "$UNSOURCED_DARWIN_ENTRY"
+  assert_output ''
 }
 
 function test_platform_003_chezmoiignore_filters_linux_files_on_macos() {
