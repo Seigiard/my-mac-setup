@@ -12,3 +12,4 @@ sys:Right Half		ctrl+shift+cmd+right
 sys:Maximize		ctrl+shift+cmd+up
 sys:Center Half		ctrl+shift+cmd+down
 view:clipboard		shift+cmd+v
+app:/Applications/Telegram.app	tg
