@@ -30,6 +30,10 @@ keyboard or restarting macOS also clears temporary HID mappings.
 
 ## Controls
 
+Type intervals in milliseconds and press Return or leave the field. Keylet rounds to the nearest
+25 ms. The Command tap timeout accepts 100–800 ms and the right Shift interval accepts 100–500 ms.
+An empty or invalid entry restores the previous value.
+
 | Gesture | Default result |
 | --- | --- |
 | Tap left or right Command within 300 ms | Seigiard English or Cyrillic |

@@ -1,6 +1,6 @@
 APP = build/Keylet.app
 BIN = $(APP)/Contents/MacOS/Keylet
-SOURCES = App.swift Devices.swift Keyboard.swift Monitor.swift main.swift
+SOURCES = App.swift Devices.swift Keyboard.swift Monitor.swift SettingsView.swift main.swift
 SWIFT = xcrun swiftc -target $(shell uname -m)-apple-macosx13.0 -warnings-as-errors
 
 .PHONY: all test install
