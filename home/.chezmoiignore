@@ -65,8 +65,6 @@ Library/**
 .config/karabiner
 .config/karabiner/**
 .config/karabiner.edn
-.config/tinycast
-.config/tinycast/**
 .config/herdr-app
 .config/herdr-app/**
 .chezmoiscripts/darwin
@@ -102,6 +100,12 @@ Library/LaunchAgents/com.andrew.lid-wake.plist
 .chezmoiscripts/linux/**
 {{ end }}
 
+{{ if or (ne .chezmoi.os "darwin") (not (stat "/Applications/Tinycast.app")) }}
+.config/tinycast
+.config/tinycast/**
+.chezmoiscripts/darwin/tinycast-backup.sh
+.chezmoiscripts/darwin/tinycast.sh
+{{ else }}
 # The Tinycast prompt owns existing settings. A second write would undo Skip.
 {{ if and (has .chezmoi.command (list "apply" "update")) (stat (joinPath .chezmoi.destDir ".config/tinycast/settings.json")) }}
 .config/tinycast/settings.json
@@ -110,4 +114,5 @@ Library/LaunchAgents/com.andrew.lid-wake.plist
 # Keep the prompt out of diffs and unattended runs.
 {{ if or (not (has .chezmoi.command (list "apply" "update"))) .chezmoi.flags.noTTY .chezmoi.flags.force .chezmoi.flags.dryRun }}
 .chezmoiscripts/darwin/tinycast-backup.sh
+{{ end }}
 {{ end }}
