@@ -10,7 +10,7 @@ import { resolve } from "node:path";
 
 import type { Decision, SetupState } from "./types.ts";
 
-const MARKER_NAME = "herdr-worktree-setup";
+const MARKER_NAME = "worktree-setup";
 
 export type SetupObservation = {
   state: SetupState;

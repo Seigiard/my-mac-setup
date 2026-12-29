@@ -6,7 +6,7 @@ import { ALLOW, block } from "../types.ts";
 
 const NAME = "worktree-setup-guard";
 
-const RECOVERY_COMMAND = "mise exec -- make setup";
+const RECOVERY_COMMAND = "~/.local/bin/worktree-setup .";
 
 const FIVE_MINUTES_MS = 5 * 60 * 1000;
 

@@ -1,15 +1,11 @@
 # Worktrees and their setup
 
-T3 Code and Claude Code create Git worktrees; the Herdr app that used to own
-them is gone from this repository (ADR-0029). Every new worktree is prepared by
-one setup package, which keeps its Herdr name.
+T3 Code and Claude Code run `~/.local/bin/worktree-setup` after creating a checkout.
+This command links to the [CLI](https://github.com/Seigiard/worktree-setup)
+that chezmoi installs in `~/.local/lib/worktree-setup`.
 
-The standalone [`seigi.worktree-setup`](https://github.com/Seigiard/herdr-worktree-setup)
-package is pinned as a chezmoi external at
-`~/.local/lib/herdr-worktree-setup`. It prepares a newly created checkout. The T3 Code
-`worktree-setup` project script and the Claude Code `WorktreeCreate` hook both
-run it by fixed path. Its sole policy file is
-`~/.config/herdr-worktree-setup/config.toml`. Tables are keyed by the canonical
+Edit the shared policy in `home/private_dot_config/worktree-setup/config.toml`.
+Chezmoi installs it as `~/.config/worktree-setup/config.toml`. Tables are keyed by the canonical
 `origin` remote, matching the former Worktrunk project keys. A repository with
 no table receives no setup or fresh-base mutation.
 
@@ -30,7 +26,7 @@ project provides one. No fresh-base policy was added.
 | `github.com/Seigiard/Bento` | `bun install --frozen-lockfile` from the Bun CI workflow and `bun.lock`. |
 | `github.com/Seigiard/dnd-generator` | Copy the existing ignored `.env.local`, then run `bun install --frozen-lockfile`. The copy preserves the local `NEXT_PUBLIC_CONVEX_URL`; its value is not read or recorded. |
 | `github.com/Seigiard/epg-scrapper` | `npm ci`, documented in the README and CI, with `package-lock.json`. |
-| `github.com/Seigiard/herdr-worktree-setup` | `npm ci`, required by the development README and CI, with `package-lock.json`. |
+| `github.com/Seigiard/worktree-setup` | `npm ci`, required by the development README and CI, with `package-lock.json`. |
 | `github.com/Seigiard/jk-nav` | `npm ci`, documented in the README and CI, with `package-lock.json`. |
 | `github.com/Seigiard/opds-generator` | Initialize `ui/vendor/foliate-js` with Git, then run selected policy `bun install --frozen-lockfile` with `bun.lock`. CI runs plain `bun install` at `.github/workflows/docker.yml:34-35`; the frozen flag matches the production Dockerfile stage. |
 | `github.com/Seigiard/opds-viewer` | `bun install --frozen-lockfile` from the repository instructions and CI, with `bun.lock`. |
@@ -84,8 +80,8 @@ and build with the repository-pinned toolchain.
 
 ## Setup-status gate
 
-When a configured setup is active, `seigi.worktree-setup` writes
-`herdr-worktree-setup` in the checkout's Git administrative directory. The
+When a configured setup is active, `worktree-setup` writes
+`worktree-setup` in the checkout's Git administrative directory. The
 marker is one line:
 
 ```text
@@ -99,18 +95,18 @@ five minutes old. After five minutes, the command runs; on Claude Code it also
 carries a context note that setup looks stuck. A successful `done 0` marker
 allows commands.
 
-A failed setup blocks the first gated command and tells the agent to retry with
-`mise exec -- make setup`. The adapter records that denial for the exact marker
+A failed setup blocks the first gated command. From the worktree root, retry with
+`~/.local/bin/worktree-setup .`. The adapter records that denial for the exact marker
 line, so the same failure is not repeated. A new marker line is denied again.
 A `running` marker whose PID is no longer alive is treated as an interrupted
 failure. Missing, malformed, unreadable, or non-Git marker state fails open.
 
-`Seigiard/my-mac-setup` refreshes the base and runs `npm ci` to install the
+`Seigiard/my-mac-setup` runs `npm ci` to install the
 checkout's YAML and frontmatter check tools. Git hooks are shared between linked
 worktrees, but their commands resolve dependencies from the current checkout.
 A worktree that skipped setup needs `npm ci` before committing or pushing.
 
-Fresh-base runs before copies and setup. It leaves the checkout unchanged when
+Fresh-base requires an explicit matching branch argument. Neither T3 nor Claude passes one. It leaves the checkout unchanged when
 the branch tracks an upstream, a same-name remote branch exists, its HEAD is not
 contained by another local branch, the remote cannot be fetched, or files
 appear before reset. Only an untouched new branch is reset to fetched
@@ -127,17 +123,11 @@ its tip unchanged. An already registered path is returned as is; a stale
 registration whose directory is gone is removed first, and other worktree
 registrations stay untouched.
 
-After Git creates the checkout, the hook invokes `setup.ts` from
-`CLAUDE_WORKTREE_SETUP_PLUGIN_DIR`, exported in `~/.zshenv` and defaulting to
-`~/.local/lib/herdr-worktree-setup`. It no longer queries a Herdr registry.
-The hook passes the checkout path and an empty branch field. The empty field
-tells the plugin to skip fresh-base, so the new branch keeps the parent
-checkout's unpushed commits and stays as generated. Setup is best
-effort: the hook still
-returns the created path when a setup
-prerequisite is missing (`setup.ts` or `bun`) or when setup fails, and prints
-the reason on stderr. Untracked files
-reach the checkout only through the plugin's `copy` list in `config.toml`: the
+After Git creates the checkout, the hook runs `worktree-setup` with the checkout
+path alone. Omitting the branch skips fresh-base and preserves the parent
+checkout's unpushed commits. Setup is best effort. The hook returns the
+created path even when setup fails and prints the reason on stderr. Untracked files
+reach the checkout only through the CLI's `copy` list in `config.toml`: the
 hook replaces Claude Code's default creation, including its `.worktreeinclude`
 handling.
 
@@ -190,15 +180,16 @@ T3 Code starts every new thread in its own worktree under
 - `defaultProjectScripts`: the `worktree-setup` script comes first. T3 Code
   runs the first default script that has `runOnWorktreeCreate` in each new
   worktree. The script runs
-  `herdr-worktree-setup-run "$T3CODE_WORKTREE_PATH"` in a thread terminal, so
+  `worktree-setup "$T3CODE_WORKTREE_PATH"` in a thread terminal, so
   `config.toml` controls setup for T3 Code threads too.
 
 The modifier gives no branch, so the setup package skips fresh-base. T3 Code
 does that step itself: the `newWorktreesStartFromOrigin` preference starts
-each worktree from the remote default branch. The script is `async`: the agent
-starts at once, and the Claude Code, OpenCode, and Pi hooks hold build and test
-commands until the setup marker says `done`. Codex has no such hook, so a Codex
-thread can run a command before setup ends.
+each worktree from the remote default branch. With `async: false`, T3 waits for setup before
+starting the first turn. A nonzero exit stops that launch. Sending another
+message can start the agent without retrying setup. Fix the cause and run
+`~/.local/bin/worktree-setup "$PWD"` in the worktree root before continuing.
+The status marker remains available to other clients and their build hooks.
 
 With `projectSettingsFolded` on, T3 Code applies `defaultProjectScripts` to
 every project. A project-level script list set in the T3 Code project settings
@@ -246,9 +237,9 @@ defaults on first run, so the modifier leaves a missing file missing.
 
 ## Ownership and deployment
 
-- Chezmoi pins the reviewed `seigi.worktree-setup` package as an external at
-  `~/.local/lib/herdr-worktree-setup`; the repository-keyed policy file remains
-  here at `~/.config/herdr-worktree-setup/config.toml`.
+- Chezmoi pins the reviewed `worktree-setup` package as an external at
+  `~/.local/lib/worktree-setup`; the repository-keyed policy file remains
+  here at `~/.config/worktree-setup/config.toml`.
 - The package is independent of the retired Herdr TUI components. Applying the
   dotfiles installs the external and leaves the policy available to both
   supported callers.

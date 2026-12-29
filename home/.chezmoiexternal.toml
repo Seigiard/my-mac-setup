@@ -40,12 +40,12 @@
     stripComponents = 1
 
 # Worktree setup package pinned to a reviewed commit; update this ref by hand.
-[".local/lib/herdr-worktree-setup"]
+[".local/lib/worktree-setup"]
     type = "archive"
-    url = "https://github.com/Seigiard/herdr-worktree-setup/archive/2bf06fd6ea4451c068d389fba2a09d0c34505217.tar.gz"
+    url = "https://github.com/Seigiard/worktree-setup/archive/d52b4866b53fd3669f5d51a330fad357b42c20fb.tar.gz"
     exact = true
     stripComponents = 1
-    include = ["*/setup.ts", "*/vendor/**", "*/LICENSE", "*/README.md", "*/herdr-plugin.toml"]
+    include = ["*/setup.ts", "*/vendor/**", "*/LICENSE", "*/README.md"]
 
 # nono for the agents VM, the one Linux machine that runs agents (ADR-0027).
 # The laptops get it from Homebrew, so this entry renders only for that role.

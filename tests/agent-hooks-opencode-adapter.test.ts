@@ -174,7 +174,7 @@ describe("OpenCode V2 execute.before translation", () => {
     temporaryPaths.push(worktree.repository);
     await Bun.write(worktree.marker, `done 7 ${Date.now()}\n`);
     const host = await loadV2Plugin(CORE_DIR);
-    const reason = "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.";
+    const reason = "worktree-setup-guard: setup failed with 7; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
 
     // #when the host receives a harmless event, then two build events from that worktree
     const harmless = await callBeforeV2(host, { tool: "shell", input: { command: "git status", workdir: worktree.directory } });
@@ -291,7 +291,7 @@ describe("OpenCode V2 execute.before translation", () => {
 
     // #then the interrupted setup gives the documented recovery denial
     expect(result).toBe(
-      "worktree-setup-guard: worktree setup was interrupted; run `mise exec -- make setup`. If that also fails, report and stop.",
+      "worktree-setup-guard: worktree setup was interrupted; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.",
     );
   });
 
@@ -301,8 +301,13 @@ describe("OpenCode V2 execute.before translation", () => {
     temporaryPaths.push(worktree.repository);
     await Bun.write(worktree.marker, "done 7 1700000000000\n");
     const host = await loadV2Plugin(CORE_DIR);
-    const firstReason = "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.";
-    const secondReason = "worktree-setup-guard: setup failed with 8; run `mise exec -- make setup`. If that also fails, report and stop.";
+
+    const firstReason =
+      "worktree-setup-guard: setup failed with 7; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
+
+    const secondReason =
+      "worktree-setup-guard: setup failed with 8; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
+
     const event = { tool: "shell", input: { command: "npm test", workdir: worktree.directory } };
 
     // #when one call acknowledges the first line and the marker writer records a new failure

@@ -466,7 +466,7 @@ const R9_ALTERNATIVES = {
   "fixture-content-guard": "Assert the capability that remains",
   "zsh-reserved-name-guard": "zsh-ok:",
   "protected-paths-guard": "give the user the exact command",
-  "worktree-setup-guard": "mise exec -- make setup",
+  "worktree-setup-guard": "~/.local/bin/worktree-setup .",
 };
 
 describe("reason contract (R9)", () => {
@@ -1557,7 +1557,7 @@ describe("Codex Bash policy routing", () => {
     expect(decisions).toEqual([
       {
         verdict: "block",
-        reason: "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.",
+        reason: "worktree-setup-guard: setup failed with 7; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.",
       },
       { verdict: "allow" },
     ]);
@@ -1599,7 +1599,7 @@ const RUNNING_SETUP: SetupState = { status: "running", alive: true, elapsedMs: 4
 const FAILED_SETUP: SetupState = { status: "done", exit: 7, alreadyDenied: false };
 
 const FAILED_SETUP_REASON =
-  "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.";
+  "worktree-setup-guard: setup failed with 7; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
 
 function dispatchWithSetup(command: string, setup: SetupState) {
   return core.dispatch("claude", { tool_name: "Bash", tool_input: { command } }, { env: {}, setup });
@@ -1691,7 +1691,8 @@ describe("worktree setup gate", () => {
       { verdict: "block", reason: "worktree-setup-guard: worktree setup is running for 42 s; wait and retry." },
       {
         verdict: "block",
-        reason: "worktree-setup-guard: worktree setup was interrupted; run `mise exec -- make setup`. If that also fails, report and stop.",
+        reason:
+          "worktree-setup-guard: worktree setup was interrupted; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.",
       },
       { verdict: "context", text: "worktree-setup-stuck-hint: worktree setup looks stuck after 300 s; the command will run." },
       { verdict: "allow" },
@@ -1816,7 +1817,8 @@ describe("worktree setup gate", () => {
       { verdict: "allow" },
       {
         verdict: "block",
-        reason: "worktree-setup-guard: worktree setup was interrupted; run `mise exec -- make setup`. If that also fails, report and stop.",
+        reason:
+          "worktree-setup-guard: worktree setup was interrupted; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.",
       },
     ]);
   });
