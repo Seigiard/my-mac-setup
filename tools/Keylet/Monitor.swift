@@ -6,7 +6,7 @@ final class Monitor {
     private var keyboard = Keyboard()
     private let devices = Devices()
     var preferences = Preferences()
-    var layouts = Layout.available()
+    var layouts: [Layout] = []
     var failed: (String) -> Void = { _ in }
 
     func start() throws {

@@ -1,17 +1,17 @@
-import SwiftUI
+import AppKit
 import Carbon
 import ServiceManagement
 
-final class App: NSObject, NSApplicationDelegate, ObservableObject {
+final class App: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let monitor = Monitor()
     private var item: NSStatusItem?
     private var window: NSWindow?
     private var timer: Timer?
-    @Published var active = false
-    @Published var message = ""
-    @Published var layouts = Layout.available()
-    @Published var login = SMAppService.mainApp.status
-    @Published var prefs = UserDefaults.standard.data(forKey: "settings")
+    var active = false
+    var message = ""
+    var layouts: [Layout] { monitor.layouts }
+    lazy var login = SMAppService.mainApp.status
+    var prefs = UserDefaults.standard.data(forKey: "settings")
         .flatMap { try? JSONDecoder().decode(Preferences.self, from: $0) } ?? Preferences() {
         didSet {
             UserDefaults.standard.set(try? JSONEncoder().encode(prefs), forKey: "settings")
@@ -31,13 +31,17 @@ final class App: NSObject, NSApplicationDelegate, ObservableObject {
             name: NSWorkspace.didWakeNotification, object: nil)
         if UserDefaults.standard.bool(forKey: "enabled") { toggle() }
         updateMenu()
-        if !active { settings() }
+        if !active && !UserDefaults.standard.bool(forKey: "hasShownSettings") { settings() }
     }
 
     @objc func sourcesChanged() {
-        layouts = Layout.available()
-        monitor.layouts = layouts
+        if active || window != nil { loadLayouts() }
         refresh()
+    }
+
+    func loadLayouts() {
+        monitor.layouts = Layout.available()
+        controls?.updateLayouts()
     }
 
     func refresh() {
@@ -50,6 +54,7 @@ final class App: NSObject, NSApplicationDelegate, ObservableObject {
         if active { pause(""); return }
         message = ""
         do {
+            loadLayouts()
             try monitor.start()
             active = true
             UserDefaults.standard.set(true, forKey: "enabled")
@@ -88,6 +93,7 @@ final class App: NSObject, NSApplicationDelegate, ObservableObject {
             menu.addItem(withTitle: title, action: action, keyEquivalent: key).target = self
         }
         item?.menu = menu
+        controls?.update()
     }
 
     @objc func quit() { NSApp.terminate(nil) }
@@ -99,20 +105,33 @@ final class App: NSObject, NSApplicationDelegate, ObservableObject {
             message = ""
         } catch { message = error.localizedDescription }
         login = SMAppService.mainApp.status
+        controls?.update()
+    }
+
+    private var controls: SettingsView? { window?.contentView as? SettingsView }
+
+    func windowWillClose(_ notification: Notification) {
+        window = nil
     }
 
     @objc func settings() {
         if window == nil {
-            let panel = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(app: self)))
+            loadLayouts()
+            let view = SettingsView(app: self)
+            let panel = NSWindow(contentRect: view.bounds, styleMask: [.titled, .closable, .miniaturizable],
+                                 backing: .buffered, defer: false)
             panel.title = "Keylet"
-            panel.styleMask = [.titled, .closable, .miniaturizable]
+            panel.delegate = self
+            panel.contentView = view
             panel.isReleasedWhenClosed = false
             panel.center()
             window = panel
         }
         login = SMAppService.mainApp.status
+        controls?.update()
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
+        UserDefaults.standard.set(true, forKey: "hasShownSettings")
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -121,75 +140,181 @@ final class App: NSObject, NSApplicationDelegate, ObservableObject {
     }
 }
 
-struct SettingsView: View {
-    @ObservedObject var app: App
+final class SettingsView: NSView {
+    private unowned let app: App
+    private let state = NSTextField(labelWithString: "")
+    private let notice = NSTextField(wrappingLabelWithString: "")
+    private let action = NSButton()
+    private let permissions = NSStackView()
+    private let approval = NSButton()
+    private let login = NSButton(checkboxWithTitle: "Open at login", target: nil, action: nil)
+    private let sources: [WritableKeyPath<Preferences, String>] = [\.left, \.right, \.space]
+    private let switches: [WritableKeyPath<Preferences, Bool>] = [\.swap, \.hyper, \.navigation, \.capsToggle]
+    private let delays: [WritableKeyPath<Preferences, Int>] = [\.tap, \.doubleTap]
+    private var pickers = [NSPopUpButton]()
+    private var checks = [NSButton]()
+    private var timers = [(NSStepper, NSTextField)]()
 
-    func picker(_ label: String, _ id: Binding<String>) -> some View {
-        Picker(label, selection: id) {
-            Text("Keep current").tag("")
-            ForEach(app.layouts) { Text($0.name).tag($0.id) }
-            if !id.wrappedValue.isEmpty && !app.layouts.contains(where: { $0.id == id.wrappedValue }) {
-                Text("Unavailable").tag(id.wrappedValue)
+    required init?(coder: NSCoder) { nil }
+
+    init(app: App) {
+        self.app = app
+        super.init(frame: NSRect(x: 0, y: 0, width: 470, height: 554))
+        let stack = NSStackView()
+        stack.orientation = .vertical
+        stack.alignment = .leading
+        stack.spacing = 9
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 22),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -22),
+            stack.topAnchor.constraint(equalTo: topAnchor, constant: 18)
+        ])
+        func row(_ views: NSView...) {
+            let line = NSStackView(views: views)
+            line.alignment = .centerY
+            stack.addArrangedSubview(line)
+            line.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+        }
+        func section(_ title: String) {
+            let rule = NSBox()
+            rule.boxType = .separator
+            stack.addArrangedSubview(rule)
+            rule.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
+            let label = NSTextField(labelWithString: title)
+            label.font = .boldSystemFont(ofSize: 13)
+            stack.addArrangedSubview(label)
+        }
+        func checkbox(_ title: String) {
+            let button = NSButton(checkboxWithTitle: title, target: self, action: #selector(changeSwitch))
+            button.tag = checks.count
+            checks.append(button)
+            stack.addArrangedSubview(button)
+        }
+        func delay(_ title: String, maximum: Int) {
+            let step = NSStepper()
+            step.setAccessibilityLabel(title)
+            step.minValue = 100
+            step.maxValue = Double(maximum)
+            step.increment = 25
+            step.tag = timers.count
+            step.target = self
+            step.action = #selector(changeDelay)
+            let value = NSTextField(labelWithString: "")
+            timers.append((step, value))
+            row(NSTextField(labelWithString: title), NSView(), value, step)
+        }
+        state.font = .boldSystemFont(ofSize: 16)
+        action.bezelStyle = .rounded
+        action.target = app
+        action.action = #selector(App.toggle)
+        row(state, NSView(), action)
+        notice.widthAnchor.constraint(equalToConstant: 426).isActive = true
+        stack.addArrangedSubview(notice)
+        permissions.addArrangedSubview(NSButton(title: "Accessibility…", target: self, action: #selector(accessibility)))
+        permissions.addArrangedSubview(NSButton(title: "Input Monitoring…", target: self, action: #selector(input)))
+        stack.addArrangedSubview(permissions)
+        section("Keyboard layouts")
+        for title in ["Left ⌘ tap", "Right ⌘ tap", "⌘ Space"] {
+            let picker = NSPopUpButton()
+            picker.tag = pickers.count
+            picker.target = self
+            picker.action = #selector(changeLayout)
+            picker.setAccessibilityLabel(title)
+            picker.widthAnchor.constraint(equalToConstant: 290).isActive = true
+            pickers.append(picker)
+            row(NSTextField(labelWithString: title), NSView(), picker)
+        }
+        delay("Tap timeout", maximum: 800)
+        checkbox("Swap § and ` for Seigiard Cyrillic")
+        section("Caps Lock")
+        checkbox("Hold for Hyper (⌃⇧⌘)")
+        checkbox("Navigate with H J K L")
+        let hint = NSTextField(labelWithString: "H J K L  →  ← ↓ ↑ →     D  →  Shift     F  →  Option\nU O  →  ⌘↑ ⌘↓     Semicolon  →  ⌘→")
+        hint.textColor = .secondaryLabelColor
+        hint.font = .systemFont(ofSize: 12)
+        stack.addArrangedSubview(hint)
+        checkbox("Double-tap right Shift for Caps Lock")
+        delay("Double tap", maximum: 500)
+        section("General")
+        login.target = self
+        login.action = #selector(changeLogin)
+        approval.title = "Review Login Items…"
+        approval.bezelStyle = .rounded
+        approval.target = self
+        approval.action = #selector(reviewLogin)
+        row(login, approval, NSView(), NSButton(title: "Quit Keylet", target: app, action: #selector(App.quit)))
+        updateLayouts()
+        update()
+    }
+
+    func updateLayouts() {
+        for picker in pickers {
+            let id = app.prefs[keyPath: sources[picker.tag]]
+            picker.removeAllItems()
+            picker.addItem(withTitle: "Keep current")
+            for layout in app.layouts {
+                let item = NSMenuItem(title: layout.name, action: nil, keyEquivalent: "")
+                item.representedObject = layout.id
+                picker.menu?.addItem(item)
+            }
+            if id.isEmpty { picker.selectItem(at: 0) }
+            else if let item = picker.itemArray.first(where: { $0.representedObject as? String == id }) {
+                picker.select(item)
+            } else {
+                picker.addItem(withTitle: "Unavailable")
+                picker.select(picker.lastItem)
             }
         }
     }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Image(systemName: "keyboard").font(.title)
-                Text(app.active ? "Keylet is active" : "Keylet is paused").font(.headline)
-                Spacer()
-                Button(app.active ? "Pause" : "Enable", action: app.toggle)
-                    .buttonStyle(.borderedProminent)
-            }.padding()
-            Divider()
-            Form {
-                if !app.message.isEmpty { Text(app.message).foregroundStyle(.red) }
-                if !app.active {
-                    Section {
-                        Text("Pause Karabiner before enabling Keylet. Allow Keylet in Accessibility and Input Monitoring.")
-                        HStack {
-                            Button("Accessibility…") {
-                                _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
-                                openPrivacy("Accessibility")
-                            }
-                            Button("Input Monitoring…") {
-                                _ = CGRequestListenEventAccess()
-                                openPrivacy("ListenEvent")
-                            }
-                        }
-                    }
-                }
-                Section("Keyboard layouts") {
-                    picker("Left ⌘ tap", $app.prefs.left)
-                    picker("Right ⌘ tap", $app.prefs.right)
-                    picker("⌘ Space", $app.prefs.space)
-                    Stepper("Tap timeout  ·  \(app.prefs.tap) ms", value: $app.prefs.tap, in: 100...800, step: 25)
-                    Toggle("Swap § and ` for Seigiard Cyrillic", isOn: $app.prefs.swap)
-                }
-                Section("Caps Lock") {
-                    Toggle("Hold for Hyper (⌃⇧⌘)", isOn: $app.prefs.hyper)
-                    Toggle("Navigate with H J K L", isOn: $app.prefs.navigation).disabled(!app.prefs.hyper)
-                    Text("H J K L  →  ← ↓ ↑ →     D  →  Shift     F  →  Option\nU O  →  ⌘↑ ⌘↓     Semicolon  →  ⌘→")
-                        .foregroundStyle(.secondary).font(.callout)
-                    Toggle("Double-tap right Shift for Caps Lock", isOn: $app.prefs.capsToggle)
-                    Stepper("Double tap  ·  \(app.prefs.doubleTap) ms", value: $app.prefs.doubleTap,
-                            in: 100...500, step: 25).disabled(!app.prefs.capsToggle)
-                }
-                Section("General") {
-                    Toggle("Open at login", isOn: Binding(get: { app.login == .enabled || app.login == .requiresApproval },
-                                                         set: app.setLogin))
-                    if app.login == .requiresApproval {
-                        Button("Review Login Items…") { SMAppService.openSystemSettingsLoginItems() }
-                    }
-                    Button("Quit Keylet", action: app.quit)
-                }
-            }.formStyle(.grouped)
-        }.frame(width: 500, height: 660)
+    func update() {
+        state.stringValue = app.active ? "Keylet is active" : "Keylet is paused"
+        action.title = app.active ? "Pause" : "Enable"
+        notice.stringValue = app.message.isEmpty
+            ? "Pause Karabiner before enabling Keylet. Allow Keylet in Accessibility and Input Monitoring."
+            : app.message
+        notice.textColor = app.message.isEmpty ? .secondaryLabelColor : .systemRed
+        notice.isHidden = app.active && app.message.isEmpty
+        permissions.isHidden = app.active
+        for button in checks { button.state = app.prefs[keyPath: switches[button.tag]] ? .on : .off }
+        checks[2].isEnabled = app.prefs.hyper
+        for (step, value) in timers {
+            step.integerValue = app.prefs[keyPath: delays[step.tag]]
+            value.stringValue = "\(step.integerValue) ms"
+            step.setAccessibilityValueDescription(value.stringValue)
+            step.isEnabled = step.tag == 0 || app.prefs.capsToggle
+        }
+        login.state = app.login == .enabled || app.login == .requiresApproval ? .on : .off
+        approval.isHidden = app.login != .requiresApproval
     }
 
-    func openPrivacy(_ pane: String) {
+    @objc private func changeLayout(_ sender: NSPopUpButton) {
+        app.prefs[keyPath: sources[sender.tag]] = sender.selectedItem?.representedObject as? String ?? ""
+    }
+
+    @objc private func changeSwitch(_ sender: NSButton) {
+        app.prefs[keyPath: switches[sender.tag]] = sender.state == .on
+        update()
+    }
+
+    @objc private func changeDelay(_ sender: NSStepper) {
+        app.prefs[keyPath: delays[sender.tag]] = sender.integerValue
+        update()
+    }
+
+    @objc private func changeLogin() { app.setLogin(login.state == .on) }
+    @objc private func reviewLogin() { SMAppService.openSystemSettingsLoginItems() }
+    @objc private func accessibility() {
+        _ = AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary)
+        openPrivacy("Accessibility")
+    }
+    @objc private func input() {
+        _ = CGRequestListenEventAccess()
+        openPrivacy("ListenEvent")
+    }
+    private func openPrivacy(_ pane: String) {
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_\(pane)") {
             NSWorkspace.shared.open(url)
         }
