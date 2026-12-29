@@ -44,9 +44,7 @@ brew "infisical/get-cli/infisical", trusted: true
 brew "ghostscript"  # gs
 brew "librsvg"      # rsvg-convert
 
-{{ if stat (joinPath .chezmoi.destDir ".config/bloodcast-homebrew") -}}
 cask "chloevpin/tap/bloodcast", trusted: true
-{{ end -}}
 
 # AI coding agents (macOS-only casks; cross-platform ones live in Brewfile)
 cask "claude-code"
