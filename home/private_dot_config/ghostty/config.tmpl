@@ -11,7 +11,9 @@ theme = Flexoki Light
 cursor-style = block
 
 shell-integration = zsh
-shell-integration-features = no-cursor,sudo,title
+# ssh-terminfo installs the xterm-ghostty terminfo entry on a host at the
+# first connection; without it the remote shell does not know this terminal.
+shell-integration-features = no-cursor,sudo,title,ssh-env,ssh-terminfo
 
 unfocused-split-opacity = 0.7
 
@@ -25,7 +27,7 @@ macos-option-as-alt = right
 
 quit-after-last-window-closed=true
 window-save-state = always
-macos-titlebar-style = hidden
+macos-titlebar-style = tabs
 window-colorspace = "display-p3"
 window-new-tab-position = "end"
 window-padding-balance = true
@@ -48,3 +50,16 @@ term = xterm-ghostty
 # KEYBINDINGS
 keybind = shift+enter=text:\x1b[13;2u
 keybind = ctrl+key_c=text:\x03
+
+# SSH HOST PICKER
+# cmd+shift+n opens a new tab and the command palette on top of it; an
+# "SSH <machine>" entry then types the ssh command into that tab. The entries
+# are every machine role except the one this file is rendered for.
+keybind = super+shift+n=new_tab
+keybind = chain=toggle_command_palette
+{{- $machineRole := includeTemplate "machine-role" . | trim }}
+{{- range $targetRole, $target := .machines.roles }}
+{{- if ne $targetRole $machineRole }}
+command-palette-entry = title:SSH {{ $targetRole }},description:Connect to {{ $targetRole }} over SSH,action:text:ssh {{ index $target.aliases 0 }}\n
+{{- end }}
+{{- end }}
