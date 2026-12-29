@@ -127,7 +127,7 @@ function test_scripts_9_lint_input_set_excludes_agent_worktrees() {
   assert_failure
   # Control: the same sweep still reaches ordinary repository source, so the
   # exclusion above cannot be satisfied by linting nothing at all.
-  assert_file_contains "$invocations" 'home/dot_local/bin/executable_herdr-worktree-setup-run'
+  assert_file_contains "$invocations" 'home/dot_local/bin/executable_morning-cleanup.sh'
 }
 
 # ===========================================
@@ -214,193 +214,6 @@ function test_scripts_008_darwin_scripts_excluded_from_managed_list_on_lin() {
   assert_success
   assert_output --partial ".gitconfig"
   refute_output --partial "run_once_after_macos-tunes"
-}
-
-install_worktree_setup_fake_bun() {
-  local bin="$1"
-  cat > "$bin/bun" <<'SH'
-#!/usr/bin/env bash
-printf 'cwd=%s\nargv=%s\nevent=%s\nconfig=%s\n' \
-  "$PWD" "$*" "$HERDR_PLUGIN_EVENT_JSON" "$HERDR_PLUGIN_CONFIG_DIR" \
-  > "$WORKTREE_SETUP_BUN_RECORD"
-exit "${WORKTREE_SETUP_BUN_STATUS:-0}"
-SH
-  chmod +x "$bin/bun"
-}
-
-function test_scripts_08525_worktree_setup_runner_passes_escaped_event_to_plugin() {
-  _bats_test_init 8525 'worktree setup runner passes the escaped event to the configured plugin'
-  # #given
-  local runner="$SOURCE_ROOT/dot_local/bin/executable_herdr-worktree-setup-run"
-  local bin="$BATS_TEST_TMPDIR/worktree-setup-bin"
-  local plugin_dir="$BATS_TEST_TMPDIR/plugin dir"
-  local config_dir="$BATS_TEST_TMPDIR/policy dir"
-  local record="$BATS_TEST_TMPDIR/bun.record"
-  local worktree="$BATS_TEST_TMPDIR/worktree \"quoted\""
-  local branch='feature/bright-otter'
-  mkdir -p "$bin" "$plugin_dir" "$config_dir" "$worktree"
-  local worktree_cwd
-  worktree_cwd="$(cd -- "$worktree" && pwd)"
-  : > "$plugin_dir/setup.ts"
-  install_worktree_setup_fake_bun "$bin"
-
-  # #when
-  run --separate-stderr bash -c 'cd -- "$1" && shift && exec "$@"' _ "$worktree" env \
-    CLAUDE_WORKTREE_SETUP_PLUGIN_DIR="$plugin_dir" \
-    CLAUDE_WORKTREE_SETUP_CONFIG_DIR="$config_dir" \
-    WORKTREE_SETUP_BUN_RECORD="$record" \
-    PATH="$bin:$PATH" \
-    "$runner" "$worktree" "$branch"
-  assert_success
-  assert_stderr ''
-
-  # #then
-  # The Spaces sidebar reads the setup terminal's cwd for the branch row.
-  run cat "$record"
-  assert_success
-  assert_output "cwd=$worktree_cwd
-argv=--config=/dev/null --no-env-file $plugin_dir/setup.ts
-event={\"data\":{\"worktree\":{\"path\":\"$BATS_TEST_TMPDIR/worktree \\\"quoted\\\"\",\"branch\":\"feature/bright-otter\"}}}
-config=$config_dir"
-}
-
-function test_scripts_08526_worktree_setup_runner_uses_default_paths_with_empty_branch() {
-  _bats_test_init 8526 'worktree setup runner uses default paths and an empty optional branch'
-  # #given
-  local runner="$SOURCE_ROOT/dot_local/bin/executable_herdr-worktree-setup-run"
-  local home="$BATS_TEST_TMPDIR/worktree-setup-home"
-  local bin="$BATS_TEST_TMPDIR/default-worktree-setup-bin"
-  local plugin_dir="$home/.local/lib/herdr-worktree-setup"
-  local config_dir="$home/.config/herdr-worktree-setup"
-  local record="$BATS_TEST_TMPDIR/default-bun.record"
-  local worktree="$BATS_TEST_TMPDIR/default-worktree"
-  mkdir -p "$bin" "$plugin_dir" "$config_dir" "$worktree"
-  local worktree_cwd
-  worktree_cwd="$(cd -- "$worktree" && pwd)"
-  : > "$plugin_dir/setup.ts"
-  install_worktree_setup_fake_bun "$bin"
-
-  # #when
-  run --separate-stderr bash -c 'cd -- "$1" && shift && exec "$@"' _ "$worktree" \
-    env -u CLAUDE_WORKTREE_SETUP_PLUGIN_DIR -u CLAUDE_WORKTREE_SETUP_CONFIG_DIR \
-    HOME="$home" \
-    WORKTREE_SETUP_BUN_RECORD="$record" \
-    PATH="$bin:$PATH" \
-    "$runner" "$worktree"
-  assert_success
-  assert_stderr ''
-
-  # #then
-  run cat "$record"
-  assert_success
-  assert_output "cwd=$worktree_cwd
-argv=--config=/dev/null --no-env-file $plugin_dir/setup.ts
-event={\"data\":{\"worktree\":{\"path\":\"$worktree\",\"branch\":\"\"}}}
-config=$config_dir"
-}
-
-function test_scripts_08527_worktree_setup_runner_returns_bun_status() {
-  _bats_test_init 8527 'worktree setup runner returns the plugin process status'
-  # #given
-  local runner="$SOURCE_ROOT/dot_local/bin/executable_herdr-worktree-setup-run"
-  local bin="$BATS_TEST_TMPDIR/status-worktree-setup-bin"
-  local plugin_dir="$BATS_TEST_TMPDIR/status-plugin"
-  local record="$BATS_TEST_TMPDIR/status-bun.record"
-  mkdir -p "$bin" "$plugin_dir"
-  : > "$plugin_dir/setup.ts"
-  install_worktree_setup_fake_bun "$bin"
-
-  # #when
-  run env \
-    CLAUDE_WORKTREE_SETUP_PLUGIN_DIR="$plugin_dir" \
-    WORKTREE_SETUP_BUN_RECORD="$record" \
-    WORKTREE_SETUP_BUN_STATUS=23 \
-    PATH="$bin:$PATH" \
-    "$runner" "$BATS_TEST_TMPDIR/status-worktree" status-branch
-
-  # #then
-  assert_failure 23
-}
-
-function test_scripts_08528_worktree_setup_runner_rejects_a_missing_path() {
-  _bats_test_init 8528 'worktree setup runner rejects a missing worktree path before setup'
-  # #given
-  local runner="$SOURCE_ROOT/dot_local/bin/executable_herdr-worktree-setup-run"
-  local bin="$BATS_TEST_TMPDIR/missing-path-bin"
-  local plugin_dir="$BATS_TEST_TMPDIR/missing-path-plugin"
-  local record="$BATS_TEST_TMPDIR/missing-path-bun.record"
-  mkdir -p "$bin" "$plugin_dir"
-  : > "$plugin_dir/setup.ts"
-  : > "$record"
-  install_worktree_setup_fake_bun "$bin"
-  run test -x "$runner"
-  assert_success
-
-  # #when
-  run --separate-stderr env \
-    CLAUDE_WORKTREE_SETUP_PLUGIN_DIR="$plugin_dir" \
-    WORKTREE_SETUP_BUN_RECORD="$record" \
-    PATH="$bin:$PATH" \
-    "$runner"
-  assert_failure 2
-  assert_output ''
-  assert_stderr 'usage: herdr-worktree-setup-run <worktree-path> [branch]'
-
-  # #then
-  run cat "$record"
-  assert_success
-  assert_output ''
-}
-
-function test_scripts_08529_worktree_setup_runner_rejects_missing_bun() {
-  _bats_test_init 8529 'worktree setup runner rejects a missing bun executable'
-  # #given
-  local runner="$SOURCE_ROOT/dot_local/bin/executable_herdr-worktree-setup-run"
-  local plugin_dir="$BATS_TEST_TMPDIR/missing-bun-plugin"
-  mkdir -p "$plugin_dir"
-  : > "$plugin_dir/setup.ts"
-  run test -x "$runner"
-  assert_success
-
-  # #when
-  run --separate-stderr env \
-    CLAUDE_WORKTREE_SETUP_PLUGIN_DIR="$plugin_dir" \
-    PATH='/usr/bin:/bin' \
-    "$runner" "$BATS_TEST_TMPDIR/missing-bun-worktree"
-  assert_failure
-  assert_output ''
-
-  # #then
-  assert_equal "${#stderr_lines[@]}" 1
-}
-
-function test_scripts_08530_worktree_setup_runner_rejects_missing_setup_file() {
-  _bats_test_init 8530 'worktree setup runner rejects a plugin without setup.ts'
-  # #given
-  local runner="$SOURCE_ROOT/dot_local/bin/executable_herdr-worktree-setup-run"
-  local bin="$BATS_TEST_TMPDIR/missing-setup-bin"
-  local plugin_dir="$BATS_TEST_TMPDIR/missing-setup-plugin"
-  local record="$BATS_TEST_TMPDIR/missing-setup-bun.record"
-  mkdir -p "$bin" "$plugin_dir"
-  : > "$record"
-  install_worktree_setup_fake_bun "$bin"
-  run test -x "$runner"
-  assert_success
-
-  # #when
-  run --separate-stderr env \
-    CLAUDE_WORKTREE_SETUP_PLUGIN_DIR="$plugin_dir" \
-    WORKTREE_SETUP_BUN_RECORD="$record" \
-    PATH="$bin:$PATH" \
-    "$runner" "$BATS_TEST_TMPDIR/missing-setup-worktree"
-  assert_failure
-  assert_output ''
-  assert_equal "${#stderr_lines[@]}" 1
-
-  # #then
-  run cat "$record"
-  assert_success
-  assert_output ''
 }
 
 # ===========================================
@@ -646,7 +459,7 @@ function test_scripts_1327_t3_settings_modifier_makes_worktree_setup_the_create_
     (.defaultThreadEnvMode == "worktree")
     and ([.defaultProjectScripts[] | select(.runOnWorktreeCreate)][0].id == "worktree-setup")
     and ([.defaultProjectScripts[] | select(.id == "worktree-setup")] | length == 1)
-    and (.defaultProjectScripts[0].command | contains("T3CODE_WORKTREE_PATH"))
+    and (.defaultProjectScripts[0].async == false)
   '
   local once
 
@@ -659,6 +472,24 @@ function test_scripts_1327_t3_settings_modifier_makes_worktree_setup_the_create_
     and ([.defaultProjectScripts[] | select(.id == "user-dev")] == [{"id":"user-dev","name":"Dev","command":"npm run dev","icon":"play","runOnWorktreeCreate":true}])
   ' <<< "$once"
   assert_success
+
+  local fake_home="$BATS_TEST_TMPDIR/setup home"
+  local checkout="$BATS_TEST_TMPDIR/worktree with spaces"
+  local setup_command
+  mkdir -p "$fake_home/.local/bin"
+  cat > "$fake_home/.local/bin/worktree-setup" <<'SH'
+#!/bin/sh
+printf '%s\n' "$#" "$1"
+exit 23
+SH
+  chmod +x "$fake_home/.local/bin/worktree-setup"
+  run jq -er '.defaultProjectScripts[0].command' <<< "$once"
+  assert_success
+  setup_command="$output"
+  run env HOME="$fake_home" T3CODE_WORKTREE_PATH="$checkout" bash -c "$setup_command"
+  assert_failure 23
+  assert_output "1
+$checkout"
 
   run bash "$modifier" <<< "$once"
 

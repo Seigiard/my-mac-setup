@@ -72,7 +72,9 @@ _smoke_critical_paths() {
     .local/lib/agent-hooks/local-instructions.ts
     .config/opencode/plugins/agent-hooks.ts
     .config/opencode/plugins/agents-local.ts
-    .local/lib/herdr-worktree-setup/setup.ts
+    .local/bin/worktree-setup
+    .local/lib/worktree-setup/setup.ts
+    .config/worktree-setup/config.toml
     .config/herdr-worktree-setup/config.toml
   )
   if is_macos; then
@@ -98,6 +100,9 @@ function test_smoke_004_critical_managed_files_are_deployed() {
   # fail-with-message path above cannot, so bashunit does not flag this test
   # as assertion-free (risky).
   assert_equal "$missing" ""
+  run --separate-stderr "$HOME/.local/bin/worktree-setup"
+  assert_failure 2
+  assert_stderr 'usage: worktree-setup <worktree-path> [branch]'
 }
 
 function test_smoke_1071_critical_deployed_files_are_still_chezmoi_manag() {

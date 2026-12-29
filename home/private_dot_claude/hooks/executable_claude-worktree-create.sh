@@ -152,36 +152,14 @@ elif ! git -C "$root" worktree add -q -b "$branch" "$path" "$base"; then
   exit 1
 fi
 
-plugin_dir="${CLAUDE_WORKTREE_SETUP_PLUGIN_DIR:-}"
-setup_skip_reason=''
-if [ -z "$plugin_dir" ]; then
-  fixed_plugin_dir="$HOME/.local/lib/herdr-worktree-setup"
-  if [ -d "$fixed_plugin_dir" ]; then
-    plugin_dir="$fixed_plugin_dir"
-  else
-    setup_skip_reason='claude worktree create: setup skipped (worktree setup package not found)'
-  fi
-fi
-config_dir="${CLAUDE_WORKTREE_SETUP_CONFIG_DIR:-$HOME/.config/herdr-worktree-setup}"
-
-if [ -n "$setup_skip_reason" ]; then
-  printf '%s\n' "$setup_skip_reason" >&2
-elif [ ! -f "$plugin_dir/setup.ts" ]; then
-  printf '%s\n' 'claude worktree create: setup skipped (setup.ts not found)' >&2
+setup_cli="$HOME/.local/bin/worktree-setup"
+if [ ! -x "$setup_cli" ]; then
+  printf '%s\n' 'claude worktree create: setup skipped (worktree-setup not found)' >&2
 elif ! command -v bun >/dev/null 2>&1; then
   printf '%s\n' 'claude worktree create: setup skipped (bun not found)' >&2
-else
-  escaped_path="$(printf '%s' "$path" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g')"
-  event="{\"data\":{\"worktree\":{\"path\":\"$escaped_path\",\"branch\":\"\"}}}"
-  if ! (
-    cd "$plugin_dir" || exit 1
-    HERDR_PLUGIN_EVENT_JSON="$event" \
-      HERDR_PLUGIN_CONFIG_DIR="$config_dir" \
-      PWD="$plugin_dir" \
-      bun setup.ts
-  ) >&2; then
-    printf '%s\n' 'claude worktree create: setup failed (creation retained)' >&2
-  fi
+# Omit the branch so fresh-base cannot reset a reused branch.
+elif ! "$setup_cli" "$path" >&2; then
+  printf '%s\n' 'claude worktree create: setup failed (creation retained)' >&2
 fi
 
 printf '%s\n' "$path"

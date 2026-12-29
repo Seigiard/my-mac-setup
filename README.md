@@ -113,14 +113,10 @@ After running chezmoi, configure these manually:
 
 ### Worktree setup
 
-T3 Code and Claude Code create worktrees; each new one is prepared by the
-standalone
-[`Seigiard/herdr-worktree-setup`](https://github.com/Seigiard/herdr-worktree-setup)
-package. The package is pinned as a chezmoi external at
-`~/.local/lib/herdr-worktree-setup`; this repository retains its
-repository-keyed policy in `~/.config/herdr-worktree-setup/config.toml`. The
-package keeps the name of the Herdr app it was written for; the app itself is
-no longer part of this setup (ADR-0029).
+T3 Code and Claude Code run the same [worktree-setup CLI](https://github.com/Seigiard/herdr-worktree-setup).
+The shared `~/.config/worktree-setup/config.toml` links to the existing policy
+in `~/.config/herdr-worktree-setup/config.toml`. T3 waits for setup before
+the first turn. See [worktree setup](docs/herdr-worktrees.md) for recovery.
 
 ### Membrane workspace clones
 

@@ -139,7 +139,7 @@ describe("Claude PreToolUse setup-status transport", () => {
     // #given a linked worktree whose setup completed with a nonzero exit
     const fixture = worktree();
     writeFileSync(fixture.marker, "done 7 1700000000000\n");
-    const reason = "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.";
+    const reason = "worktree-setup-guard: setup failed with 7; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
 
     // #when Claude sends a harmless call, then two build calls
     const harmless = callClaude(fixture.directory, "git status");
@@ -182,7 +182,7 @@ describe("Claude PreToolUse setup-status transport", () => {
     writeFileSync(fixture.marker, `running ${pid} ${Date.now()}\n`);
 
     const reason =
-      "worktree-setup-guard: worktree setup was interrupted; run `mise exec -- make setup`. If that also fails, report and stop.";
+      "worktree-setup-guard: worktree setup was interrupted; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
 
     // #when Claude sends a build call from that worktree
     const result = callClaude(fixture.directory, "bun test");
@@ -195,8 +195,12 @@ describe("Claude PreToolUse setup-status transport", () => {
     // #given a worktree with one failure marker and a later distinct failure marker
     const fixture = worktree();
     writeFileSync(fixture.marker, "done 7 1700000000000\n");
-    const firstReason = "worktree-setup-guard: setup failed with 7; run `mise exec -- make setup`. If that also fails, report and stop.";
-    const secondReason = "worktree-setup-guard: setup failed with 8; run `mise exec -- make setup`. If that also fails, report and stop.";
+
+    const firstReason =
+      "worktree-setup-guard: setup failed with 7; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
+
+    const secondReason =
+      "worktree-setup-guard: setup failed with 8; run `~/.local/bin/worktree-setup .`. If that also fails, report and stop.";
 
     // #when one call acknowledges the first line and the marker writer records a new failure
     const first = callClaude(fixture.directory, "npm test");

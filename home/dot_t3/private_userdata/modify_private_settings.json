@@ -18,13 +18,8 @@ if [ -z "$existing" ]; then
   existing='{}'
 fi
 
-# T3 Code runs the first default script with runOnWorktreeCreate in each new
-# worktree, typed into a terminal whose environment carries
-# T3CODE_WORKTREE_PATH. The runner reads the per-repository policy in
-# ~/.config/herdr-worktree-setup/config.toml. It gets no branch, so the
-# package skips fresh-base: T3 Code already starts new worktrees from origin.
-# async lets the agent start at once; the agent hooks hold build and test
-# commands until the setup marker says done.
+# T3 selects the first create script. Wait for its exit before the first
+# turn so agents without build hooks also see installed dependencies.
 printf '%s' "$existing" | jq '
   .mcpGatewayEnabled = true
   | .defaultThreadEnvMode = "worktree"
@@ -32,10 +27,10 @@ printf '%s' "$existing" | jq '
       [{
         id: "worktree-setup",
         name: "Worktree setup",
-        command: "\"$HOME/.local/bin/herdr-worktree-setup-run\" \"$T3CODE_WORKTREE_PATH\"",
+        command: "\"$HOME/.local/bin/worktree-setup\" \"$T3CODE_WORKTREE_PATH\"",
         icon: "configure",
         runOnWorktreeCreate: true,
-        async: true
+        async: false
       }]
       + [(.defaultProjectScripts // [])[] | select(.id != "worktree-setup")]
     )

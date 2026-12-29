@@ -13,21 +13,16 @@ setup() {
   GIT_HOME="$BATS_TEST_TMPDIR/git-home"
   MAIN="$BATS_TEST_TMPDIR/project"
   ORIGIN="$BATS_TEST_TMPDIR/origin.git"
-  PLUGIN_DIR="$BATS_TEST_TMPDIR/plugin"
-  PLUGIN_CONFIG_DIR="$BATS_TEST_TMPDIR/plugin-config"
+  SETUP_CLI="$GIT_HOME/.local/bin/worktree-setup"
   FAKE_BIN="$BATS_TEST_TMPDIR/bin"
-  BUN_ONLY_BIN="$BATS_TEST_TMPDIR/bun-only-bin"
-  BUN_CWD="$BATS_TEST_TMPDIR/bun-cwd"
-  BUN_EVENT="$BATS_TEST_TMPDIR/bun-event"
-  BUN_CONFIG="$BATS_TEST_TMPDIR/bun-config"
-  BUN_ARGS="$BATS_TEST_TMPDIR/bun-args"
-  BUN_CALLS="$BATS_TEST_TMPDIR/bun-calls"
+  SETUP_CONFIG="$BATS_TEST_TMPDIR/setup-config"
+  SETUP_ARGS="$BATS_TEST_TMPDIR/setup-args"
+  SETUP_CALLS="$BATS_TEST_TMPDIR/setup-calls"
   HERDR_CALLS="$BATS_TEST_TMPDIR/herdr-calls"
-  mkdir -p "$GIT_HOME" "$PLUGIN_DIR" "$PLUGIN_CONFIG_DIR" "$FAKE_BIN" "$BUN_ONLY_BIN"
-  : > "$PLUGIN_DIR/setup.ts"
-  : > "$BUN_CALLS"
+  mkdir -p "$GIT_HOME/.local/bin" "$FAKE_BIN"
+  : > "$SETUP_CALLS"
   : > "$HERDR_CALLS"
-  install_fake_bun
+  install_recording_setup
   create_git_fixture
 }
 
@@ -61,19 +56,17 @@ create_git_fixture() {
   mkdir -p "$MAIN/nested/cwd"
 }
 
-install_fake_bun() {
-  cat > "$FAKE_BIN/bun" <<'SH'
+install_recording_setup() {
+  ln -s /usr/bin/true "$FAKE_BIN/bun"
+  cat > "$SETUP_CLI" <<'SH'
 #!/usr/bin/env bash
-printf '%s\n' "$PWD" > "$WORKTREE_HOOK_TEST_BUN_CWD"
-printf '%s\n' "$HERDR_PLUGIN_EVENT_JSON" > "$WORKTREE_HOOK_TEST_BUN_EVENT"
-printf '%s\n' "$HERDR_PLUGIN_CONFIG_DIR" > "$WORKTREE_HOOK_TEST_BUN_CONFIG"
-printf '%s\n' "$*" > "$WORKTREE_HOOK_TEST_BUN_ARGS"
-printf 'called\n' >> "$WORKTREE_HOOK_TEST_BUN_CALLS"
-printf 'plugin setup output\n'
-exit "${WORKTREE_HOOK_TEST_BUN_STATUS:-0}"
+printf '%s\n' "${WORKTREE_SETUP_CONFIG_DIR-unset}" > "$WORKTREE_HOOK_TEST_CONFIG"
+printf '%s\n' "$#" "$@" > "$WORKTREE_HOOK_TEST_ARGS"
+printf 'called\n' >> "$WORKTREE_HOOK_TEST_CALLS"
+printf 'setup output\n'
+exit "${WORKTREE_HOOK_TEST_STATUS:-0}"
 SH
-  chmod +x "$FAKE_BIN/bun"
-  cp "$FAKE_BIN/bun" "$BUN_ONLY_BIN/bun"
+  chmod +x "$SETUP_CLI"
 }
 
 install_recording_herdr() {
@@ -102,40 +95,13 @@ run_create() {
   local name="$1" cwd="$2"
   write_create_input "$name" "$cwd"
   run --separate-stderr env \
-    CLAUDE_WORKTREE_SETUP_PLUGIN_DIR="$PLUGIN_DIR" \
-    CLAUDE_WORKTREE_SETUP_CONFIG_DIR="$PLUGIN_CONFIG_DIR" \
-    WORKTREE_HOOK_TEST_BUN_CWD="$BUN_CWD" \
-    WORKTREE_HOOK_TEST_BUN_EVENT="$BUN_EVENT" \
-    WORKTREE_HOOK_TEST_BUN_CONFIG="$BUN_CONFIG" \
-    WORKTREE_HOOK_TEST_BUN_ARGS="$BUN_ARGS" \
-    WORKTREE_HOOK_TEST_BUN_CALLS="$BUN_CALLS" \
-    WORKTREE_HOOK_TEST_BUN_STATUS="${WORKTREE_HOOK_TEST_BUN_STATUS:-0}" \
-    PATH="$FAKE_BIN:$PATH" \
-    bash -c 'bash "$1" < "$2"' _ "$CREATE_HOOK" "$CREATE_INPUT"
-}
-
-run_create_without_bun() {
-  local name="$1" cwd="$2"
-  write_create_input "$name" "$cwd"
-  run --separate-stderr env \
-    CLAUDE_WORKTREE_SETUP_PLUGIN_DIR="$PLUGIN_DIR" \
-    CLAUDE_WORKTREE_SETUP_CONFIG_DIR="$PLUGIN_CONFIG_DIR" \
-    PATH='/usr/bin:/bin' \
-    bash -c 'bash "$1" < "$2"' _ "$CREATE_HOOK" "$CREATE_INPUT"
-}
-
-run_create_with_default_paths() {
-  local name="$1" cwd="$2" home="$3"
-  write_create_input "$name" "$cwd"
-  run --separate-stderr env -u CLAUDE_WORKTREE_SETUP_PLUGIN_DIR -u CLAUDE_WORKTREE_SETUP_CONFIG_DIR \
-    HOME="$home" \
-    WORKTREE_HOOK_TEST_BUN_CWD="$BUN_CWD" \
-    WORKTREE_HOOK_TEST_BUN_EVENT="$BUN_EVENT" \
-    WORKTREE_HOOK_TEST_BUN_CONFIG="$BUN_CONFIG" \
-    WORKTREE_HOOK_TEST_BUN_ARGS="$BUN_ARGS" \
-    WORKTREE_HOOK_TEST_BUN_CALLS="$BUN_CALLS" \
-    WORKTREE_HOOK_TEST_BUN_STATUS="${WORKTREE_HOOK_TEST_BUN_STATUS:-0}" \
-    PATH="$BUN_ONLY_BIN:/usr/bin:/bin" \
+    HOME="$GIT_HOME" \
+    WORKTREE_HOOK_TEST_CONFIG="$SETUP_CONFIG" \
+    WORKTREE_HOOK_TEST_ARGS="$SETUP_ARGS" \
+    WORKTREE_HOOK_TEST_CALLS="$SETUP_CALLS" \
+    WORKTREE_HOOK_TEST_HERDR_CALLS="$HERDR_CALLS" \
+    WORKTREE_HOOK_TEST_STATUS="${WORKTREE_HOOK_TEST_STATUS:-0}" \
+    PATH="$FAKE_BIN:/usr/bin:/bin" \
     bash -c 'bash "$1" < "$2"' _ "$CREATE_HOOK" "$CREATE_INPUT"
 }
 
@@ -154,7 +120,7 @@ assert_record_equals() {
 }
 
 assert_setup_did_not_run() {
-  assert_record_equals "$BUN_CALLS" ''
+  assert_record_equals "$SETUP_CALLS" ''
 }
 
 function test_claude_worktree_hooks_001_create_uses_origin_head_and_keeps_stdout_to_the_path() {
@@ -185,13 +151,13 @@ function test_claude_worktree_hooks_002_create_reentry_returns_the_registered_pa
   # #given
   run_create "$name" "$MAIN/nested/cwd"
   assert_success
-  assert_record_equals "$BUN_CALLS" 'called'
+  assert_record_equals "$SETUP_CALLS" 'called'
   # #when
   run_create "$name" "$MAIN/nested/cwd"
   # #then
   assert_success
   assert_output "$expected_path"
-  assert_record_equals "$BUN_CALLS" 'called'
+  assert_record_equals "$SETUP_CALLS" 'called'
 }
 
 function test_claude_worktree_hooks_003_create_falls_back_to_head_without_origin_head() {
@@ -248,57 +214,49 @@ function test_claude_worktree_hooks_005_create_rejects_a_cwd_outside_git() {
   assert_output ''
 }
 
-function test_claude_worktree_hooks_006_create_passes_the_plugin_event_and_redirects_plugin_stdout() {
-  _bats_test_init 54006 'create hook invokes setup with the detached-branch event'
-  local expected_path="$MAIN/.claude/worktrees/event-check"
-  local expected_event
-  expected_event="{\"data\":{\"worktree\":{\"path\":\"$expected_path\",\"branch\":\"\"}}}"
-
+function test_claude_worktree_hooks_006_create_passes_the_worktree_path_and_redirects_setup_stdout() {
+  _bats_test_init 54006 'create hook passes the whole checkout path to the standalone command'
   # #given
-  # The fake bun records its process boundary and emits output on stdout.
+  mv "$MAIN" "$MAIN with spaces"
+  MAIN="$MAIN with spaces"
+  local expected_path="$MAIN/.claude/worktrees/path-check"
+
   # #when
-  run_create 'event-check' "$MAIN/nested/cwd"
+  run_create 'path-check' "$MAIN/nested/cwd"
   # #then
   assert_success
   assert_output "$expected_path"
-  assert_stderr --partial 'plugin setup output'
-  assert_record_equals "$BUN_CWD" "$PLUGIN_DIR"
-  assert_record_equals "$BUN_EVENT" "$expected_event"
-  assert_record_equals "$BUN_CONFIG" "$PLUGIN_CONFIG_DIR"
-  assert_record_equals "$BUN_ARGS" 'setup.ts'
+  assert_stderr 'setup output'
+  assert_record_equals "$SETUP_ARGS" "1"$'\n'"$expected_path"
 }
 
 function test_claude_worktree_hooks_007_create_keeps_the_base_tip_when_the_project_enables_fresh_base() {
-  _bats_test_init 54007 'create hook gives fresh-base setup an empty branch field'
-  local expected_path="$MAIN/.claude/worktrees/fresh-base" base expected_event
-  base="$(fgit -C "$MAIN" rev-parse origin/HEAD)"
-  expected_event="{\"data\":{\"worktree\":{\"path\":\"$expected_path\",\"branch\":\"\"}}}"
-
+  _bats_test_init 54007 'create hook omits the branch to prevent a fresh-base reset'
+  local expected_path="$MAIN/.claude/worktrees/fresh-base" base
   # #given
-  # The event's empty branch is the plugin's documented fresh-base skip signal.
+  base="$(fgit -C "$MAIN" rev-parse origin/HEAD)"
   # #when
   run_create 'fresh-base' "$MAIN/nested/cwd"
   # #then
   assert_success
-  assert_record_equals "$BUN_EVENT" "$expected_event"
+  assert_record_equals "$SETUP_ARGS" "1"$'\n'"$expected_path"
   run fgit -C "$expected_path" rev-parse HEAD
   assert_success
   assert_output "$base"
 }
 
 function test_claude_worktree_hooks_008_create_keeps_creation_success_when_setup_is_missing() {
-  _bats_test_init 54008 'create hook leaves a missing plugin outside the creation result'
-  local expected_path="$MAIN/.claude/worktrees/missing-plugin"
-  PLUGIN_DIR="$BATS_TEST_TMPDIR/no-plugin"
+  _bats_test_init 54008 'create hook keeps the checkout when the setup link is broken'
+  local expected_path="$MAIN/.claude/worktrees/missing-cli"
 
   # #given
-  # No setup.ts is available at the configured plugin directory.
+  ln -sf "$GIT_HOME/missing/setup.ts" "$SETUP_CLI"
   # #when
-  run_create 'missing-plugin' "$MAIN/nested/cwd"
+  run_create 'missing-cli' "$MAIN/nested/cwd"
   # #then
   assert_success
   assert_output "$expected_path"
-  assert_stderr 'claude worktree create: setup skipped (setup.ts not found)'
+  assert_stderr 'claude worktree create: setup skipped (worktree-setup not found)'
 }
 
 function test_claude_worktree_hooks_009_create_keeps_creation_success_when_bun_is_missing() {
@@ -306,9 +264,9 @@ function test_claude_worktree_hooks_009_create_keeps_creation_success_when_bun_i
   local expected_path="$MAIN/.claude/worktrees/missing-bun"
 
   # #given
-  # PATH has Git but does not contain the fake bun or a host-installed bun.
+  rm "$FAKE_BIN/bun"
   # #when
-  run_create_without_bun 'missing-bun' "$MAIN/nested/cwd"
+  run_create 'missing-bun' "$MAIN/nested/cwd"
   # #then
   assert_success
   assert_output "$expected_path"
@@ -320,13 +278,13 @@ function test_claude_worktree_hooks_010_create_keeps_creation_success_when_setup
   local expected_path="$MAIN/.claude/worktrees/failing-setup"
 
   # #given
-  # The fake plugin process fails after it records the event.
+  # Setup exits with a nonzero status after Git creates the checkout.
   # #when
-  WORKTREE_HOOK_TEST_BUN_STATUS=42 run_create 'failing-setup' "$MAIN/nested/cwd"
+  WORKTREE_HOOK_TEST_STATUS=42 run_create 'failing-setup' "$MAIN/nested/cwd"
   # #then
   assert_success
   assert_output "$expected_path"
-  assert_stderr --partial 'claude worktree create: setup failed (creation retained)'
+  assert_stderr $'setup output\nclaude worktree create: setup failed (creation retained)'
 }
 
 function test_claude_worktree_hooks_011_remove_deletes_a_merged_branch_with_its_worktree() {
@@ -386,72 +344,52 @@ function test_claude_worktree_hooks_013_remove_ignores_a_missing_path_and_reject
   assert_file_exists "$plain/keep.txt"
 }
 
-function test_claude_worktree_hooks_015_create_skips_setup_without_calling_herdr_when_no_plugin_directory_exists() {
-  _bats_test_init 54015 'create hook skips setup without calling herdr when no plugin directory exists'
-  local home="$BATS_TEST_TMPDIR/no-plugin-home"
-  local expected_path="$MAIN/.claude/worktrees/no-plugin"
-  mkdir -p "$home"
-  install_recording_herdr
-  install_fake_jq
+function test_claude_worktree_hooks_015_create_skips_setup_without_calling_herdr_when_the_cli_is_missing() {
+  _bats_test_init 54015 'create hook skips setup without calling herdr when the CLI is missing'
+  local expected_path="$MAIN/.claude/worktrees/no-cli"
 
   # #given
-  # Neither override nor fixed plugin directory exists; the executable fakes
-  # make the retired Herdr fallback reachable if the hook still attempts it.
-  write_create_input 'no-plugin' "$MAIN/nested/cwd"
+  rm "$SETUP_CLI"
+  install_recording_herdr
+  install_fake_jq
   # #when
-  run --separate-stderr env -u CLAUDE_WORKTREE_SETUP_PLUGIN_DIR -u CLAUDE_WORKTREE_SETUP_CONFIG_DIR \
-    HOME="$home" \
-    WORKTREE_HOOK_TEST_HERDR_CALLS="$HERDR_CALLS" \
-    PATH="$FAKE_BIN:/usr/bin:/bin" \
-    bash -c 'bash "$1" < "$2"' _ "$CREATE_HOOK" "$CREATE_INPUT"
+  run_create 'no-cli' "$MAIN/nested/cwd"
   # #then
   assert_success
   assert_output "$expected_path"
-  assert_stderr 'claude worktree create: setup skipped (worktree setup package not found)'
+  assert_stderr 'claude worktree create: setup skipped (worktree-setup not found)'
   assert_record_equals "$HERDR_CALLS" ''
   assert_setup_did_not_run
 }
 
-function test_claude_worktree_hooks_028_create_uses_the_new_policy_default_when_overrides_are_unset() {
-  _bats_test_init 54028 'create hook uses the new policy default when overrides are unset'
+function test_claude_worktree_hooks_028_create_preserves_the_shared_policy_override() {
+  _bats_test_init 54028 'create hook preserves the shared configuration override'
   # #given
-  local home="$BATS_TEST_TMPDIR/fixed-path-home"
-  local plugin_dir="$home/.local/lib/herdr-worktree-setup"
-  local config_dir="$home/.config/herdr-worktree-setup"
-  local expected_path="$MAIN/.claude/worktrees/default-policy"
-  mkdir -p "$plugin_dir" "$config_dir"
-  : > "$plugin_dir/setup.ts"
-  printf '[repositories]\n' > "$config_dir/config.toml"
+  local config_dir="$GIT_HOME/custom policy"
+  mkdir -p "$config_dir"
 
   # #when
-  run_create_with_default_paths 'default-policy' "$MAIN/nested/cwd" "$home"
+  WORKTREE_SETUP_CONFIG_DIR="$config_dir" run_create 'custom-policy' "$MAIN/nested/cwd"
   # #then
   assert_success
-  assert_output "$expected_path"
-  assert_stderr 'plugin setup output'
-  assert_record_equals "$BUN_CWD" "$plugin_dir"
-  assert_record_equals "$BUN_CONFIG" "$config_dir"
+  assert_output "$MAIN/.claude/worktrees/custom-policy"
+  assert_record_equals "$SETUP_CONFIG" "$config_dir"
 }
 
-function test_claude_worktree_hooks_029_create_ignores_a_policy_that_exists_only_at_the_old_default() {
-  _bats_test_init 54029 'create hook ignores a policy that exists only at the old default'
+function test_claude_worktree_hooks_029_create_leaves_default_policy_selection_to_the_cli() {
+  _bats_test_init 54029 'create hook leaves the default configuration to the CLI despite a legacy policy'
   # #given
-  local home="$BATS_TEST_TMPDIR/old-policy-home"
-  local plugin_dir="$home/.local/lib/herdr-worktree-setup"
-  local old_config_dir="$home/.config/herdr/plugins/config/seigi.worktree-setup"
-  local new_config_dir="$home/.config/herdr-worktree-setup"
-  local expected_path="$MAIN/.claude/worktrees/old-policy"
-  mkdir -p "$plugin_dir" "$old_config_dir"
-  : > "$plugin_dir/setup.ts"
+  unset WORKTREE_SETUP_CONFIG_DIR
+  local old_config_dir="$GIT_HOME/.config/herdr-worktree-setup"
+  mkdir -p "$old_config_dir"
   printf '[repositories]\n' > "$old_config_dir/config.toml"
 
   # #when
-  run_create_with_default_paths 'old-policy' "$MAIN/nested/cwd" "$home"
+  run_create 'old-policy' "$MAIN/nested/cwd"
   # #then
   assert_success
-  assert_output "$expected_path"
-  assert_stderr 'plugin setup output'
-  assert_record_equals "$BUN_CONFIG" "$new_config_dir"
+  assert_output "$MAIN/.claude/worktrees/old-policy"
+  assert_record_equals "$SETUP_CONFIG" 'unset'
 }
 
 function test_claude_worktree_hooks_019_remove_refuses_a_worktree_that_contains_another_registered_worktree() {
@@ -496,7 +434,7 @@ function test_claude_worktree_hooks_020_create_reuses_an_existing_unchecked_out_
   # #then
   assert_success
   assert_output "$expected_path"
-  assert_record_equals "$BUN_CALLS" 'called'
+  assert_record_equals "$SETUP_CALLS" 'called'
   run fgit -C "$expected_path" branch --show-current
   assert_success
   assert_output 'worktree-reuse-branch'
@@ -598,7 +536,7 @@ function test_claude_worktree_hooks_025_create_prunes_a_registered_path_that_no_
   assert_success
   assert_output "$expected_path"
   assert_dir_exists "$expected_path"
-  assert_record_equals "$BUN_CALLS" 'called'
+  assert_record_equals "$SETUP_CALLS" 'called'
   run fgit -C "$expected_path" branch --show-current
   assert_success
   assert_output 'worktree-prunable'
