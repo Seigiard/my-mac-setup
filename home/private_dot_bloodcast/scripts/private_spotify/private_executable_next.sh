@@ -3,6 +3,4 @@
 # @bloodcast.packageName Spotify
 # @bloodcast.icon /Applications/Spotify.app
 # @bloodcast.mode silent
-exec /usr/bin/osascript -l JavaScript - next <<'JXA'
-{{ include ".chezmoitemplates/bloodcast/spotify.jxa" | trimSuffix "\n" }}
-JXA
+exec /usr/bin/osascript -l JavaScript "$HOME/.bloodcast/helpers/spotify.jxa" next

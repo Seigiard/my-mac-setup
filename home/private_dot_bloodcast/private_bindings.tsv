@@ -1,12 +1,3 @@
-#!/usr/bin/ruby
-managed = DATA.readlines(chomp: true)
-targets = managed.map { |row| row.split("\t", 2).first }
-targets.concat(%w[plugin:password:generate plugin:writing:english plugin:writing:ukrainian plugin:writing:slovak plugin:writing:grammar])
-STDIN.each_line do |line|
-  puts line unless targets.include?(line.chomp.split("\t", 2).first)
-end
-puts managed
-__END__
 cmd:Translate to English	en
 cmd:Translate to Ukrainian	ua
 cmd:Translate to Slovak	sk

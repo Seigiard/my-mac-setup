@@ -1,20 +1,30 @@
-#!/usr/bin/ruby
-managed = {
-  'hotkey' => 'cmd+space',
-  'input_source' => 'latin',
-  'appearance' => 'auto',
-  'clipboard' => 'on',
-  'clipboard_hours' => '0',
-  'commands' => 'on',
-  'snippets' => 'on',
-  'system_settings' => 'on',
-  'system_actions' => 'on',
-  'paste' => 'on',
-  'menu_bar' => 'on',
-  'updates' => 'on',
-  'currency' => 'on'
-}
-STDIN.each_line do |line|
-  puts line unless managed.key?(line.split('=', 2).first.strip)
-end
-managed.each { |key, value| puts "#{key} = #{value}" }
+#!/bin/sh
+prefs='hotkey = cmd+space
+input_source = latin
+appearance = auto
+clipboard = on
+clipboard_hours = 0
+commands = on
+snippets = on
+system_settings = on
+system_actions = on
+paste = on
+menu_bar = on
+updates = on
+currency = on' awk '
+  BEGIN {
+    prefs = ENVIRON["prefs"]
+    n = split(prefs, lines, "\n")
+    for (i = 1; i <= n; i++) {
+      split(lines[i], fields, " ")
+      managed[fields[1]] = 1
+    }
+  }
+  {
+    key = $0
+    sub(/=.*/, "", key)
+    gsub(/^[[:space:]]+|[[:space:]]+$/, "", key)
+    if (!(key in managed)) print
+  }
+  END { print prefs }
+'

@@ -13,9 +13,9 @@ and the release notes before enabling it. This profile needs macOS 15 or later.
 2. Run `mkdir -p ~/.config && touch ~/.config/bloodcast-homebrew`. This local
    marker enables both the cask and the profile. Review the chezmoi diff
    before applying it. The profile manages the preferences listed in
-   `modify_private_settings.txt` and keeps other settings. It replaces the listed
-   bindings and writing commands by target, removes the old password and
-   writing plugin bindings, and keeps other rows. Check for alias conflicts.
+   `modify_private_settings.txt` and keeps other settings.
+   The files `bindings.tsv` and `commands.tsv` are managed in full. Copy local
+   changes to their chezmoi sources before applying or they will be lost.
 3. Apply the configuration and run the macOS Brewfile if needed. Open
    Bloodcast from Applications. Verify the download before allowing an
    unsigned or unnotarized build. Check Accessibility for selection and
@@ -27,7 +27,7 @@ and the release notes before enabling it. This profile needs macOS 15 or later.
    generator has no 90-second clipboard timer.
 5. Check Spotify with `sp`, `spn`, `spp` and `np`. Run `np` again to
    update the track. The scripts can launch Spotify.
-6. With Codex CLI signed in, select non-sensitive text and run `en`, `ua`,
+6. With jq installed and Codex CLI signed in, select non-sensitive text and run `en`, `ua`,
    `sk` or `fix`. The selection goes to Codex and can appear in the shell
    process arguments. Command-Return copies the result. The command leaves
    the original text unchanged.
