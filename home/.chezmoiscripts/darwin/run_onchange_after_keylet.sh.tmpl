@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+
+if [[ "${MMS_DISPOSABLE_HOME:-}" == 1 ]]; then
+  exit 0
+fi
+
+/usr/bin/defaults write dev.seigiard.Keylet settings -data '{{ .keylet.settings | toJson | printf "%x" }}'
+/usr/bin/defaults write dev.seigiard.Keylet enabled -bool '{{ .keylet.enabled }}'
