@@ -48,6 +48,10 @@ compinit() {
 
 source $ZSH/oh-my-zsh.sh
 
+# Over SSH the terminal tab is the only place that says which machine a shell
+# runs on, so the host leads the title instead of following the user name.
+[[ -n "$SSH_CONNECTION" ]] && ZSH_THEME_TERM_TITLE_IDLE="%m: %~"
+
 # zsh-defer: queue heavy work to run right after the first prompt is drawn.
 try_source $ZSH/custom/plugins/zsh-defer/zsh-defer.plugin.zsh
 
