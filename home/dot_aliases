@@ -190,19 +190,34 @@ fi
 # SSH host picker
 # -------------------------------------------
 
-# Ghostty's cmd+shift+n types this command into the focused tab. It draws a
-# host menu on the alternate screen, so the tab's own content returns when the
-# menu closes. Arrows or j/k move, Enter connects, a digit connects at once,
-# q or Esc cancels. The hosts are the first alias of each concrete Host block
-# in ~/.ssh/config, which chezmoi renders from the machine roles.
+# Ghostty's cmd+shift+n types `ssh-pick` into the focused tab. In a local
+# Ghostty tab it opens a new local tab that runs `ssh-pick --menu`; the menu and
+# the connection both live in that new tab, and the tab that received the key
+# keeps its content. Arrows or j/k move, Enter connects, a digit connects at
+# once, q or Esc cancels. The hosts are the first alias of each concrete Host
+# block in ~/.ssh/config, which chezmoi renders from the machine roles.
 #
-# The connection opens in a new tab. That tab gets the ssh command as typed
-# input, not as its command, so it runs in an interactive shell where Ghostty's
-# ssh wrapper installs terminfo. It closes when a session that connected ends,
-# and stays open on a failed connection so the error remains readable. A
-# Ghostty key binding cannot open that tab itself: every action of a binding
-# goes to the tab that received the key, never to the tab the binding opened.
+# The new tab gets the command as typed input, not as its command, so ssh runs
+# in an interactive shell where Ghostty's ssh wrapper installs terminfo. The
+# tab closes on cancel and when a session that connected ends, and stays open
+# on a failed connection so the error remains readable. A Ghostty key binding
+# cannot open that tab and type into it itself: every action of a binding goes
+# to the tab that received the key.
+#
+# Outside Ghostty, and inside an SSH session, no local tab can be opened from
+# here, so the menu and the connection stay in the current shell.
 ssh-pick() {
+  local mode=${1:-}
+  if [[ $mode != --menu && $TERM_PROGRAM == ghostty && -z $SSH_CONNECTION ]]; then
+    osascript > /dev/null <<'APPLESCRIPT'
+tell application "Ghostty"
+  set cfg to new surface configuration
+  set initial input of cfg to " ssh-pick --menu" & linefeed
+  new tab in front window with configuration cfg
+end tell
+APPLESCRIPT
+    return
+  fi
   local -a hosts
   hosts=(${(f)"$(awk '$1 == "Host" && $2 !~ /[*?]/ && $2 != "github.com" { print $2 }' ~/.ssh/config 2> /dev/null)"})
   if (( ! $#hosts )); then
@@ -249,21 +264,13 @@ ssh-pick() {
   } always {
     print -n '\e[?25h\e[?1049l'
   }
-  [[ -n $choice ]] || return 0
-  local host=$hosts[choice]
-  if [[ $TERM_PROGRAM != ghostty ]]; then
-    ssh "$host"
-    return
+  if [[ -z $choice ]]; then
+    [[ $mode == --menu ]] && exit
+    return 0
   fi
-  osascript - "$host" > /dev/null <<'APPLESCRIPT'
-on run argv
-  tell application "Ghostty"
-    set cfg to new surface configuration
-    set initial input of cfg to " ssh " & (item 1 of argv) & " && exit" & linefeed
-    new tab in front window with configuration cfg
-  end tell
-end run
-APPLESCRIPT
+  ssh "$hosts[choice]" || return
+  [[ $mode == --menu ]] && exit
+  return 0
 }
 
 # -------------------------------------------
