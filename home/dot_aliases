@@ -190,6 +190,86 @@ if [[ "$OS" == "macos" ]]; then
 fi
 
 # -------------------------------------------
+# SSH host picker
+# -------------------------------------------
+
+# Ghostty's cmd+shift+n types this command into the focused tab. It draws a
+# host menu on the alternate screen, so the tab's own content returns when the
+# menu closes. Arrows or j/k move, Enter connects, a digit connects at once,
+# q or Esc cancels. The hosts are the first alias of each concrete Host block
+# in ~/.ssh/config, which chezmoi renders from the machine roles.
+#
+# The connection opens in a new tab. That tab gets the ssh command as typed
+# input, not as its command, so it runs in an interactive shell where Ghostty's
+# ssh wrapper installs terminfo. It closes when a session that connected ends,
+# and stays open on a failed connection so the error remains readable. A
+# Ghostty key binding cannot open that tab itself: every action of a binding
+# goes to the tab that received the key, never to the tab the binding opened.
+ssh-pick() {
+  local -a hosts
+  hosts=(${(f)"$(awk '$1 == "Host" && $2 !~ /[*?]/ && $2 != "github.com" { print $2 }' ~/.ssh/config 2> /dev/null)"})
+  if (( ! $#hosts )); then
+    print -u2 "ssh-pick: no hosts in ~/.ssh/config"
+    return 1
+  fi
+  local i key c1 c2 choice= width=${#${(O@)hosts//?/X}[1]}
+  local -i sel=1
+  {
+    print -n '\e[?1049h\e[?25l'
+    while true; do
+      print -n '\e[H\e[2J\n'
+      print -P "  %BSSH to%b\n"
+      for i in {1..$#hosts}; do
+        if (( i == sel )); then
+          print -P "  %S $i  ${(r:$width:)hosts[i]} %s"
+        else
+          print "   $i  $hosts[i]"
+        fi
+      done
+      print -P "\n  %F{8}↑↓ move   enter connect   1-$#hosts jump   q/esc cancel%f"
+      # Without -u the read puts the terminal in raw mode, so one key is
+      # enough and no Enter is needed.
+      read -s -k 1 key || break
+      case $key in
+        $'\e')
+          # A bare Esc cancels; an arrow is Esc followed by two more bytes.
+          c1= c2=
+          read -s -t 0.02 -k 1 c1
+          [[ $c1 == ('['|O) ]] && read -s -t 0.02 -k 1 c2
+          case $c2 in
+            A) (( sel = sel > 1 ? sel - 1 : $#hosts )) ;;
+            B) (( sel = sel < $#hosts ? sel + 1 : 1 )) ;;
+            '') [[ -z $c1 ]] && break ;;
+          esac
+          ;;
+        k) (( sel = sel > 1 ? sel - 1 : $#hosts )) ;;
+        j) (( sel = sel < $#hosts ? sel + 1 : 1 )) ;;
+        $'\n' | $'\r') choice=$sel; break ;;
+        q) break ;;
+        <1-9>) (( key <= $#hosts )) && { choice=$key; break } ;;
+      esac
+    done
+  } always {
+    print -n '\e[?25h\e[?1049l'
+  }
+  [[ -n $choice ]] || return 0
+  local host=$hosts[choice]
+  if [[ $TERM_PROGRAM != ghostty ]]; then
+    ssh "$host"
+    return
+  fi
+  osascript - "$host" > /dev/null <<'APPLESCRIPT'
+on run argv
+  tell application "Ghostty"
+    set cfg to new surface configuration
+    set initial input of cfg to " ssh " & (item 1 of argv) & " && exit" & linefeed
+    new tab in front window with configuration cfg
+  end tell
+end run
+APPLESCRIPT
+}
+
+# -------------------------------------------
 # Git
 # -------------------------------------------
 
