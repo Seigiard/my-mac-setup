@@ -52,6 +52,8 @@ LICENSE
 .memex/**
 Library
 Library/**
+.config/keylet
+.config/keylet/**
 .config/ghostty
 .config/ghostty/**
 .chezmoiscripts/darwin

@@ -186,11 +186,12 @@ home/
 ```
 
 On macOS, Homebrew installs [Keylet](https://github.com/Seigiard/Keylet) for keyboard shortcuts.
-Edit `home/.chezmoidata/keylet.yaml` to share layout assignments, timing in milliseconds, and keyboard options.
-Quit Keylet before applying changes with chezmoi, then reopen it. The macOS script writes the shared
-settings and the preferred interception state when the configuration changes. Changes in the app stay local.
+Keylet 0.1.1 and later read `~/.config/keylet/settings.json` at launch. This file controls layout
+assignments, timing in milliseconds, keyboard options, interception, and Open at login.
+Quit Keylet before applying changes with chezmoi, then reopen it. To share changes made in Keylet,
+run `chezmoi re-add ~/.config/keylet/settings.json` and commit the updated file.
 Grant Accessibility and Input Monitoring on each Mac. If Keylet pauses, click Enable after granting access.
-Login registration and snapshots used to restore each keyboard's previous mapping stay on that Mac.
+Each Mac keeps its own snapshots for restoring keyboard mappings.
 Uninstall Karabiner before enabling Keylet on a Mac that still runs it.
 
 ## Usage

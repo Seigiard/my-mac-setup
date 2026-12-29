@@ -1,0 +1,15 @@
+{
+  "enabled": true,
+  "openAtLogin": true,
+  "settings": {
+    "capsToggle": true,
+    "doubleTap": 150,
+    "hyper": true,
+    "left": "org.sil.ukelele.keyboardlayout.seigiardlayout.english-seigiardtypography",
+    "navigation": true,
+    "right": "org.sil.ukelele.keyboardlayout.seigiardlayout.cyrillic-seigiardtypography",
+    "space": "org.sil.ukelele.keyboardlayout.seigiardlayout.english-seigiardtypography",
+    "swap": true,
+    "tap": 300
+  }
+}
