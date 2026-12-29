@@ -7,10 +7,11 @@ SWIFT = xcrun swiftc -target $(shell uname -m)-apple-macosx13.0 -warnings-as-err
 all: $(BIN)
 	codesign --verify --strict $(APP)
 
-build/Keylet.icns: Icon.swift
-	mkdir -p build/Keylet.iconset
-	xcrun swift Icon.swift
-	iconutil -c icns build/Keylet.iconset
+OXIPNG ?= $(firstword $(shell command -v oxipng) $(wildcard /Applications/ImageOptim.app/Contents/Frameworks/ImageOptimGPL.framework/Resources/oxipng))
+
+build/Keylet.icns: Icon.swift Makefile
+	mkdir -p build
+	OXIPNG="$(OXIPNG)" xcrun swift Icon.swift
 
 $(BIN): $(SOURCES) Info.plist Makefile build/Keylet.icns
 	mkdir -p $(APP)/Contents/MacOS $(APP)/Contents/Resources
