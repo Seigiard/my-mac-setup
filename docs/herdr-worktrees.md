@@ -1,30 +1,13 @@
-# Native Herdr worktrees
+# Worktrees and their setup
 
-Herdr is the single owner of interactive Git worktree creation, opening,
-closing, and removal. The `Cmd+Shift+N` keybinding opens the `my-new-agent`
-palette, which can start Claude through the `my-worktree` app mod. Linked
-checkouts are native child spaces. Generated branches keep their generated names.
-
-- `Cmd+Shift+N` opens the `New agent` palette. Enter starts Claude in a new
-  worktree and runs `herdr-worktree-setup-run`; Shift+Enter starts it in the
-  primary checkout. For a space outside a repository, Enter shows "not in a git
-  repository"; Shift+Enter opens a tab in that space.
-- The setup package runs from `~/.local/lib/herdr-worktree-setup`. Claude Code
-  invokes the same package through its `WorktreeCreate` hook.
-- The `my-spaces` sidebar opens `my-menu` for a space. Its `New worktree` item
-  opens `my-worktree`; `Open worktree` remains an open action.
-- The `my-tabs` `+` button opens `my-new-menu`, whose `New worktree…` item also
-  opens `my-worktree`. `layouts/my-main.json` uses `my-tabs`.
-- Native removal asks Git to remove safely, offers a forced retry for dirty
-  checkouts, closes the child workspace, and retains the branch.
-- New checkouts live under `~/.herdr/worktrees/<repo>/<branch-slug>`;
-  worktree setup policy is managed separately and has no `[worktrees]` section.
+T3 Code and Claude Code create Git worktrees; the Herdr app that used to own
+them is gone from this repository (ADR-0029). Every new worktree is prepared by
+one setup package, which keeps its Herdr name.
 
 The standalone [`seigi.worktree-setup`](https://github.com/Seigiard/herdr-worktree-setup)
 package is pinned as a chezmoi external at
-`~/.local/lib/herdr-worktree-setup`. It handles the one capability outside
-Herdr's native lifecycle: preparing a newly created checkout. The Herdr app's
-`my-worktree` mod and the Claude Code `WorktreeCreate` hook both
+`~/.local/lib/herdr-worktree-setup`. It prepares a newly created checkout. The T3 Code
+`worktree-setup` project script and the Claude Code `WorktreeCreate` hook both
 run it by fixed path. Its sole policy file is
 `~/.config/herdr-worktree-setup/config.toml`. Tables are keyed by the canonical
 `origin` remote, matching the former Worktrunk project keys. A repository with
@@ -121,52 +104,17 @@ A failed setup blocks the first gated command and tells the agent to retry with
 line, so the same failure is not repeated. A new marker line is denied again.
 A `running` marker whose PID is no longer alive is treated as an interrupted
 failure. Missing, malformed, unreadable, or non-Git marker state fails open.
-When the marker records a non-zero `done` result, the Herdr Spaces sidebar shows
-`setup failed` on the worktree's agent row.
 
 `Seigiard/my-mac-setup` refreshes the base and runs `npm ci` to install the
 checkout's YAML and frontmatter check tools. Git hooks are shared between linked
 worktrees, but their commands resolve dependencies from the current checkout.
-Worktrees created outside Herdr need `npm ci` before committing or pushing.
+A worktree that skipped setup needs `npm ci` before committing or pushing.
 
 Fresh-base runs before copies and setup. It leaves the checkout unchanged when
 the branch tracks an upstream, a same-name remote branch exists, its HEAD is not
 contained by another local branch, the remote cannot be fetched, or files
 appear before reset. Only an untouched new branch is reset to fetched
 `origin/HEAD`.
-
-## Herdr app
-
-Right-click an agent and choose `Remove agent…` to review the removal in Herdr's
-confirm dialog. For a space opened on a linked worktree, with no other top-level
-agents in it, confirmation closes the space and force-removes the worktree and its
-local branch. The checkout is read again at confirmation; when it changed, the
-dialog asks again with the new line. The dialog
-names commits on no remote and changed files that will be lost. In the primary
-checkout, outside a repository, or when another top-level agent shares the space,
-confirmation only closes the agent's pane. Cancel or Escape changes nothing.
-
-The `my-new-agent` palette handles `Cmd+Shift+N`. It groups repositories and
-standalone spaces by machine and selects the current space's row. Enter opens
-`my-worktree` for the selected row, while Shift+Enter starts Claude in the
-repository's primary checkout or the selected standalone space. Enter on a
-space outside a repository shows "not in a git repository". The palette uses
-the installed Claude command cached for that machine, or `claude` when no
-cached entry is available.
-
-The `my-worktree` mod generates a `worktree/<adjective>-<noun>-<4 hex>` branch,
-the shape Herdr's native worktrees used, and creates it from the `HEAD` of the
-checkout it is given. After `git worktree add`, it opens the new space.
-The palette starts Claude in the first tab and setup in a separate background
-tab named `setup`, which closes when setup succeeds and stays open with its log
-when setup fails. Without an `argv`, the first tab runs
-`herdr-worktree-setup-run <path> <branch>` and returns to a shell when it ends.
-The setup log is visible and has no time cap. The runner stays in the checkout
-folder: the Spaces sidebar reads the terminal's folder, so the space stays
-under its repository while setup runs. The palette or an empty name field generates a
-`worktree/<adjective>-<noun>-<4 hex>` branch and passes that branch to setup, so
-fresh-base applies. A typed name, including an existing branch, passes an empty
-branch field and skips fresh-base.
 
 ## Claude Code nested worktrees
 
@@ -230,15 +178,6 @@ cost is accepted because the child already pays the setup cost later when setup
 is run by hand. Codex and OpenCode create their subagent worktrees without these
 hooks, so those checkouts get no setup.
 
-## Skill-created worktrees
-
-The `implement-spec` skill creates ticket worktrees with plain
-`git worktree add`, which runs no hook, and then run
-`herdr-worktree-setup-run <path>` itself. The empty branch field skips
-fresh-base, as for the Claude Code hook, so the ticket branch stays on its
-base. The checkout gets the repository's copy and setup steps, such as
-`npm ci` here.
-
 ## T3 Code threads
 
 T3 Code starts every new thread in its own worktree under
@@ -288,7 +227,7 @@ uncommitted changes, and it waits while a terminal is open in the worktree.
 
 ### Shortcuts
 
-T3 Code's defaults already match the Herdr shortcuts for new work:
+T3 Code's defaults cover new work:
 
 - `Cmd+N` (`chat.new`) opens the "New thread in..." project picker. It
   starts the thread at once only when the sidebar is scoped to one project or
@@ -304,14 +243,6 @@ T3 Code has no shortcut command for archiving; settling is the shortcut way
 to finish a thread, and the cleanup rules above then remove its worktree.
 T3 Code treats `keybindings.json` as the whole shortcut set and writes its
 defaults on first run, so the modifier leaves a missing file missing.
-
-## Provenance boundary
-
-Worktree creation is native Herdr behavior. The `my-worktree` app mod creates
-the checkout and starts `herdr-worktree-setup-run`; Claude Code creates nested
-worktrees through its `WorktreeCreate` hook and invokes the setup package at
-`~/.local/lib/herdr-worktree-setup`. Neither path uses the retired TUI dialog,
-a plugin event, or a `herdr` PATH wrapper for provenance.
 
 ## Ownership and deployment
 

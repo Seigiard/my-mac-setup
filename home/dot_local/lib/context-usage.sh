@@ -5,8 +5,8 @@
 # Sourcing this file must have no effect beyond defining these functions and
 # their defaults — no output, no shell-option or trap changes, no redefinition
 # of anything an earlier module declared (KTD1). Every name is prefixed
-# `context_usage_` for that reason: `atomic_write` and friends already exist in
-# the herdr module family, and the module-hygiene test sources them together.
+# `context_usage_` for that reason: the module-hygiene test sources every
+# module together.
 #
 # The library holds no state of its own. It once carried usage and goal records
 # for a Stop hook that announced growth and halted the session; the PreCompact

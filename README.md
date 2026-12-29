@@ -93,8 +93,8 @@ TypeScript with oxfmt and staged Python with Ruff, scans the staged change for s
 working tree. CI runs the same checks through `make lint`. Add new file patterns
 and commands to `hk.pkl` as checks grow. `HK=0 git commit` skips the hooks.
 
-Herdr installs these dependencies in new worktrees through `npm ci`. Run it
-manually in worktrees created outside Herdr. `make lint-shell` runs the shell
+Worktree setup installs these dependencies in new worktrees through `npm ci`.
+Run it manually in a worktree that skipped setup. `make lint-shell` runs the shell
 checks without npm dependencies.
 
 ## Manual Configuration
@@ -111,18 +111,16 @@ After running chezmoi, configure these manually:
 - **Keyboard Layout** — Add [Seigiard Layout](https://github.com/Seigiard/keyboard-layout)
 - **System Settings** — See `macos-settings.md` for manual tweaks
 
-### Herdr
+### Worktree setup
 
-The Herdr app mods provide the supported workspace, sidebar, pull-request,
-tab-name, and agent-limit behavior. The former TUI server and its plugins are
-not installed by this repository.
-
-Worktree preparation is provided by the standalone
+T3 Code and Claude Code create worktrees; each new one is prepared by the
+standalone
 [`Seigiard/herdr-worktree-setup`](https://github.com/Seigiard/herdr-worktree-setup)
 package. The package is pinned as a chezmoi external at
 `~/.local/lib/herdr-worktree-setup`; this repository retains its
-repository-keyed policy in `~/.config/herdr-worktree-setup/config.toml`.
-Generated app worktrees keep their generated branch names.
+repository-keyed policy in `~/.config/herdr-worktree-setup/config.toml`. The
+package keeps the name of the Herdr app it was written for; the app itself is
+no longer part of this setup (ADR-0029).
 
 ### Membrane workspace clones
 
@@ -163,7 +161,7 @@ Each laptop holds its own private key at `~/.ssh/<role>`; chezmoi renders
 `home/.chezmoidata/machines.yaml`. The server keeps no outbound key
 (ADR-0004); attended git access from it uses a dedicated forwarded session,
 `ssh -A server`. The `agents` role is the Incus VM on the server where agents
-and herdr-core run. It holds its own key and its own secrets file (ADR-0027);
+run. It holds its own key and its own secrets file (ADR-0027);
 `Seigiard/homelab` creates the VM and binds the role. Key placement, replacement, and the enrollment of a laptop
 for secrets are in [`docs/machine-secrets.md`](docs/machine-secrets.md).
 
@@ -185,7 +183,6 @@ home/
 │   │   ├── Brewfile          # Cross-platform CLI tools
 │   │   └── Brewfile.macos    # macOS apps and casks
 │   ├── ghostty/
-│   ├── kitty/                # kitty.conf + herdr.conf
 │   ├── karabiner/
 │   └── yazi/
 ├── dot_zshenv.tmpl           # Exports API keys from the age-encrypted machine secrets

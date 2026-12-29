@@ -1,6 +1,6 @@
-.PHONY: help test-python test-ubuntu test-ubuntu-herdr test-local edit-secrets reencrypt-secrets edit-agent-secrets reencrypt-agent-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi test-my-status-limits test-my-spaces-metrics test-my-spaces-origins test-my-spaces-tree test-my-agents-attention lint clean build-docker shell-ubuntu test-keep-awake-mod
+.PHONY: help test-python test-ubuntu test-local edit-secrets reencrypt-secrets edit-agent-secrets reencrypt-agent-secrets test-suite test-docker test-templates test-pi-agents-local test-agents-local-opencode test-pi-brew-auto-update test-agent-hooks-core test-agent-hooks-opencode test-agent-hooks-pi lint clean build-docker shell-ubuntu
 
-.PHONY: lint-yaml lint-shell lint-secrets lint-secrets-staged lint-actions lint-typos lint-python format-python install-git-hooks test-my-new-agent-palette test-my-agent-remove
+.PHONY: lint-yaml lint-shell lint-secrets lint-secrets-staged lint-actions lint-typos lint-python format-python install-git-hooks
 
 help:
 	@echo "Chezmoi Dotfiles - Available commands:"
@@ -8,7 +8,6 @@ help:
 	@echo "  make test-python      Run general Python contract tests"
 	@echo "  make restore-tinycast  Repair Tinycast commands on macOS"
 	@echo "  make test-ubuntu      Run tests in Ubuntu Docker container"
-	@echo "  make test-ubuntu-herdr  Run Ubuntu Docker tests through the checkout herdr-run"
 	@echo "  make test-suite       Run the post-apply suite in parallel (host-safe files)"
 	@echo "  make test-templates   Run template tests in Docker (may rebuild images)"
 	@echo "  make test-pi-agents-local  Run focused Pi local-instructions extension tests"
@@ -17,14 +16,6 @@ help:
 	@echo "  make test-agent-hooks-core  Run focused agent-hooks dispatch core tests"
 	@echo "  make test-agent-hooks-opencode  Run focused agent-hooks opencode adapter tests"
 	@echo "  make test-agent-hooks-pi  Run focused agent-hooks Pi adapter tests"
-	@echo "  make test-my-status-limits  Run focused my-status account limits tests"
-	@echo "  make test-my-spaces-metrics  Run focused my-spaces machine metrics tests"
-	@echo "  make test-my-spaces-origins  Run focused my-spaces repository origins tests"
-	@echo "  make test-my-agents-attention  Run focused my-agents attention tests"
-	@echo "  make test-my-spaces-tree       Run focused sidebar tree tests"
-	@echo "  make test-my-new-agent-palette  Run focused new agent palette tests"
-	@echo "  make test-my-agent-remove  Run focused agent removal tests"
-	@echo "  make test-keep-awake-mod  Run focused Herdr app keep-awake mod tests"
 	@echo "  make test-local       Diff checkout source against current home (dry-run)"
 	@echo "  make edit-secrets     Edit the age-encrypted machine secrets in this checkout"
 	@echo "  make reencrypt-secrets  Re-encrypt the machine secrets for the current recipients"
@@ -61,9 +52,6 @@ build-docker:
 test-ubuntu: test-python build-docker
 	docker compose -f docker/docker-compose.yml run --rm test-ubuntu
 
-test-ubuntu-herdr:
-	home/dot_local/bin/executable_herdr-run test-ubuntu-$(notdir $(CURDIR)) --cwd "$(CURDIR)" --wait -- make test-ubuntu
-
 test-templates: test-python build-docker
 	docker compose -f docker/docker-compose.yml run --rm -T test-ubuntu \
 		'set -e && (cd /home/testuser/dotfiles && cp -r . /home/testuser/.local/share/chezmoi/) && \
@@ -88,33 +76,6 @@ test-agent-hooks-opencode:
 
 test-agent-hooks-pi:
 	bun test tests/agent-hooks-pi-adapter.test.ts
-
-test-my-status-limits:
-	bun test tests/herdr-my-status-limits.test.ts
-
-test-my-spaces-metrics:
-	bun test tests/herdr-my-spaces-metrics.test.ts
-
-test-my-spaces-origins:
-	bun test tests/herdr-my-spaces-origins.test.ts
-
-test-my-agents-attention:
-	bun test tests/herdr-my-agents-attention.test.ts
-
-test-my-spaces-tree:
-	bun test tests/herdr-my-spaces-tree.test.ts
-
-test-my-new-agent-palette:
-	bun test tests/herdr-my-new-agent-palette.test.ts
-
-test-my-agent-remove:
-	bun test tests/herdr-my-agent-remove.test.ts
-
-test-my-worktree-setup:
-	bun test tests/herdr-my-worktree-setup.test.ts
-
-test-keep-awake-mod:
-	bun test tests/herdr-keep-awake-mod.test.ts
 
 shell-ubuntu: build-docker
 	docker compose -f docker/docker-compose.yml run --rm ubuntu /bin/zsh

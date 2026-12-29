@@ -20,7 +20,7 @@ max-parallel = 6
 
 # One pool for every round, whatever directory it was launched from. `tasks-dir`
 # otherwise resolves against the process working directory, so a review run in a
-# herdr worktree wrote its archive into that worktree and lost it when the
+# worktree wrote its archive into that worktree and lost it when the
 # worktree went away. Rounds are the evidence `revmux self` and issue #353 read,
 # so they have to accumulate in one place rather than one per checkout.
 #

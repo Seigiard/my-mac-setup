@@ -77,10 +77,7 @@ _smoke_critical_paths() {
   )
   if is_macos; then
     paths+=(
-      .hammerspoon
       .config/ghostty
-      .config/kitty/kitty.conf
-      .config/kitty/herdr.conf
       .config/karabiner
       "Library/Application Support/winc/config.json"
     )
@@ -313,8 +310,7 @@ function test_smoke_021_explicit_only_workflow_keeps_manual_invocation_b() {
 # deployed surface already writes; it drifts silently when a shared file is
 # renamed and its entry here is forgotten. Cross-check both independent sides
 # instead: every ~/.claude/shared/*.md pointer written in the deployed surface
-# (CLAUDE.md, skills, agents, hooks, output-styles, and the herdr
-# child-launch lib) must resolve to a real file, and conversely every deployed
+# (CLAUDE.md, skills, agents, hooks and output-styles) must resolve to a real file, and conversely every deployed
 # shared file except the directory's own README index must be reachable from
 # at least one such pointer, or it is dead weight nothing loads. The scanned
 # paths are chezmoi-managed content dirs only (see home/private_dot_claude/*)
@@ -350,65 +346,6 @@ function test_smoke_022_shared_references_form_a_closed_reference_set() {
 # ===========================================
 # macOS-only configs (skipped on Linux)
 # ===========================================
-
-function test_smoke_024_kitty_includes_its_herdr_bindings_and_keeps_the() {
-  _bats_test_init 24 'kitty includes its herdr bindings and every include resolves (macOS only)'
-  is_macos || skip "Not on macOS"
-  local config="$HOME/.config/kitty/kitty.conf"
-  # The herdr include is cross-component wiring (tests 26-28 assert herdr.conf
-  # content that only matters if kitty loads it). Which theme is included is a
-  # preference; the contract is referential — kitty silently skips a missing
-  # include, so a dangling one drops its theme or bindings without an error.
-  # Two independent sides: the include statements vs the deployed config dir.
-  assert_file_contains "$config" "^include herdr.conf$"
-  local include target
-  run grep -o '^include .*$' "$config"
-  assert_success
-  while IFS= read -r include; do
-    target="${include#include }"
-    assert_file_exists "$HOME/.config/kitty/$target"
-  done <<< "$output"
-}
-
-function test_smoke_025_kitty_font_family_is_one_kitty_accepts_as_monosp() {
-  _bats_test_init 25 'kitty font family is one kitty accepts as monospaced (macOS only)'
-  is_macos || skip "Not on macOS"
-  # kitty rejects the non-Mono "IosevkaTerm Nerd Font" that ghostty uses and
-  # falls back to Menlo without failing, so pin the Mono family explicitly.
-  assert_file_contains "$HOME/.config/kitty/kitty.conf" \
-    "^font_family  *IosevkaTerm Nerd Font Mono$"
-}
-
-function test_smoke_026_kitty_auto_launches_herdr_without_exec_ing_it_ma() {
-  _bats_test_init 26 'kitty auto-launches herdr without exec'\''ing it (macOS only)'
-  is_macos || skip "Not on macOS"
-  local config="$HOME/.config/kitty/herdr.conf"
-  # Detaching from herdr must return to a plain login shell, so herdr is run
-  # as a normal command and the shell is exec'd afterwards.
-  assert_file_contains "$config" "^shell /bin/zsh -lc .*herdr"
-  assert_file_contains "$config" "^shell /bin/zsh -lc .*exec /bin/zsh -l"
-}
-
-function test_smoke_028_kitty_herdr_bindings_survive_a_non_latin_keyboard() {
-  _bats_test_init 28 'kitty herdr bindings survive a non-Latin keyboard layout (macOS only)'
-  is_macos || skip "Not on macOS"
-  local config="$HOME/.config/kitty/herdr.conf"
-  # Without --allow-fallback=shifted,ascii kitty drops a letter-key override
-  # from the physical-key lookup on a non-Latin layout, and its own built-in
-  # action fires instead: cmd+t would open a kitty tab, not a herdr tab.
-  # This is the kitty counterpart of ghostty's cmd+KeyT physical-key syntax.
-  assert_file_contains "$config" \
-    "^map --allow-fallback=shifted,ascii cmd+t send_text all "
-  assert_file_contains "$config" \
-    "^map --allow-fallback=shifted,ascii ctrl+shift+h send_text all "
-  # Every letter, digit and bracket binding needs the flag. Arrow, Tab and
-  # Enter keys do not, because the keyboard layout does not change them.
-  local risky
-  risky=$(grep '^map [^-]' "$config" \
-    | grep ' send_text ' \
-    | grep -vE '[+ ](enter|tab|left|right|up|down) send_text ' || true)
-  [ -z "$risky" ] || fail "bindings missing --allow-fallback: $risky"
-}
 
 function test_smoke_030_lazygit_config_keeps_russian_layout_keybindings() {
   _bats_test_init 30 'lazygit config keeps Russian-layout keybindings and popup exit (macOS only)'

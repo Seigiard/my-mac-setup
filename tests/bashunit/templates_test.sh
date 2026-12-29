@@ -1219,27 +1219,6 @@ function test_templates_0151_private_settings_registers_handoff_and_worktree_hoo
   assert_file_exists "$output"
 }
 
-function test_templates_0154_private_settings_registers_hc_child_wake_stop_hook() {
-  _bats_test_init 154 'private settings register the managed hc child wake stop hook'
-  local hook="$HOME/.claude/hooks/hc-child-wake-stop.sh"
-  BATS_TEST_TMPFILE="$(mktemp)"
-
-  # given
-  run render_template "$SOURCE_ROOT/private_dot_claude/private_settings.json.tmpl"
-  assert_success
-  printf '%s\n' "$output" > "$BATS_TEST_TMPFILE"
-
-  # when
-  run jq -r '.hooks.Stop[]?.hooks[]?.command' "$BATS_TEST_TMPFILE"
-  # then
-  assert_success
-  assert_line "bash '$hook'"
-
-  run chezmoi_host_partial source-path --source "$SOURCE_ROOT" "$hook"
-  assert_success
-  assert_file_exists "$output"
-}
-
 function test_templates_0152_private_settings_register_the_precompact_handoff_builder() {
   _bats_test_init 152 'private settings register the PreCompact handoff builder'
   BATS_TEST_TMPFILE="$(mktemp)"
