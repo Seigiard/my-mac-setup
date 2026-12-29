@@ -5,8 +5,6 @@ config/fish/fish_variables
 .idea
 .worktrees
 home/private_dot_config/private_karabiner/automatic_backups/
-/configs/Tinycast-*.tinycast*
-/configs/Tinycast-extensions-*.tar.gz*
 
 # bashunit runtime state (last-failed cache)
 .bashunit/
