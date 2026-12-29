@@ -1,0 +1,14 @@
+#!/usr/bin/ruby
+defaults = {
+  'hotkey' => 'option+space',
+  'input_source' => 'latin',
+  'currency' => 'on',
+  'clipboard' => 'on',
+  'commands' => 'on',
+  'system_actions' => 'on'
+}
+STDIN.each_line do |line|
+  defaults.delete(line.split('=', 2).first.strip)
+  puts line
+end
+defaults.each { |key, value| puts "#{key} = #{value}" }

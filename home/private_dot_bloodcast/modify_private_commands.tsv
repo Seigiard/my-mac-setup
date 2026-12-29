@@ -1,0 +1,12 @@
+#!/usr/bin/ruby
+managed = DATA.readlines(chomp: true)
+targets = managed.map { |row| row.split("\t", 2).first }
+STDIN.each_line do |line|
+  puts line unless targets.include?(line.chomp.split("\t", 2).first)
+end
+puts managed
+__END__
+Translate to English	shell show	exec /usr/bin/ruby "$HOME/.bloodcast/helpers/writing/main.rb" en < <(builtin printf '%s' {selection})
+Translate to Ukrainian	shell show	exec /usr/bin/ruby "$HOME/.bloodcast/helpers/writing/main.rb" ua < <(builtin printf '%s' {selection})
+Translate to Slovak	shell show	exec /usr/bin/ruby "$HOME/.bloodcast/helpers/writing/main.rb" sk < <(builtin printf '%s' {selection})
+Fix Grammar	shell show	exec /usr/bin/ruby "$HOME/.bloodcast/helpers/writing/main.rb" fix < <(builtin printf '%s' {selection})

@@ -45,6 +45,9 @@ brew "ghostscript"  # gs
 brew "librsvg"      # rsvg-convert
 
 # AI coding agents (macOS-only casks; cross-platform ones live in Brewfile)
+{{ if stat (joinPath .chezmoi.destDir ".config/bloodcast-homebrew") -}}
+cask "chloevpin/tap/bloodcast", trusted: true
+{{ end -}}
 cask "claude-code"
 cask "t3-code"
 # Browser for the local Claude and Codex history that the memex CLI indexes (Brewfile).
