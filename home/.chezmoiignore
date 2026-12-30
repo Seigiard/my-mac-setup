@@ -30,6 +30,8 @@ LICENSE
 {{ if not (and $ageIdentity (stat $ageIdentity)) }}
 .config/secrets
 .config/secrets/**
+Library/Application Support/Keylet Signing
+Library/Application Support/Keylet Signing/**
 {{ end }}
 
 # Each role deploys only the secrets file of its own scope: the agents VM

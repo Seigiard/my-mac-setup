@@ -84,12 +84,8 @@ edit-secrets:
 
 # Re-encrypts the machine secrets for the recipients in the host config. Run it
 # after `chezmoi init` picked up an enrollment or a revocation in machines.yaml.
-SECRETS_SOURCE := home/private_dot_config/secrets/encrypted_private_api-keys.yaml.age
 reencrypt-secrets:
-	@tmp=$$(mktemp "$(SECRETS_SOURCE).XXXXXX") && \
-	  chezmoi decrypt "$(SECRETS_SOURCE)" | chezmoi encrypt > "$$tmp" && \
-	  mv -f "$$tmp" "$(SECRETS_SOURCE)" && \
-	  echo "re-encrypted $(SECRETS_SOURCE)"
+	@bash scripts/reencrypt-laptop-secrets.sh
 
 # The agents VM reads its own secrets file (ADR-0027). Its recipients are every
 # enrolled role in machines.yaml: the VM reads it, the laptops edit it. The
