@@ -16,8 +16,8 @@ or later and Bloodcast 0.1.4 or later for keyboard and script support.
    Bloodcast from Applications. Verify the download before allowing an
    unsigned or unnotarized build. Check Accessibility for selection and
    window commands, and Automation for Spotify.
-4. Free Command-Space in Spotlight or other launchers first.
-   Open search with Command-Space. Check Ghostty with `t`, clipboard history
+4. Free Option-Space for Bloodcast. Switchblade uses Command-Space.
+   Open Bloodcast with Option-Space. Check Ghostty with `t`, clipboard history
    with Shift-Command-V, and window placement with Control-Shift-Command
    and each arrow. Try `200 uah in eur` and `password 24`. The built-in
    generator has no 90-second clipboard timer.

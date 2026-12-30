@@ -1,5 +1,5 @@
 #!/bin/sh
-prefs='hotkey = cmd+space
+prefs='hotkey = option+space
 input_source = latin
 appearance = auto
 clipboard = on
