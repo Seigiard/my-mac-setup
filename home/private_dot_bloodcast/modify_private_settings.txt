@@ -2,7 +2,7 @@
 prefs='hotkey = option+space
 input_source = latin
 appearance = auto
-clipboard = on
+clipboard = off
 clipboard_hours = 0
 commands = on
 snippets = on
