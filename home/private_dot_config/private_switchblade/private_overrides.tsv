@@ -6,7 +6,11 @@ A	en	ext:writing/en
 A	ua	ext:writing/ua
 A	sk	ext:writing/sk
 A	fix	ext:writing/fix
-K	opt+space
+A	t	app:/Applications/Ghostty.app
+A	tg	app:/Applications/Telegram.app
+A	bz	app:/Applications/Zen.app
+A	bw	app:/Applications/Helium.app
+K	cmd+space
 V	0
 CS	0
 FS	0
