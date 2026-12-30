@@ -178,13 +178,21 @@ home/
 │   │   ├── Brewfile          # Cross-platform CLI tools
 │   │   └── Brewfile.macos    # macOS apps and casks
 │   ├── ghostty/
-│   ├── karabiner/
 │   └── yazi/
 ├── dot_zshenv.tmpl           # Exports API keys from the age-encrypted machine secrets
 ├── dot_aliases
 ├── dot_gitconfig.tmpl
 └── ...
 ```
+
+On macOS, Homebrew installs [Keylet](https://github.com/Seigiard/Keylet) for keyboard shortcuts.
+Keylet 0.1.1 and later read `~/.config/keylet/settings.json` at launch. This file controls layout
+assignments, timing in milliseconds, keyboard options, interception, and Open at login.
+Quit Keylet before applying changes with chezmoi, then reopen it. To share changes made in Keylet,
+run `chezmoi re-add ~/.config/keylet/settings.json` and commit the updated file.
+Grant Accessibility and Input Monitoring on each Mac. If Keylet pauses, click Enable after granting access.
+Each Mac keeps its own snapshots for restoring keyboard mappings.
+Uninstall Karabiner before enabling Keylet on a Mac that still runs it.
 
 ## Usage
 

@@ -4,7 +4,6 @@ __pycache__
 config/fish/fish_variables
 .idea
 .worktrees
-home/private_dot_config/private_karabiner/automatic_backups/
 
 # bashunit runtime state (last-failed cache)
 .bashunit/
@@ -16,3 +15,5 @@ home/private_dot_config/private_karabiner/automatic_backups/
 tests/style-ab/runs/
 
 !.revmux/profile.md
+
+/tools/Keylet/build/

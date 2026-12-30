@@ -79,7 +79,6 @@ _smoke_critical_paths() {
   if is_macos; then
     paths+=(
       .config/ghostty
-      .config/karabiner
       "Library/Application Support/winc/config.json"
     )
   fi

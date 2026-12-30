@@ -34,6 +34,20 @@ home/private_dot_config/secrets/encrypted_private_api-keys.yaml.age   (git: ciph
   `~/.ssh/<role>` on that laptop only, with no passphrase. chezmoi manages the
   public keys and `authorized_keys`; the private key is placed by hand.
 
+## Keylet release signing
+
+Chezmoi copies the encrypted signing bundle to
+`~/Library/Application Support/Keylet Signing/release.pem.age` on enrolled Macs.
+The source is `home/private_Library/private_Application Support/private_Keylet Signing/private_release.pem.age`.
+Keep the source name free of the `encrypted_` prefix so the deployed file remains encrypted.
+Keylet's release script decrypts it only for signing. The app itself needs no access to the key.
+
+Follow the laptop enrollment steps below before retiring the last enrolled Mac.
+`make reencrypt-secrets` updates both the API keys and the Keylet bundle.
+On the replacement Mac, run `make release` in the Keylet repository to check the signing identity.
+Losing every enrolled identity makes the Git copies unusable. If a laptop identity leaks,
+rotate the signing certificate too. Revocation cannot protect earlier commits.
+
 ## Day to day
 
 ### Change or add a value
