@@ -9,7 +9,6 @@
     "navigation" : true,
     "right" : "org.sil.ukelele.keyboardlayout.seigiardlayout.cyrillic-seigiardtypography",
     "space" : "org.sil.ukelele.keyboardlayout.seigiardlayout.english-seigiardtypography",
-    "swap" : true,
     "tap" : 300
   }
 }
