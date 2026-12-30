@@ -14,8 +14,9 @@ H	cmd:window_left_half	11	123	⌃⌘⇧←
 H	cmd:window_right_half	11	124	⌃⌘⇧→
 H	cmd:window_maximize	11	126	⌃⌘⇧↑
 H	cmd:window_center_half	11	125	⌃⌘⇧↓
+H	cmd:clipboard	3	9	⌘⇧V
 K	cmd+space
-V	0
+V	1
 CS	0
 FS	0
 DC	EUR
