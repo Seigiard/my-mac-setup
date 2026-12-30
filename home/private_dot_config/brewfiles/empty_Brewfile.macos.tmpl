@@ -46,6 +46,9 @@ brew "librsvg"      # rsvg-convert
 
 cask "chloevpin/tap/bloodcast", trusted: true
 cask "seigiard/tap/keylet", trusted: true
+{{ if eq .chezmoi.arch "arm64" -}}
+cask "anomalyco/tap/switchblade", trusted: true
+{{ end -}}
 
 # AI coding agents (macOS-only casks; cross-platform ones live in Brewfile)
 cask "claude-code"
