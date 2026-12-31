@@ -1,0 +1,16 @@
+name Writing with OpenCode
+about Translate or proofread selected text, then review and paste the result.
+version 1.0.0
+kind ai
+needs selection
+needs tool opencode
+setting model OpenCode model
+start openai/gpt-6.2-sol
+command en EN · Translate to English
+words english
+command ua UA · Translate to Ukrainian
+words uk ukrainian
+command sk SK · Translate to Slovak
+words slovak
+command fix Fix Grammar
+words fix grammar proofreading

@@ -1,0 +1,52 @@
+[en]
+let instruction Translate the following text into English.
+use transform
+
+[ua]
+let instruction Translate the following text into Ukrainian.
+use transform
+
+[sk]
+let instruction Translate the following text into Slovak.
+use transform
+
+[fix]
+let instruction Correct spelling, punctuation and grammar in the original language.
+use transform
+
+[part transform]
+let source {selection|trim}
+when source
+  run opencode
+  with run
+  with --archived
+  with --agent
+  with bloodcast-writing
+  with --format
+  with json
+  with --model
+  with {set.model|or:openai/gpt-6.2-sol}
+  input {instruction}\n{selection}
+  failed * OpenCode failed. Check the model, sign-in and writing agent.
+  let output
+  let completed
+  each lines
+    when type = text
+      set output {output}{part.text}
+    end
+    when type = step_finish && part.reason = stop
+      set completed yes
+    end
+  end
+  when completed && output
+    page {output}
+    paste {output}
+    label Paste Result
+    copy {output}
+    label Copy Result
+  else
+    nothing OpenCode returned no complete result.
+  end
+else
+  nothing Select text in the source application first.
+end
