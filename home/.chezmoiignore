@@ -48,6 +48,8 @@ Library/Application Support/Keylet Signing/**
 # macOS-only files (ignore on Linux)
 # Patterns match target paths, not source names
 {{ if ne .chezmoi.os "darwin" }}
+.bloodcast
+.bloodcast/**
 .memex
 .memex/**
 Library
