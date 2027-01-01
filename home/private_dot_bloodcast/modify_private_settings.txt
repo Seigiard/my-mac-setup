@@ -1,8 +1,9 @@
 #!/bin/sh
 prefs='hotkey = cmd+space
 input_source = latin
-clipboard = off
-clipboard_hours = 0
+clipboard = on
+clipboard_hours = 2160
+clipboard_keep = all
 commands = on
 snippets = on
 system_settings = on
