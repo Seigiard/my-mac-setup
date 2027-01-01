@@ -10,18 +10,8 @@ A	t	app:/Applications/Ghostty.app
 A	tg	app:/Applications/Telegram.app
 A	bz	app:/Applications/Zen.app
 A	bw	app:/Applications/Helium.app
-H	app:/Applications/Ghostty.app	11	17	⌃⌘⇧T
-H	app:/Applications/Linear.app	11	34	⌃⌘⇧I
-H	app:/Applications/Slack.app	11	1	⌃⌘⇧S
-H	app:/Applications/Helium.app	11	11	⌃⌘⇧B
-H	app:/Applications/winc.app	11	14	⌃⌘⇧E
-H	cmd:window_left_half	11	123	⌃⌘⇧←
-H	cmd:window_right_half	11	124	⌃⌘⇧→
-H	cmd:window_maximize	11	126	⌃⌘⇧↑
-H	cmd:window_center_half	11	125	⌃⌘⇧↓
-H	cmd:clipboard	3	9	⌘⇧V
 K	opt+space
-V	1
+V	0
 CS	0
 FS	0
 DC	EUR
