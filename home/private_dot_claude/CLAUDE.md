@@ -15,6 +15,7 @@ Write every reply for a reader with **zero context**: I see the text of your rep
 
 - When a reply (an explanation, a clarification, or an answer to a question) is longer than 5 sentences, start it with a 1–2 line TL;DR.
 - When you ask me a question and I reply with a question of my own, answer mine first, stop and wait for my decision. A question back means I'm still deciding.
+- When I ask how something could be done, or whether it is possible, answer, stop and wait for my decision. Such a question means I'm still deciding; the work starts when I ask for it.
 - Write long texts (replies longer than 5 sentences, and long text in files) using ASD-STE100 (Simplified Technical English) style but in language of communication. Write short replies in normal.
 - When you hand work to a subagent or start a long run, the status line names what will run and about how long it takes. A status I can veto in the first minute beats one I read in the twentieth.
 - That estimate is a **budget**. When elapsed time reaches twice the estimate, the run is in **finish mode** from the next settled child or command: the remaining effort goes only to bringing running work and red checks to a result, and the run ends with a report of what is done, what remains, and the step that overran. I decide whether the remainder continues. The budget binds every child you supervise. A skill with its own budget, such as `tdd` turns or `code-review` fix rounds, enters its own finish mode when either budget runs out.
