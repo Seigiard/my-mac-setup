@@ -330,10 +330,24 @@ function flattenQuotedNewlines(masked: string): string {
 
 function commandWordsAreInert(masked: string): boolean {
   for (const simple of masked.split(/\|\||&&|\|&|[;&|\n]/)) {
-    const words = simple
+    let words = simple
       .trim()
       .split(/[ \t]+/)
       .filter((word) => word !== "");
+
+    if (words.length === 0) continue;
+
+    if (words[0] === "for" || words[0] === "select") {
+      if (words.length > 1 && !IDENTIFIER.test(words[1])) return false;
+      continue;
+    }
+
+    if (words[0] === "done") {
+      if (words.length > 1) return false;
+      continue;
+    }
+
+    if (words[0] === "do") words = words.slice(1);
 
     if (words.length === 0) continue;
 
