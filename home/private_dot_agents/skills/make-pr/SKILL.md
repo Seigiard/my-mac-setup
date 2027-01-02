@@ -12,7 +12,7 @@ Commit, merge the base, capture evidence, describe, publish, check. The body fol
 | Invocation | Steps |
 |---|---|
 | none | Full flow, steps 1 to 10. |
-| `describe [PR number or URL]` | Steps 1, 5, 6, then the `gh pr edit` line of step 7 and the PR URL. The PR is the given one, else the open PR of the current branch; with neither, stop and say so. |
+| `describe [PR number or URL]` | Steps 1, 5, 6, then the `gh pr edit` line of step 7, then the step 9 report, which ends the run. The PR is the given one, else the open PR of the current branch; with neither, stop and say so. |
 | `--no-evidence` | Step 4 skipped; the Visuals line says why. |
 
 ## Workflow
@@ -28,6 +28,14 @@ gh pr list --state open --head "$branch" --json number,url,title,body,headReposi
 ```
 
 Only an exit-0 `[]` means "no PR yet". A non-zero exit is unknown: stop and show it. With results, take the entry whose head owner and branch match this checkout; an ambiguous match stops here too. On the default branch, stop: a PR needs a branch.
+
+In `describe` mode with a PR number or URL, the given PR replaces the lookup by branch. Run the block's `branch=` line, then:
+
+```bash
+gh pr view <number or URL> --json number,state,isCrossRepository,baseRefName,headRefName,url,title,body
+```
+
+A non-zero exit stops the run: show it. Steps 5 and 6 read the diff and the evidence from this checkout, so the run continues only for an `OPEN` PR of this repository whose `headRefName` equals `$branch`. For another `state` or a cross-repository PR, stop and say so; for another `headRefName`, stop and name it as the branch to check out. Then `$number` is the PR's `number` and `$base` is its `baseRefName`: run the block's fetch and log lines with that base, and skip its `gh pr list` line.
 
 A repository may carry its own PR contract, and this skill reads it rather than assuming one: `.github/PULL_REQUEST_TEMPLATE.md` first, then a PR-body section in `AGENTS.md` or `CLAUDE.md`. From it take three things: section headings, evidence rules, and the commands it documents for screenshots, image hosting, or demo pages. Also resolve the work item the PR belongs to, taking the first source that has one: references already in the existing PR body, the issues GitHub links to the PR (`gh pr view --json closingIssuesReferences`), a ticket key (`[A-Z]+-\d+`) in the commit subjects or existing title, and last the branch name.
 
