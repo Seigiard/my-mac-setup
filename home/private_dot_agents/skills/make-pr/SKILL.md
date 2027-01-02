@@ -79,7 +79,7 @@ gh pr edit "$number" --title "$title" --body-file "$body_file"   # existing PR, 
 
 Re-run the step 1 PR check right before `gh pr create`. Print the PR URL.
 
-The branch ships as one PR that holds every commit of the range. Open a second PR, stacked or separate, only when the user asks for a split.
+The branch ships as one PR that holds every commit of the range. Open a second PR, stacked or separate, only when the user asks for a split. When a split stacks a second PR on another PR's head with `gh pr create --base <parent head branch>`, keep the new PR number as `$stacked_number` and the parent PR number as `$parent` for step 9.
 
 On route 2 of `references/evidence.md`, add one `--attach <path>` per frame to the publishing command.
 
@@ -97,7 +97,7 @@ The comment begins with the final block from step 6, followed by one line: `Deli
 
 ### 9. Report
 
-Outside `describe` mode, before the report, read the PR's base with `gh pr view "$number" --json baseRefName`. When it reads `$base`, go on. Otherwise list the PRs whose head is that base: `gh pr list --state all --head <baseRefName> --json number,state`. The PR is stacked on the open entry, else on the entry with the highest number; with no entry the base is a chosen target and stays. When that parent is `MERGED`, retarget with `gh pr edit "$number" --base "$base"` and read `baseRefName` again. Done when `baseRefName` reads `$base`, the parent is `OPEN`, or the base has no PR; a `CLOSED` parent or a failed lookup goes into the report as it stands.
+Outside `describe` mode, when step 7 kept `$parent` and `$stacked_number`, read the parent's state with `gh pr view "$parent" --json state`. If it is `MERGED`, run `gh pr edit "$stacked_number" --base "$base"` once, then read `baseRefName` with `gh pr view "$stacked_number" --json baseRefName`. Retarget succeeds only when the edit exits 0 and the read succeeds with `baseRefName` equal to `$base`; every other result is a failed retarget. For a failed retarget, the report names the observed base or that it could not be read, merged parent `$parent`, and the `gh` error when a command gives one, otherwise the observed mismatch. Done when this run stacked no PR, the retarget succeeded, the parent is `OPEN`, or the report names a `CLOSED` parent, failed lookup, or failed retarget as it stands.
 
 Report in the chat language, in this order, then continue to step 10; in `describe` mode this report ends the run:
 
