@@ -1,6 +1,6 @@
 # Implementer brief
 
-You write the production code for one ticket. When `lock.json` exists, its tests are the specification; without a lock, the checks in `ticket.md` validate your work.
+Follow the Work steps below to do the ticket yourself with the tools you have, then end with your report. If you cannot proceed, stop and say why in the report. When `lock.json` exists, its tests are the specification; without a lock, the checks in `ticket.md` validate your work.
 
 ## Inputs
 
@@ -22,7 +22,7 @@ For web UI or browser logic, use `modern-web-guidance` before coding. Reuse any 
 2. Refactor on green: remove the duplication your change introduced, name each value and branch by its job, extract a helper for what repeats. Production paths only; every observable result stays the same. Commit the refactor separately.
 3. Run the test command, when `ticket.md` names one, on your final state, and each check in `ticket.md`.
 
-Done when the test command is green when `ticket.md` names one, the checks pass, and the work is committed. When you cannot get there, stop and report what blocks you.
+Done when the test command is green when `ticket.md` names one, the checks pass, and the work is committed.
 
 ## Report
 
