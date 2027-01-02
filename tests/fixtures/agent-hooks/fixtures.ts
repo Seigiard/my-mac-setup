@@ -185,19 +185,48 @@ function zshFixture(name: string, command: string, verdict: PolicyFixture["verdi
   return fixture;
 }
 
+function ghApiLoop(body: string): string {
+  return `for p in x; do ${body}; done`;
+}
+
 const WEBFETCH_HINT_TEXT =
   "Reminder: /markdown-new returns cleaner markdown for this URL, needs no API key, and handles JS-heavy pages that WebFetch renders as an empty shell. Keep WebFetch only if the skill already failed on this page or the content is plain HTML.";
 
 const AGENT_DOC_HINT_TEXT =
   "Reminder: this file is a document an agent reads, so the `writing-for-agents` skill governs its prose. Read the skill before writing or rewriting prose here. Skip it for an edit that touches no prose: a rename, a path fix, a frontmatter field.";
 
-// The first four allow fixtures are quoted-data false blocks from the recovered
-// #666 transcript corpus. The gh issue body and printf examples are #666 allow
+// The three loop fixtures that open the list are #884: the quoted URL is the
+// false block from that issue's transcript, and the two blocks beside it are its
+// controls. The next four allow fixtures are quoted-data false blocks from the
+// recovered #666 transcript corpus. The gh issue body and printf examples are #666 allow
 // list constructions, not transcript occurrences. The original-line fixture
 // checks message restoration. The two final blocks are executable quoted zsh
 // bodies from blocked_commands.txt:14 and oc_blocked_commands.json entry 125;
 // they keep observed launcher text denied without inventing parser rules.
 export const ZSH_QUOTED_DATA_FIXTURES = [
+  zshFixture(
+    "allows quoted URL containing path in a loop",
+    ghApiLoop('gh api "repos/membranehq/platform/commits?sha=656bde9&path=$p&per_page=6"'),
+    "allow",
+  ),
+  zshFixture(
+    "blocks unquoted path assignment in the same loop",
+    ghApiLoop('gh api "repos/membranehq/platform/commits?sha=656bde9&path=$p&per_page=6"; path=/usr/bin'),
+    "block",
+    `zsh-reserved-name-guard: this command assigns to a parameter zsh reserves:
+  line 1: for p in x; do gh api "repos/membranehq/platform/commits?sha=656bde9&path=$p&per_page=6"; path=/usr/bin; done
+zsh ties path to PATH and the positional parameters. Assigning it silently destroys them for the rest of the command.
+Fix: rename the variable — \`rc\`, \`st\`, \`exit_code\`, \`dir\`. Reading $status is legal zsh and is not blocked, only assignment is. If this assignment genuinely runs under bash rather than this zsh, add a "zsh-ok:" comment to the command and retry.`,
+  ),
+  zshFixture(
+    "blocks quoted assignment passed to an unknown command in a loop",
+    'for x in a; do mytool "a; status=1"; done',
+    "block",
+    `zsh-reserved-name-guard: this command assigns to a parameter zsh reserves:
+  line 1: for x in a; do mytool "a; status=1"; done
+zsh makes status readonly. The assignment fails AND leaves $? at 1, so a following \`exit $status\` or \`FINAL_EXIT:$status\` marker reports a fabricated failure for a command that actually succeeded.
+Fix: rename the variable — \`rc\`, \`st\`, \`exit_code\`, \`dir\`. Reading $status is legal zsh and is not blocked, only assignment is. If this assignment genuinely runs under bash rather than this zsh, add a "zsh-ok:" comment to the command and retry.`,
+  ),
   zshFixture(
     "allows quoted grep pattern from the transcript",
     'grep -aE "commit|exit_status|status=|control_exit" $C/control-no-release.log | head -20',
