@@ -32,6 +32,7 @@ FAKE
   chmod +x "$FAKE_DIR/revmux"
   # the probe target: records what reached it, answers as FAKE_CLAUDE says
   PROBE_LOG="$BATS_TEST_TMPDIR/probe.log"
+  export XDG_CACHE_HOME="$BATS_TEST_TMPDIR/cache"
   cat > "$FAKE_DIR/claude" <<'FAKE'
 #!/usr/bin/env bash
 printf 'key=%s claudecode=%s args=%s\n' "${ANTHROPIC_API_KEY-unset}" "${CLAUDECODE-unset}" "$*" >> "$PROBE_LOG"
@@ -79,6 +80,11 @@ wrapped_revmux() {
     status=$?
     kill -- -"$watchdog" 2>/dev/null
     exit "$status"' bash "$@"
+}
+
+probe_review() {
+  wrapped_revmux PATH="$WITH_REAL" REVMUX_ANTHROPIC_API_KEY=key-canary FAKE_CLAUDE="$1" \
+    -- "$WRAP_DIR/revmux" --task t --run r
 }
 
 function test_revmux_wrapper_7301_routes_the_key_and_the_preserve_flag_to_the_real_binary() {
@@ -248,4 +254,51 @@ function test_revmux_wrapper_7310_passes_a_term_on_to_a_round_on_the_credit() {
   # #then revmux received it and its status comes back
   assert_equal "$(cat "$ready.got")" term
   assert_equal "$code" 143
+}
+
+function test_revmux_wrapper_7311_reuses_a_fresh_failed_probe() {
+  _bats_test_init 7311 'reuses a fresh failed probe'
+  # #given
+  run probe_review credit
+  assert_success
+  # #when
+  run --separate-stderr probe_review credit
+  # #then
+  assert_success
+  assert_equal "$(cat "$PROBE_LOG")" 'key=key-canary claudecode=unset args=--print --model haiku --output-format json --max-turns 1 reply with one word: ok'
+  assert_output "$(printf '%s\n' 'ANTHROPIC_API_KEY=unset' 'arg=--task' 'arg=t' 'arg=--run' 'arg=r')"
+  assert_equal "$stderr" "revmux: claude agents on the subscription; API probe failed earlier, not repeated: exit 1: \"result\":\"Your credit balance is too low\" (delete $XDG_CACHE_HOME/revmux/api-probe-failure to probe again)"
+}
+
+function test_revmux_wrapper_7312_probes_again_after_the_failure_expires() {
+  _bats_test_init 7312 'probes again after the failure expires'
+  # #given
+  export REVMUX_PROBE_FAILURE_TTL=1
+  run probe_review credit
+  assert_success
+  sleep 2
+  # #when
+  run probe_review credit
+  # #then
+  assert_success
+  assert_equal "$(cat "$PROBE_LOG")" "$(printf '%s\n' \
+    'key=key-canary claudecode=unset args=--print --model haiku --output-format json --max-turns 1 reply with one word: ok' \
+    'key=key-canary claudecode=unset args=--print --model haiku --output-format json --max-turns 1 reply with one word: ok')"
+}
+
+function test_revmux_wrapper_7313_reuses_a_failure_detected_after_the_round() {
+  _bats_test_init 7313 'reuses a failure detected after the round'
+  # #given
+  run probe_review ok-then-credit
+  assert_success
+  assert_equal "$(cat "$PROBE_LOG")" "$(printf '%s\n' \
+    'key=key-canary claudecode=unset args=--print --model haiku --output-format json --max-turns 1 reply with one word: ok' \
+    'key=key-canary claudecode=unset args=--print --model haiku --output-format json --max-turns 1 reply with one word: ok')"
+  # #when
+  run probe_review ok-then-credit
+  # #then
+  assert_success
+  assert_equal "$(cat "$PROBE_LOG")" "$(printf '%s\n' \
+    'key=key-canary claudecode=unset args=--print --model haiku --output-format json --max-turns 1 reply with one word: ok' \
+    'key=key-canary claudecode=unset args=--print --model haiku --output-format json --max-turns 1 reply with one word: ok')"
 }
