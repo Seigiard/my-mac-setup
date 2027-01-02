@@ -1360,6 +1360,9 @@ describe("protected-paths-guard", () => {
     ["mv ~/Projects/app /tmp/app", "block"],
     ["mv ~/Documents/Notes /tmp/notes", "block"],
     ["rm -f /tmp/claude-501/-project/session", "block"],
+    ["rm -rf /Users/dev/.t3/worktrees/app/branch", "block"],
+    ["rm -rf /Users/dev/.t3/worktrees/app", "block"],
+    ["rm -rf /Users/dev/.t3", "block"],
     ["rm -f ../../../.zshrc", "block"],
     ["rm -f 2>/dev/null ~/.zshrc", "block"],
     ["rm -f notes.txt &>/dev/null ~/.zshrc", "block"],
@@ -1421,6 +1424,7 @@ describe("protected-paths-guard", () => {
     ["mv /tmp/tool ~/.local/bin/tool", "allow"],
     ["rm -f /tmp/claude-501/-project/session/scratchpad/x", "allow"],
     ["rm -f ~/.herdr/worktrees/app/branch/x", "allow"],
+    ["rm -f /Users/dev/.t3/worktrees/app/branch/src/zz-probe.ts", "allow"],
     ["mv ~/.scratchpad/x-1 ~/Projects/app/x", "allow"],
     ["cd ~/Downloads && ls; cd /tmp/x && rm -f a.zip", "allow"],
     ["git rm ~/.zshrc; echo rm ~/.zshrc", "allow"],
@@ -1436,6 +1440,17 @@ describe("protected-paths-guard", () => {
       expect(decision.verdict).toBe(verdict);
     });
   }
+
+  test("allow: removal by relative path inside a T3 worktree", () => {
+    // #given
+    const raw = { tool_name: "Bash", tool_input: { command: "rm src/zz-probe.ts" } };
+
+    // #when
+    const decision = core.dispatch("claude", raw, { cwd: "/Users/dev/.t3/worktrees/app/branch", env: {} });
+
+    // #then
+    expect(decision.verdict).toBe("allow");
+  });
 
   test("Codex delegates Documents cleanup only to the zsh rm function", () => {
     // #given a personal file the managed shell moves to the scratchpad
