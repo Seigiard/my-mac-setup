@@ -10,7 +10,7 @@ Settle the routes in step 1 before loading the `revmux` skill. On the revmux
 route, use the `revmux` skill for scope resolution and the first round; use the preparation
 and collection procedure in step 2 for follow-up rounds and report summaries. This skill owns
 the apply and repeat policy below; it replaces revmux's interactive fix choice and its stock
-`references/loop.md` policy.
+`references/loop.md` policy. It also owns the lifetime of a fetched PR's worktree (step 1).
 
 When already acting as a reviewer inside revmux or another report-only review job, follow
 that job's supplied rubric and return findings directly.
@@ -34,6 +34,13 @@ Treat `plan:<path>` as goal context, not a path filter on the reviewed changes.
 Preserve existing user edits. Apply only to the local checkout being reviewed. A fetched
 PR in a temporary worktree is report-only unless the user explicitly authorizes editing
 that branch. `mode:agent` also requests one report-only round, with no apply loop.
+
+The caller owns the lifetime of what the `revmux` skill fetched for a PR: the worktree and its
+temp branch, or the scratch clone. Keep it until the loop ends: every route the last round
+launched has a terminal result, and each report a route wrote is read. Then remove it with the
+commands of revmux's `references/pr.md` step 5, on every exit path: finish, blocked, a failed
+route, report-only, and `mode:agent`. This replaces that step's timing, which removes the
+worktree as soon as revmux returns.
 
 Name the project's gates: lint, types, tests, and CI jobs. Ask what part of the diff no gate
 verifies. When nothing is left, take the no-review route.
@@ -146,10 +153,19 @@ reviewers may run at the same time. The revmux route reviews code paths, and the
 reviews prose paths. Each reads the other route's paths as context and reports a defect there
 only when it breaks its own paths. For example, revmux may report a manifest entry that names a
 skill the prose does not define. In round 1, keep the resolved base and range in the revmux
-handoff and append `-- <code paths>` to its diff and shortstat commands. Pass prose paths as
-revmux context, identifying them as the files the prose route reviews. In later rounds, scope
-revmux to one `--only <pathspec>` per code path. Prose paths are not user exclusions. In the
-prose prompt, list only prose paths as changed paths and name code paths as context.
+handoff and append `-- <code paths>` to its diff and shortstat commands. On a fetched PR, the
+round-1 scale is `git diff --shortstat <merge_base>...<head_sha> -- <code paths>`, run in the
+worktree; it replaces the PR's GitHub totals, which count prose paths. Pass prose paths as
+revmux context, identifying them as the files the prose route reviews. Prose paths are not user
+exclusions. In the prose prompt, list only prose paths as changed paths and name code paths as
+context. On a fetched PR, both routes read the same worktree; a revmux return leaves it in place
+while the prose child runs (step 1).
+
+In later rounds, `revmux-round.sh` reads only the committed range, so pass one `--only <pathspec>`
+per code path that `git diff --name-only <base>..HEAD` lists. Name every other code path in
+`--note` with the command that shows its change: `git diff <base> -- <path>`, or the file itself
+when it is untracked. When that range lists no code path, pass no `--only` and say in `--note`
+that the committed range holds only prose paths, which are context.
 
 The round's findings are the union of both reports. Summarize each report with the same
 projection, and put every verdict in one `review-<round>.md`. The round's `test` and `code`
