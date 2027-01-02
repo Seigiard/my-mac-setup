@@ -46,7 +46,7 @@ Use `code-review` by default; it runs the review loop and delegates fixes. When 
 
 For follow-up revmux rounds, use the **Follow-up profile selection** policy in `code-review` without a separate approval question. It preserves an explicit user profile choice.
 
-For revmux archive housekeeping, the thresholds are 300MB and 200MB: stay silent while `totals.size_mb` is under 300MB, and above it propose cleanup back to roughly 200MB. These replace the archive thresholds in the `revmux` skill.
+For revmux archive housekeeping, the thresholds are 300MB and 200MB: stay silent while `totals.size_mb` is under 300MB, and above it propose cleanup back to roughly 200MB once per session. These replace the archive thresholds in the `revmux` skill.
 
 </important>
 
