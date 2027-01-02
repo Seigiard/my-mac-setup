@@ -18,6 +18,9 @@
 # do. So a round on the credit is probed again when it ends, and if the key no
 # longer answers, stderr tells the caller to run it again. Subcommands (config,
 # new, stats, ...) spawn no agents and skip both the probe and the key.
+# Failed probes are cached at ${XDG_CACHE_HOME:-$HOME/.cache}/revmux/api-probe-failure
+# for REVMUX_PROBE_FAILURE_TTL seconds (default 14400); a fresh failure skips
+# the next probe and sends that review round to the subscription.
 #
 # Without REVMUX_ANTHROPIC_API_KEY the real binary runs unchanged. The wrapper
 # sits earlier in PATH than the binary under the same name, so every caller
@@ -101,6 +104,49 @@ resolve_safe() {
 }
 
 probe_reason=""
+probe_cache_dir=""
+probe_cache_file=""
+probe_failure_ttl=${REVMUX_PROBE_FAILURE_TTL:-14400}
+case "$probe_failure_ttl" in
+  '' | *[!0-9]*) probe_failure_ttl=14400 ;;
+esac
+
+prepare_probe_cache() {
+  local cache_root
+  cache_root=${XDG_CACHE_HOME:-$HOME/.cache}
+  case "$cache_root" in /*) ;; *) cache_root="$PWD/$cache_root" ;; esac
+  mkdir -p "$cache_root/revmux" 2>/dev/null || return 1
+  probe_cache_dir="$cache_root/revmux"
+  probe_cache_file="$probe_cache_dir/api-probe-failure"
+}
+
+cached_probe_failure() {
+  local recorded_at now age cached_reason
+  [ -n "$probe_cache_file" ] && [ -f "$probe_cache_file" ] || return 1
+  IFS= read -r recorded_at < "$probe_cache_file" || return 1
+  case "$recorded_at" in '' | *[!0-9]*) return 1 ;; esac
+  now=$(date +%s) || return 1
+  age=$((now - recorded_at))
+  [ "$age" -ge 0 ] && [ "$age" -lt "$probe_failure_ttl" ] || return 1
+  cached_reason=$(sed '1d' "$probe_cache_file") || return 1
+  [ -n "$cached_reason" ] || return 1
+  probe_reason=$cached_reason
+  return 0
+}
+
+record_probe_failure() {
+  local now temporary
+  [ -n "$probe_cache_file" ] || return 0
+  now=$(date +%s) || return 0
+  temporary="$probe_cache_file.$$"
+  if printf '%s\n%s\n' "$now" "$probe_reason" > "$temporary"; then
+    mv -f "$temporary" "$probe_cache_file" 2>/dev/null || rm -f "$temporary"
+  else
+    rm -f "$temporary"
+  fi
+  return 0
+}
+
 api_answers() {
   local claude_bin perl_bin probe status
   claude_bin=$(resolve_safe claude) || { probe_reason="no claude in PATH"; return 1; }
@@ -127,7 +173,13 @@ api_answers() {
 }
 
 if [ "$is_review_run" = 1 ] && [ -n "${REVMUX_ANTHROPIC_API_KEY:-}" ]; then
+  prepare_probe_cache || probe_cache_file=""
+  if cached_probe_failure; then
+    echo "revmux: claude agents on the subscription; API probe failed earlier, not repeated: $probe_reason (delete $probe_cache_file to probe again)" >&2
+    exec "$real" "$@"
+  fi
   if api_answers; then
+    [ -z "$probe_cache_file" ] || rm -f "$probe_cache_file"
     echo "revmux: claude agents on the API credit" >&2
     # The second probe needs this shell to outlive revmux, so revmux runs as a
     # child rather than through exec. Without job control bash gives a
@@ -148,10 +200,12 @@ if [ "$is_review_run" = 1 ] && [ -n "${REVMUX_ANTHROPIC_API_KEY:-}" ]; then
     trap - INT TERM HUP
     # 0, 1 and 2 are revmux's own verdicts; anything higher is a killed run
     if [ "$status" -le 2 ] && ! api_answers; then
+      record_probe_failure
       echo "revmux: API credit limit reached ($probe_reason). Re-run the review with the same profile as a new round: its claude agents will run on the subscription." >&2
     fi
     exit "$status"
   fi
+  record_probe_failure
   echo "revmux: claude agents on the subscription; API probe failed: $probe_reason" >&2
 fi
 exec "$real" "$@"
