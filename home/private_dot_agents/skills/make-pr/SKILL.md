@@ -12,7 +12,7 @@ Commit, merge the base, capture evidence, describe, publish, check. The body fol
 | Invocation | Steps |
 |---|---|
 | none | Full flow, steps 1 to 10. |
-| `describe [PR number or URL]` | Steps 1, 5, 6, then the `gh pr edit` line of step 7 and the PR URL. The PR is the given one, else the open PR of the current branch; with neither, stop and say so. |
+| `describe [PR number or URL]` | Steps 1, 5, 6, then the `gh pr edit` line of step 7, then the step 9 report, which ends the run. The PR is the given one, else the open PR of the current branch; with neither, stop and say so. |
 | `--no-evidence` | Step 4 skipped; the Visuals line says why. |
 
 ## Workflow
