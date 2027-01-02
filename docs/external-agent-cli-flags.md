@@ -38,7 +38,7 @@ Source files (oh-my-claude-sisyphus npm package):
   - **antigravity (`agy`)** never pipes — `-p` takes the prompt as its **value**
     (next token); `agy -p` with no value errors "flag needs an argument".
 
-- With `codex exec --json`, read the completed `agent_message` for the final answer. Check for `turn.completed` and a successful exit. Add `--sandbox read-only` to restrict filesystem writes.
+- With `codex exec --json`, the child's answer is the last `agent_message` with phase `final_answer` before `turn.completed`. A question in that message or in an earlier `final_answer` message marks a child that stopped: before you accept the answer, follow **Child agents** in `~/.claude/shared/long-running-work.md`, which says how to recognise the question and what to do. Check for `turn.completed` and a successful exit. Add `--sandbox read-only` to restrict filesystem writes.
 
 - **antigravity (`agy`) is fragile headless.** Known upstream non-TTY bug
   (`google-antigravity/antigravity-cli#76`): it can exit 0 with **no output**, or
