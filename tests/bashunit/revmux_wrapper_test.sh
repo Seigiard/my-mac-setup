@@ -33,6 +33,7 @@ FAKE
   # the probe target: records what reached it, answers as FAKE_CLAUDE says
   PROBE_LOG="$BATS_TEST_TMPDIR/probe.log"
   export XDG_CACHE_HOME="$BATS_TEST_TMPDIR/cache"
+  unset REVMUX_PROBE_FAILURE_TTL
   cat > "$FAKE_DIR/claude" <<'FAKE'
 #!/usr/bin/env bash
 printf 'key=%s claudecode=%s args=%s\n' "${ANTHROPIC_API_KEY-unset}" "${CLAUDECODE-unset}" "$*" >> "$PROBE_LOG"
