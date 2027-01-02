@@ -9,6 +9,7 @@ const KEPT = [
   // Contents of one project or one Documents folder, never the folder itself.
   /^~\/(?:Projects|Documents)\/[^/]+\/./,
   /^~\/\.herdr\/worktrees\/[^/]+\/[^/]+\/./,
+  /^~\/\.t3\/worktrees\/[^/]+\/[^/]+\/./,
   // What agents and their tools write for themselves.
   /^~\/(?:\.claude\/artifacts|\.local\/state\/revmux\/tasks|\.cache|\.scratchpad)\/./,
 ];
@@ -25,7 +26,7 @@ export function isMoveOnly(path: string): boolean {
 }
 
 export const REMOVABLE_SUMMARY =
-  "inside one project in ~/Projects, one folder in ~/Documents, a Herdr worktree, a temporary directory, or agents' own work files";
+  "inside one project in ~/Projects, one folder in ~/Documents, a Herdr or T3 worktree, a temporary directory, or agents' own work files";
 
 /** Takes a normalized absolute path whose home directory is spelled `~`. */
 export function removalOf(path: string): "delete" | "keep" | "refuse" {
