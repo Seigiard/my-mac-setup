@@ -48,6 +48,7 @@ Create a fresh notes file for this run, named for the task, where the project ke
 Done when:
 
 - every question of each kind the task holds, and of the argument, has an answer with a source and a grade, or is marked unanswered with the source checked and the evidence that would settle it;
+- for a task about existing behaviour, the commit that introduced the behaviour is named, and every option that changes something acts on that cause; when history holds no such commit, the question is marked unanswered with the source checked and the evidence that would settle it;
 - every option has its four lines, and one option is the floor;
 - the option you will recommend has its proportion result (`~/.claude/shared/proportion.md`), with the impact as the problem;
 - the notes file holds a verdict on every claim of the task.

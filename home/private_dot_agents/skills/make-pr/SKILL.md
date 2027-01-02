@@ -79,6 +79,8 @@ gh pr edit "$number" --title "$title" --body-file "$body_file"   # existing PR, 
 
 Re-run the step 1 PR check right before `gh pr create`. Print the PR URL.
 
+The branch ships as one PR that holds every commit of the range. Open a second PR, stacked or separate, only when the user asks for a split.
+
 On route 2 of `references/evidence.md`, add one `--attach <path>` per frame to the publishing command.
 
 A failed upload exits non-zero after the PR is already created or edited, so the exit status does not say whether the PR exists: read the URL `gh` prints and check the body before running anything again. Frames that did not upload fall back to route 3.
@@ -94,6 +96,8 @@ gh issue comment "$N" --body-file "$summary_file"
 The comment begins with the final block from step 6, followed by one line: `Delivered in <PR URL>.` Without a GitHub issue reference, say so in the report and move on.
 
 ### 9. Report
+
+Outside `describe` mode, before the report, read the PR's base with `gh pr view "$number" --json baseRefName`. When it reads `$base`, go on. Otherwise list the PRs whose head is that base: `gh pr list --state all --head <baseRefName> --json number,state`. The PR is stacked on the open entry, else on the entry with the highest number; with no entry the base is a chosen target and stays. When that parent is `MERGED`, retarget with `gh pr edit "$number" --base "$base"` and read `baseRefName` again. Done when `baseRefName` reads `$base`, the parent is `OPEN`, or the base has no PR; a `CLOSED` parent or a failed lookup goes into the report as it stands.
 
 Report in the chat language, in this order, then continue to step 10; in `describe` mode this report ends the run:
 
