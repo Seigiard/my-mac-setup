@@ -12,11 +12,11 @@ The project is the source for everything this skill does not state: where tasks 
 
 ## 1. Get the task
 
-Use the repository named by the argument's link when the link names one; otherwise use the session's repository. Find its checkout by checking the session's working directory's git remote, then the parent of the main worktree (the first entry in `git worktree list`) for a checkout with that repository name. Confirm a candidate by checking that one of its git remotes names the repository. When neither location has a confirmed checkout, stop with one message naming the missing repository; the repository must come from the user before research can continue. Do not clone it or read a remote substitute. With a confirmed checkout, fetch the task and read every later source from that checkout.
+Use the repository named by the argument's link when the link names one; otherwise use the session's repository. Find its checkout by checking the session's working directory's git remote, then the parent of the main worktree (the first entry in `git worktree list`) for a checkout with that repository name. Confirm a candidate by checking that one of its git remotes names the repository. When neither location has a confirmed checkout, stop with one message naming the missing repository; the repository must come from the user before research can continue. Do not clone it or read a remote substitute. With a confirmed checkout, fetch the task; that checkout is the project for the rest of the run.
 
 The argument is a link, an id, a file path, or the task in prose. Fetch the whole task from wherever this project keeps tasks, comments included. Questions that follow the task in the argument are required: the reply answers each one. When the argument does not resolve to one task, ask the user which is meant and stop.
 
-Done when the whole task text, comments included, is in hand and later research uses the confirmed checkout, or the missing repository is named to the user in one message.
+Done when the whole task text, comments included, is in hand and its checkout is confirmed, or the missing repository is named to the user in one message.
 
 ## 2. Restate and classify
 
