@@ -8,7 +8,7 @@
 # parent would delete their managed children out from under them.
 [".oh-my-zsh"]
     type = "archive"
-    url = "https://github.com/ohmyzsh/ohmyzsh/archive/e6e7b7e896247a4069081ed339c941a956b296e9.tar.gz"
+    url = "https://github.com/ohmyzsh/ohmyzsh/archive/632ed7fc4db05c69070e0aae261a16c0401ce89a.tar.gz"
     exact = false
     stripComponents = 1
 
@@ -42,7 +42,7 @@
 # Worktree setup package pinned to a reviewed commit; update this ref by hand.
 [".local/lib/worktree-setup"]
     type = "archive"
-    url = "https://github.com/Seigiard/worktree-setup/archive/d52b4866b53fd3669f5d51a330fad357b42c20fb.tar.gz"
+    url = "https://github.com/Seigiard/worktree-setup/archive/3560e72d6981656cd211050ebcf2a32444159a5f.tar.gz"
     exact = true
     stripComponents = 1
     include = ["*/setup.ts", "*/vendor/**", "*/LICENSE", "*/README.md"]
