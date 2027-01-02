@@ -6,7 +6,7 @@ argument-hint: "[scope | PR URL/number | base:<ref>] [plan:<path>] [--profile <n
 
 # Code review loop
 
-Settle the route in step 1 before loading the `revmux` skill. On the revmux
+Settle the routes in step 1 before loading the `revmux` skill. On the revmux
 route, use the `revmux` skill for scope resolution and the first round; use the preparation
 and collection procedure in step 2 for follow-up rounds and report summaries. This skill owns
 the apply and repeat policy below; it replaces revmux's interactive fix choice and its stock
@@ -38,22 +38,24 @@ that branch. `mode:agent` also requests one report-only round, with no apply loo
 Name the project's gates: lint, types, tests, and CI jobs. Ask what part of the diff no gate
 verifies. When nothing is left, take the no-review route.
 
-Decide the review route once per round from `git diff --name-status -M100% -C100% <base>` plus
+Decide the review routes once per round from `git diff --name-status -M100% -C100% <base>` plus
 untracked files:
 
 - If every entry is `R100` or `C100` and each path keeps its meaning to the tools that read it
   (including chezmoi prefixes, suffixes, significant parent directories, and skill names), skip
   review. The final report, and the PR when there is one, state why. A rename that changes such
-  meaning takes the revmux route.
-- If every changed path is agent-facing text, use the prose route. This includes skills and their
-  reference files, `AGENTS.md`, `CLAUDE.md`, agent rules and shared instruction docs. A `.tmpl`
-  file counts as a template.
-- Otherwise use the revmux route, including any script, template, config, or test, alone or mixed
-  with prose.
+  meaning takes the revmux route. Both ends of that rename are code paths, whatever they hold.
+- The **prose paths** are changed paths that hold agent-facing text: skills and their reference
+  files, `AGENTS.md`, `CLAUDE.md`, agent rules and shared instruction docs. Every other changed
+  path is a **code path**, including scripts, templates, configs and tests. A `.tmpl` file counts
+  as a template.
+- Prose paths go to the prose route; code paths go to the revmux route. A route runs only when it
+  has paths. See [Mixed rounds](#mixed-rounds) when both routes have paths.
 
-Read `revmux config` and record the resolved default profile. On the revmux route, the
-starting profile is that default, with `--profile` omitted, unless the user names another or
-the gap is small and nameable. For a small gap, take the narrowest profile whose `description`
+When code paths exist, read `revmux config` and record the resolved default profile. Judge the
+starting profile against the code paths alone. Use that default, with `--profile` omitted, unless
+the user names another or the gap is small and nameable. For a small gap, take the narrowest
+profile whose `description`
 covers it; the length of its `roster` is its cost. When the gap is broad or unclear, keep the
 default. Go wider than the default only when the user names the profile. State the profile and
 the reason before launch. A user-selected profile stays in effect across rounds unless the user
@@ -61,25 +63,25 @@ authorizes a change.
 
 ## 2. Run one review round
 
-Choose the profile before preparing each round. Use the selection from step 1 for the first
-round; apply the confirming-round rule below on every return to this step.
+Choose the profile before preparing each revmux round. Use the selection from step 1 for the
+first round; apply the confirming-round rule below on every return to this step.
 
 ### Confirming rounds
 
-A confirming round runs on `final` unless the user pinned a profile; a prose round has no
-profile and repeats the prose route. This replaces revmux's Step 7 profile-selection question.
-A partial or failed review is re-run with its missing coverage first. Announce the profile, then
-launch. Carry unresolved findings and decisions forward: a finding the `final` roster did not
-look for is still open, and the report states what the round covered.
+A confirming revmux round runs on `final` unless the user pinned a profile. This replaces
+revmux's Step 7 profile-selection question. A prose route repeats the prose review. See
+[Mixed rounds](#mixed-rounds) when both routes have paths.
+A partial or failed review is re-run with its missing coverage first. Announce the selected
+profile when revmux runs, then launch. Carry unresolved findings and decisions forward: a finding
+the `final` roster did not look for is still open, and the report states what the round covered.
 
 ### Prepare and collect the round
 
-Choose the route before preparing the round:
+Prepare each route that has paths:
 
 - On the no-review route, end the loop and state the reason: the gates that cover the diff,
   or that the changes are verbatim moves, copies, or pure renames.
-- On the prose route, skip revmux preparation and launch. Dispatch one fresh prose child as
-  described below.
+- On the prose route, dispatch one fresh prose child as described below.
 - On the revmux route, the caller prepares round 1 with the `revmux` skill and prepares every
   later round by running
 
@@ -123,8 +125,10 @@ instead of the full report. Its last line is the severity count. The projection 
 coverage, findings, open questions, and the
 `pre_existing`/`immaterial` counts. Open one finding's full entry, for example
 `jq '.findings[] | select(.id == "<id>")' <report.json>`, only when the projection cannot settle
-that finding's verdict. In report-only mode, return here; for `mode:agent`, return the
-route's report JSON without wrapping it in a CE report or adding prose.
+that finding's verdict. In report-only mode, return here. For `mode:agent`, return the report
+JSON without wrapping it in a CE report or adding prose. When both routes ran, return the revmux
+report JSON with the prose report's `findings`, `open_questions`, `pre_existing` and `immaterial`
+entries appended to the revmux arrays of the same names; leave every other revmux key unchanged.
 
 For a prose route, dispatch one fresh child per round using only the tier and launch mode from
 the `tdd` skill's Dispatch section, on tier high. Give it its own prompt: pointers to
@@ -134,6 +138,28 @@ caller, the original goal, explicit exclusions, paths of earlier prose-review re
 Use the narrowest posture that can still write the report outside the checkout. Its report uses
 the same keys, so the same projection applies. The follow-up profile policy does not apply to
 prose rounds; the repeat and stop rules do.
+
+### Mixed rounds
+
+When both routes have paths, run them in the same round, including the first; their report-only
+reviewers may run at the same time. The revmux route reviews code paths, and the prose child
+reviews prose paths. Each reads the other route's paths as context and reports a defect there
+only when it breaks its own paths. For example, revmux may report a manifest entry that names a
+skill the prose does not define. In round 1, keep the resolved base and range in the revmux
+handoff and append `-- <code paths>` to its diff and shortstat commands. Pass prose paths as
+revmux context, identifying them as the files the prose route reviews. In later rounds, scope
+revmux to one `--only <pathspec>` per code path. Prose paths are not user exclusions. In the
+prose prompt, list only prose paths as changed paths and name code paths as context.
+
+The round's findings are the union of both reports. Summarize each report with the same
+projection, and put every verdict in one `review-<round>.md`. The round's `test` and `code`
+findings from both routes form one `tdd` batch. The round is complete only when both routes
+return complete reports; failure of either route means incomplete coverage. Collect the terminal
+result of every launched route before stopping on it. Share the existing
+two-fix-round budget across both routes: a round is a fix round when findings from either route
+produce fix commits. The confirming round re-splits the cumulative diff and runs every route
+that has paths under Confirming rounds. Judge closeout on the union of the confirming round's
+findings. The final report names the coverage of each route that ran.
 
 ## 3. Check browser behavior and styles
 
@@ -325,7 +351,8 @@ Apply these rules in order:
    empty findings list.
 
 Report first why the loop stopped and the findings and decisions that remain. Then the task and
-rounds, actual profile and source coverage, applied fixes, each fix round's diff size before and
-after with its trims, check results, deferred findings, and commit status. When simplification
-was triggered, summarize the alternative, its cost and the decision or the analysis gap.
+rounds, the actual revmux profile and coverage of each route that ran, applied fixes, each fix
+round's diff size before and after with its trims, check results, deferred findings, and commit
+status. When simplification was triggered, summarize the alternative, its cost and the decision
+or the analysis gap.
 Use revmux's finding tags and report format, with a decision question only when one remains.
