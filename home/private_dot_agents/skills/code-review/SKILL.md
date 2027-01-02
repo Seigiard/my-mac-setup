@@ -6,16 +6,23 @@ argument-hint: "[scope | PR URL/number | base:<ref>] [plan:<path>] [--profile <n
 
 # Code review loop
 
-Settle the routes in step 1 before loading the `revmux` skill. On the revmux
-route, use the `revmux` skill for scope resolution and the first round; use the preparation
-and collection procedure in step 2 for follow-up rounds and report summaries. This skill owns
-the apply and repeat policy below; it replaces revmux's interactive fix choice and its stock
-`references/loop.md` policy. It also owns the lifetime of a fetched PR's worktree (step 1).
+Settle the routes in step 1 before loading the `revmux` skill; a pull request is fetched there
+first, from that skill's `references/pr.md` alone, and step 1 resolves its scope. On the revmux
+route, use the `revmux` skill for scope resolution of any other subject and for the first round;
+use the preparation and collection procedure in step 2 for follow-up rounds and report summaries.
+This skill owns the apply and repeat policy below; it replaces revmux's interactive fix choice
+and its stock `references/loop.md` policy. It also owns the lifetime of a fetched PR's worktree
+(step 1).
 
 When already acting as a reviewer inside revmux or another report-only review job, follow
 that job's supplied rubric and return findings directly.
 
 ## 1. Establish the review scope
+
+For a pull request, fetch it first: run steps 1-2 of revmux's `references/pr.md`, reading that
+file alone. Done when the worktree or scratch clone exists and `merge_base` and `head_sha` are
+recorded. That worktree is the checkout this step records and every route reads; `merge_base` is
+the fixed base of every round.
 
 Resolve the user's scope through the applicable review route. Record the checkout, fixed base
 commit, paths, explicit exclusions, and initial working-tree state. Include the in-scope committed,
@@ -35,9 +42,9 @@ Preserve existing user edits. Apply only to the local checkout being reviewed. A
 PR in a temporary worktree is report-only unless the user explicitly authorizes editing
 that branch. `mode:agent` also requests one report-only round, with no apply loop.
 
-The caller owns the lifetime of what the `revmux` skill fetched for a PR: the worktree and its
-temp branch, or the scratch clone. Keep it until the loop ends: every route the last round
-launched has a terminal result, and each report a route wrote is read. Then remove it with the
+The caller owns the lifetime of the worktree and temp branch, or scratch clone, fetched by
+following `references/pr.md` in step 1. Keep them until the loop ends: every route the last round
+launched has a terminal result, and each report a route wrote is read. Then remove them with the
 commands of revmux's `references/pr.md` step 5, on every exit path: finish, blocked, a failed
 route, report-only, and `mode:agent`. This replaces that step's timing, which removes the
 worktree as soon as revmux returns.
@@ -46,7 +53,7 @@ Name the project's gates: lint, types, tests, and CI jobs. Ask what part of the 
 verifies. When nothing is left, take the no-review route.
 
 Decide the review routes once per round from `git diff --name-status -M100% -C100% <base>` plus
-untracked files:
+untracked files; for a fetched PR, run it in the PR's worktree with `merge_base` as `<base>`:
 
 - If every entry is `R100` or `C100` and each path keeps its meaning to the tools that read it
   (including chezmoi prefixes, suffixes, significant parent directories, and skill names), skip
@@ -89,8 +96,9 @@ Prepare each route that has paths:
 - On the no-review route, end the loop and state the reason: the gates that cover the diff,
   or that the changes are verbatim moves, copies, or pure renames.
 - On the prose route, dispatch one fresh prose child as described below.
-- On the revmux route, the caller prepares round 1 with the `revmux` skill and prepares every
-  later round by running
+- On the revmux route, the caller prepares round 1 with the `revmux` skill, which for a fetched PR
+  enters `references/pr.md` with steps 1-2 done and reuses the worktree, `merge_base`, and
+  `head_sha` from step 1, and prepares every later round by running
 
   ```
   <this skill's directory>/scripts/revmux-round.sh next --task <id> --base <fixed base sha> \
