@@ -106,7 +106,7 @@ I read a **final report** cold: I did not watch the run, and I hold many other s
 - It opens with what is now true and what I decide. The history of the run follows, cut to what I need to trust the result. A skill that lists report sections names the content; this order still holds.
 - Each decision it leaves with me is a decision brief: read `~/.claude/shared/decision-brief.md`.
 - A name coined or first met during the run, such as a label, an option letter, a nickname for a process, or a child's name, is written as the thing it names.
-- Pipe the draft to `cold-read` before sending. It takes about 15 seconds and prints the DECISION a reader without the session takes from the draft, and each line UNCLEAR to that reader. The report is ready when that DECISION is the one you mean and every UNCLEAR line is rewritten or quotes something I work with daily. When `cold-read` exits non-zero, send the report and say in one line that no reader checked it.
+- Pipe the draft to `cold-read` before sending a report written for me. It takes about 15 seconds and prints the DECISION a reader without the session takes from the draft, and each line UNCLEAR to that reader. The report is ready when that DECISION is the one you mean and every UNCLEAR line is rewritten or quotes something I work with daily. When `cold-read` exits non-zero, send the report and say in one line that no reader checked it. A report whose reader is a parent agent is sent without `cold-read`.
 
 </important>
 

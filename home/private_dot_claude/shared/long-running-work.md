@@ -10,6 +10,8 @@ Apply the launch form below to any command whose duration you cannot bound under
 
 ## Child agents
 
+At launch, state the child's estimate and set the launch timeout to twice that estimate: its expiry returns the turn to the parent. Where the host can schedule a wake-up, arm one for the same moment, so the parent gets its turn even when the launch outlives its timeout. On that turn, check the child and report its state or cancel it.
+
 Use the host's delegation rules. Keep the child handle and a way to receive completion even if the child stops without a report. Before ending the turn, confirm that a completion notification or a background wait will wake you. If neither exists, stay with the child until it settles.
 
 Choose an available launch method that preserves the requested model, effort, permissions, inputs and checkout. Prefer the host's subagent tools. If an external CLI is needed and the host permits it, use Codex for OpenAI models with the normal user configuration and credentials. Use the requested provider for other models. Report any unmet requirement instead of silently substituting a model or changing access.
