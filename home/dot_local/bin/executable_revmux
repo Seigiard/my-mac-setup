@@ -113,7 +113,7 @@ esac
 
 prepare_probe_cache() {
   local cache_root
-  cache_root=${XDG_CACHE_HOME:-$HOME/.cache}
+  cache_root=${XDG_CACHE_HOME:-${HOME:-}/.cache}
   case "$cache_root" in /*) ;; *) cache_root="$PWD/$cache_root" ;; esac
   mkdir -p "$cache_root/revmux" 2>/dev/null || return 1
   probe_cache_dir="$cache_root/revmux"
