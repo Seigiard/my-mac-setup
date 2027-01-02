@@ -21,6 +21,12 @@ For Codex, run `codex exec -C <checkout> -m <model> -c 'model_reasoning_effort="
 - **Result needed in this session.** Use the client's background shell with completion notification. In a shell that returns a session ID, retain it and collect output through exit. Reserve foreground calls with a timeout for commands known to finish within it.
 - **Evidence needed later or work that must outlive the session.** Use a runner that persists the log and exit status under a unique checkout and run identifier. Verify both are readable after detaching. If no runner can retain the result, keep the session attached and report that limitation before handing off.
 
+**Wait form.** Launch first and wait second, as two sequential calls. The wait takes the task or session ID from the launch result, so send it after that result arrives; a wait sent in the same batch as the launch has no ID to name. Wait with the client's own tool in place of a shell `sleep N; <command>`, which a harness can block:
+
+- Claude Code: launch with Bash `run_in_background: true`; its completion notification is the wait. To wait on a condition, use `Monitor` with an until-loop, such as `until <check>; do sleep 2; done`.
+- T3 Code: after the launch result, call `t3_background_wait` with `taskIds` set to a list that holds the ID that result returned.
+- Any other client: use the wait or monitor tool that its documentation names.
+
 A tool timeout that ends a run is a launch-form error, not a verdict. Identify the previous run's state and its surviving children first (rule 6): recover a finished result, keep supervising work that is still useful, and relaunch only a command whose replay is safe, in a background form above, with its leftovers stopped, such as a dev server still holding its port.
 
 ## Supervision contract
