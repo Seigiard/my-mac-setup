@@ -77,6 +77,9 @@ authorizes a change.
 
 ## 2. Run one review round
 
+On every return to this step, first decide the routes again from the current diff, by the rule in
+step 1. A fix can add a path of the other kind, and that path needs its route.
+
 Choose the profile before preparing each revmux round. Use the selection from step 1 for the
 first round; apply the confirming-round rule below on every return to this step.
 
@@ -96,9 +99,9 @@ Prepare each route that has paths:
 - On the no-review route, end the loop and state the reason: the gates that cover the diff,
   or that the changes are verbatim moves, copies, or pure renames.
 - On the prose route, dispatch one fresh prose child as described below.
-- On the revmux route, the caller prepares round 1 with the `revmux` skill, which for a fetched PR
+- On the revmux route, prepare round 1 with the `revmux` skill. For a fetched PR, that skill
   enters `references/pr.md` with steps 1-2 done and reuses the worktree, `merge_base`, and
-  `head_sha` from step 1, and prepares every later round by running
+  `head_sha` from step 1. Prepare every later round yourself by running
 
   ```
   <this skill's directory>/scripts/revmux-round.sh next --task <id> --base <fixed base sha> \
@@ -181,8 +184,8 @@ findings from both routes form one `tdd` batch. The round is complete only when 
 return complete reports; failure of either route means incomplete coverage. Collect the terminal
 result of every launched route before stopping on it. Share the existing
 two-fix-round budget across both routes: a round is a fix round when findings from either route
-produce fix commits. The confirming round re-splits the cumulative diff and runs every route
-that has paths under Confirming rounds. Judge closeout on the union of the confirming round's
+produce fix commits. The confirming round runs every route that has paths after the re-split
+in step 2, under Confirming rounds. Judge closeout on the union of the confirming round's
 findings. The final report names the coverage of each route that ran.
 
 ## 3. Check browser behavior and styles
