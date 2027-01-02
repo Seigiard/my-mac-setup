@@ -16,7 +16,7 @@ Source files (oh-my-claude-sisyphus npm package):
 | Provider | Binary | Headless invocation | Output |
 |---|---|---|---|
 | claude | `claude` | `claude -p <prompt>` (or `claude -p` reading the prompt from stdin) | plain text |
-| codex | `codex` | `codex exec --json -` with stdin | JSONL events |
+| codex | `codex` | `codex exec --no-subagents --json -` with stdin | JSONL events |
 | gemini | `gemini` | `gemini -p <prompt> --yolo` (a.k.a. `--approval-mode yolo`) | plain text |
 | grok | `grok` | `grok -p <prompt> --always-approve` | plain text |
 | cursor | `cursor-agent` | `cursor-agent --print --force --trust --sandbox disabled <prompt>` | plain text |

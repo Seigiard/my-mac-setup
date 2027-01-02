@@ -16,7 +16,7 @@ Use the host's delegation rules. Keep the child handle and a way to receive comp
 
 Choose an available launch method that preserves the requested model, effort, permissions, inputs and checkout. Prefer the host's subagent tools. If an external CLI is needed and the host permits it, use Codex for OpenAI models with the normal user configuration and credentials. Use the requested provider for other models. Report any unmet requirement instead of silently substituting a model or changing access.
 
-For Codex, run `codex exec -C <checkout> -m <model> -c 'model_reasoning_effort="<effort>"' --json -` with the prompt on stdin. Add `--sandbox read-only` for readers of project files and `-i <png>` for each image. Keep stderr separate from the event log. Save the thread ID from `thread.started` for `codex exec resume --json <thread-id> -` in the same checkout. Require a successful exit, `turn.completed` and an `agent_message` with phase `final_answer`. Inspect diagnostics separately. A startup warning can appear as an item of type `error` even on a successful turn.
+For Codex, run `codex exec -C <checkout> -m <model> --effort <effort> --no-subagents --json -` with the prompt on stdin. Add `--sandbox read-only` for readers of project files and `-i <png>` for each image. Keep stderr separate from the event log. Save the thread ID from `thread.started` for `codex exec resume --json <thread-id> -` in the same checkout. The thread keeps its no-subagents setting on resume; `resume` itself rejects the flag. Require a successful exit, `turn.completed` and an `agent_message` with phase `final_answer`. Inspect diagnostics separately. A startup warning can appear as an item of type `error` even on a successful turn.
 
 ## Launch form
 
